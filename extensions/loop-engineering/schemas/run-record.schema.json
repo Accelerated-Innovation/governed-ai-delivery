@@ -76,7 +76,7 @@
       "type": "boolean"
     },
     "stop": {
-      "oneOf": [
+      "anyOf": [
         {
           "type": "null"
         },
@@ -135,7 +135,15 @@
               }
             ]
           },
-          "pushes": false
+          "pushes": false,
+          "rounds": {
+            "items": {
+              "properties": {
+                "check": false,
+                "pushed": false
+              }
+            }
+          }
         }
       },
       "else": {

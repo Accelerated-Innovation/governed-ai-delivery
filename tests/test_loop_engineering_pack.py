@@ -641,3 +641,36 @@ class TestTheRunRecord:
     def test_the_goal_prompt_carries_the_record_path(self):
         prompt = _goal("references", "goal-prompt.md").split("## The prompt")[1].split("```")[1]
         assert "- Run record: <path outside the working tree, or none>" in prompt
+
+    def test_every_stop_of_a_loop_is_valid_for_that_loop(self):
+        """Review of #290: `no-progress` is a stop of both loops and matched two branches."""
+        definitions = _schema()["$defs"]
+        feature, pull = _example(), _example("run-record-pull-request.json")
+        for stop in definitions["feature_stop"]["enum"]:
+            assert _valid({**feature, "stop": stop}), stop
+        for stop in definitions["pull_request_stop"]["enum"]:
+            assert _valid({**pull, "stop": stop}), stop
+        shared = set(definitions["feature_stop"]["enum"]) & set(
+            definitions["pull_request_stop"]["enum"]
+        )
+        assert shared == {"no-progress"}
+
+    def test_a_feature_round_holds_no_pull_request_field(self):
+        feature, pull = _example(), _example("run-record-pull-request.json")
+        for extra in ({"check": "passed"}, {"pushed": True}):
+            changed = copy.deepcopy(feature)
+            changed["rounds"][0].update(extra)
+            assert not _valid(changed), extra
+        assert "check" in pull["rounds"][0] and "pushed" in pull["rounds"][0]
+
+    def test_the_first_write_comes_before_the_first_round(self):
+        """Review of #290: a run cut off in round 1 must not leave an earlier run's record."""
+        guide = _text("references", "run-record.md")
+        when = guide.split("## When you write it")[1].split("## ")[0]
+        assert "Write it first before round 1" in when
+        assert "it replaces a record of an earlier run" in when
+        assert "is not a run record, do not write" in when
+        record = _example()
+        assert _valid({**record, "rounds": [], "stopped": False, "stop": None})
+        for skill in (_text("SKILL.md"), _pull("SKILL.md")):
+            assert "before the first round" in skill.split("run-record.md")[1].split("\n")[0]

@@ -17,7 +17,7 @@ Get these from the person who starts the loop. Do not guess any of them.
 - The request file, the base commit and the accepted policy checkout that `govkit conform` needs.
 - The command that runs the tests and writes JUnit XML.
 - The round limit. It is 10 unless the person states another number.
-- A path for the run record, if the person wants one. Read [the run record](references/run-record.md) when you have a path.
+- A path for the run record, if the person wants one. Read [the run record](references/run-record.md) when you have a path: the first write comes before the first round.
 
 The `govkit-loop-engineering-goal` skill gathers these and writes the prompt that starts this loop.
 

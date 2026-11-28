@@ -19,7 +19,7 @@ Get these from the person who starts the loop. Do not guess any of them.
 - Everything the feature loop needs: the request file, the base commit, the accepted policy checkout and the test command.
 - Whether you may push to the pull request's branch. Without that statement you do not push: do the work, then stop and hand over.
 - The push limit. It is 5 unless the person states another number.
-- A path for the run record, if the person wants one. Read [the run record](references/run-record.md) when you have a path.
+- A path for the run record, if the person wants one. Read [the run record](references/run-record.md) when you have a path: the first write comes before the first round.
 
 ## One round
 

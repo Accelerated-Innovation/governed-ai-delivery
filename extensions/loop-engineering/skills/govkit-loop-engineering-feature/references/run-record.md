@@ -12,6 +12,10 @@ Do not choose a path yourself.
 
 ## When you write it
 
+Write it first before round 1, with no rounds, `stopped` as `false` and `stop` as `null`. That write starts this run's record: it replaces a record of an earlier run at the same path, so a run that is cut off in its first round does not leave the earlier run's record behind.
+
+If a file is already at the path and it is not a run record, do not write. Say so, and run the loop without a record.
+
 Write the whole file again at the end of every round, and once more when you stop. A run that is cut off then leaves a record of the rounds it finished.
 
 - While the loop is running, `stopped` is `false` and `stop` is `null`.
