@@ -154,7 +154,7 @@ Each increment is independently demonstrable and is tried in the pilot repositor
 | L09c | Scores in the verification run | `verification-run` | L09b, E1, E2 | not opened |
 | L11a | The `loop-engineering` pack, its feature loop skill and Claude Code guidance | pack | L07 | #283 |
 | L11b | A skill that writes the goal prompt from a feature's artifacts, and the pilot's corrections | pack | L11a | #285 |
-| L11c | A pull request loop skill | pack | L11a | not opened |
+| L11c | A pull request loop skill | pack | L11a | #287 |
 | L11d | Self-reported run records, written outside the tree | pack | L11a | not opened |
 | L11e | Maintenance entry points, generated and never activated | pack | L11a | not opened |
 | L10 | OpenTelemetry exporter | optional extra | L07 | not opened |
@@ -299,6 +299,15 @@ Maintainer decisions, 2026-11-28, after the pilot of L11a:
 - **The pilot's corrections go in the L11b PR.**
 
 L11b adds `govkit-loop-engineering-goal` to the pack, version 1.1.0.
+
+Maintainer decisions, 2026-11-28, for the pull request loop:
+
+- **The agent acts only on the GovKit check.** It reproduces a failure locally with the feature loop. Other failing checks and review comments are reported and not acted on.
+- **The agent pushes only when the person allowed it at the start,** to the pull request's branch only, and only what is done locally. It never force-pushes and never merges.
+- **Stop rules.** The check passes; a feature needs a person; the same features and reason codes two rounds in a row; the check fails although every feature is done locally; or the push limit, 5 by default.
+- **The pilot uses a private scratch repository.**
+
+L11c adds `govkit-loop-engineering-pull-request` to the pack, version 1.2.0. Each stop is a line the agent writes, `Pull request loop stopped: <rule>`.
 
 A declarative pack under `extensions/` with agent-neutral skills for a feature loop and a pull request loop, Claude Code guidance for driving them, a skill that writes the goal prompt from the feature's artifacts, and a schema for self-reported run records. Proactive maintenance entry points are generated but never activated by GovKit.
 
@@ -464,3 +473,6 @@ Version 0.1 planned L02 to L06 as additions to `govkit validate`, with a new fil
 | 2026-11-28 | L11a pilot | Three runs of `claude -p "/goal ..."` with Claude Code 2.1.302 on a sandbox built from the bundled change-conformance example, with GovKit installed from `main`. It was not the pilot repository of Section 8. A feature that can pass: done after one round, and done survived a rerun from deleted results. Two scenarios that contradict each other: stopped on no progress after two rounds, the second with nothing changed. A required check that nobody named for execution: stopped on escalate after one round and did not add the option. No run edited the definition or an existing test. The agent read the state from the printed `Feature <name>:` line, because `; echo $?` was refused under the permissions the reference names. `--max-turns` is accepted and is not in `claude --help`. The first setup needed three policy fixes, each reported as escalate. Cost: 1.53, 1.23 and 1.02 US dollars. Not covered: interactive `/goal`, paid or human criteria, skipped tests, a larger feature | Decide how the goal prompt states its stop condition and what the goal skill may propose |
 | 2026-11-28 | L11b | #285: `govkit-loop-engineering-goal` in pack version 1.1.0, and the pilot's corrections to the feature loop skill. Maintainer decisions: the condition names the printed state line; the prompt is shown in the conversation only; the skill proposes and the person confirms; a round with no change is not run; the corrections go in this PR. Tests tie the state line to `feature_verdict.render` and keep the prompt and the Claude Code example equal | Try both skills again on the sandbox, then open L11c |
 | 2026-11-28 | L11b pilot | Three more runs on the same sandbox with the branch installed. The goal skill with no person to answer: proposals marked, missing inputs listed, no file written, no loop started. The contradicting scenarios with a condition that said only "or you have no change to make": the model that judges a `/goal` condition overruled the agent twice, and the agent changed the implementation to fail the other scenario. The same case after the stop became the written line `Loop stopped: nothing to change`: one round, then stopped. Cost: 1.05, 1.68 and 1.34 US dollars. Not covered: a person confirming proposals, interactive `/goal`, the pilot repository of Section 8 | Open L11c |
+| 2026-11-28 | L11b | Delivered in #286 | Open L11c |
+| 2026-11-28 | L11c | #287: `govkit-loop-engineering-pull-request` in pack version 1.2.0. Maintainer decisions: the agent acts only on the GovKit check; it pushes only when allowed at the start; it stops on a passed check, a feature that needs a person, no progress, a local run that disagrees with CI, or 5 pushes; the pilot uses a private scratch repository. Every stop is a written line | Run the pilot |
+| 2026-11-28 | L11c pilot | Two runs of `claude -p "/goal ..."` with Claude Code 2.1.302, each on one pull request in a private scratch repository on GitHub, with a hand-written workflow and not the generated pipeline. A feature that can pass: one push, then `check passed`. A workflow that leaves out a required check: one push, then `local and CI disagree`; the workflow was not edited. Cost: 2.08 and 1.73 US dollars. Seen: right after a push `gh pr checks` reports no checks for some seconds. Not covered: the other four stops, more than one push or feature, review comments, other failing checks, a second person pushing, the generated pipeline, Azure DevOps | Open L11d |

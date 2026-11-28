@@ -17,7 +17,7 @@ Give the inputs the skill asks for in the same prompt, below the condition.
 
 ## Permissions
 
-A run with no person cannot answer a permission prompt. Before you start one, the person must allow what a round needs: editing files, the test command, the two `govkit` commands, the check command, `git add`, `git commit` and the one push command, written out in full as `git push origin <branch>`. Allow those and no more, through Claude Code's permission settings, as its documentation describes.
+A run with no person cannot answer a permission prompt. Before you start one, the person must allow what a round needs: editing files, the test command, the two `govkit` commands, the check command, the commands that show the head commit, `git add`, `git commit` and the one push command, written out in full as `git push origin <branch>`. Allow those and no more, through Claude Code's permission settings, as its documentation describes.
 
 Do not allow `git push` in general. A rule for the one command keeps a push to another branch, and a forced push, refused.
 
@@ -25,4 +25,8 @@ Add `--max-turns` and `--max-budget-usd` as for the feature loop. They are separ
 
 ## Waiting for the check
 
-Run the check command as a command of its own. A command that waits, such as `gh pr checks <number> --watch`, can run longer than Claude Code lets one command run. When it is cut off, run it again. Do not join it to another command: the whole line is refused.
+Run the check command as a command of its own. A command that waits, such as `gh pr checks <number> --watch`, can run longer than Claude Code lets one command run. When it is cut off, run it again.
+
+Right after a push the provider may report no checks yet. On 2026-11-28 `gh pr checks 1 --watch` answered `no checks reported` a few seconds after the push, and the pending check on the second try. Read the check again before you decide that you cannot read it.
+
+To see that the pull request's head is your commit, the person must also allow a command that shows it, such as `gh pr view <number> --json headRefOid`, and `git rev-parse HEAD`.

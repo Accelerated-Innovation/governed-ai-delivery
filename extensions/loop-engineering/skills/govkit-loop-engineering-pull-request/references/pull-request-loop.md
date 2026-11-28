@@ -38,6 +38,7 @@ Commit only the files you changed for the features. Do not commit result files o
 Read the result for the check the person named, and for the head commit of the pull request.
 
 - **Pending.** Wait, then read it again. A wait is not a round and not a push.
+- **No check reported.** Right after a push the provider may not list the check yet. Read it again. Stop on this only when the check stays unreadable.
 - **Passed.** Stop.
 - **Failed.** Reproduce it on your machine. Do not work from the check's log: the answer you act on is the one `govkit conform --feature` gives you.
 - **Another commit.** If the pull request's head is not the commit you have, someone else pushed. Stop. Do not pull their commits into your work and do not push over them.

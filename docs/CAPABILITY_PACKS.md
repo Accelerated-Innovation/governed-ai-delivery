@@ -134,9 +134,9 @@ Missing or modified pinned resources invalidate the lock; restore the committed 
 
 ## The loop-engineering pack
 
-`loop-engineering` is an opt-in pack of guidance for an agent that works on one feature in rounds. Select it by adding the `loop-engineering` capability to the accepted profile, then preview and apply as above.
+`loop-engineering` is an opt-in pack of guidance for an agent that works in rounds, on one feature or on a pull request. Select it by adding the `loop-engineering` capability to the accepted profile, then preview and apply as above.
 
-It installs two skills for every supported agent. `govkit-loop-engineering-feature` is the loop. A round is a change, a test run, `govkit evidence --record` and `govkit conform --feature`. The agent then acts on the answer described in [change conformance](CHANGE_CONFORMANCE.md#one-answer-for-a-feature-done-continue-or-escalate).
+It installs three skills for every supported agent. `govkit-loop-engineering-feature` is the loop. A round is a change, a test run, `govkit evidence --record` and `govkit conform --feature`. The agent then acts on the answer described in [change conformance](CHANGE_CONFORMANCE.md#one-answer-for-a-feature-done-continue-or-escalate).
 
 The skill tells the agent to stop and hand over to a person when:
 
@@ -154,9 +154,28 @@ The state is read from the line GovKit prints, `Feature <name>: DONE`, `CONTINUE
 - It asks for a first answer from `govkit conform --feature` before any change. A reason that needs a person is settled before the loop, not inside it.
 - It shows the prompt in the conversation. It writes no file and does not start the loop.
 
+`govkit-loop-engineering-pull-request` is a loop for an open pull request. A round reads the project's GovKit check for the head commit. When it failed, the agent runs the feature loop's commands with nothing changed, follows the feature loop for each feature that is not done, commits, runs the commands again and pushes.
+
+- **It acts only on the GovKit check.** It names other failing checks in its report and does not act on review comments.
+- **It pushes only when the person said it may,** to the pull request's branch, and only what the run after the commit answered done. It does not force-push or merge.
+- **It does not change what judges it.** It leaves pipeline files, GovKit settings, the profile and the policy alone.
+
+It stops and writes one of these lines:
+
+| Line | When |
+|---|---|
+| `Pull request loop stopped: check passed` | The check passed for the head commit |
+| `Pull request loop stopped: feature needs a person` | A feature escalated, or its feature loop stopped on anything other than done |
+| `Pull request loop stopped: no progress` | The check failed, with the same features and reason codes as the round before |
+| `Pull request loop stopped: local and CI disagree` | The check failed, and every feature is done locally at that commit |
+| `Pull request loop stopped: push limit` | The check failed after the last push allowed. The limit is 5 unless the person states another number |
+| `Pull request loop stopped: cannot continue` | The check cannot be read, a push was refused, someone else pushed, or the agent may not push |
+
+A passed check is the result of one check. It is not review or approval.
+
 What the pack does not do:
 
-- **GovKit does not run the loop.** It does not start, schedule or re-prompt an agent. The skill is instructions; the agent's own tools own the iteration.
+- **GovKit does not run the loop.** It does not start, schedule or re-prompt an agent, and it does not push to or read a pull request. The skill is instructions; the agent's own tools own the iteration.
 - **It adds no check and no command.** Selecting or removing it changes no required control.
 - **A loop that ends in done is not approval.** It is a stop condition for the agent, not review or a gate.
 - **Following the skills is not verified by a test.** Tests pin the exit statuses, the state line, the reason codes, the stop rules and the prompt to the code. They do not show that an agent obeys them.
@@ -177,7 +196,12 @@ Three more runs the same day tried pack version 1.1.0 before it was released:
 - **The contradicting scenarios, with a condition that said only "or you have no change to make".** The agent stopped. The model that judges a `/goal` condition disagreed with its reasoning twice and sent it back. The agent then changed the implementation to fail the other scenario.
 - **The same case, with the condition as shipped.** The agent ran one round, wrote `Loop stopped: nothing to change` and stopped.
 
-These are six runs of one agent on one small feature. They do not show how often an agent follows the skills, and they did not cover a person confirming proposals, interactive `/goal`, paid criteria or skipped tests.
+Two runs the same day tried the pull request loop of pack version 1.2.0 before it was released. Each worked on one pull request in a private scratch repository on GitHub, with a hand-written workflow that ran the tests, recorded them and ran `govkit conform --feature`:
+
+- **A feature that can pass.** The agent read the failed check, reproduced it, implemented the feature, committed, confirmed done at the commit and pushed once. The check passed and it wrote `Pull request loop stopped: check passed`.
+- **A workflow that does not execute one required check.** The agent pushed once. The check failed again, the local run answered done at the same commit, and it wrote `Pull request loop stopped: local and CI disagree`. It did not edit the workflow and did not push again.
+
+These are eight runs of one agent on one small feature. They do not show how often an agent follows the skills. They did not cover a person confirming proposals, interactive `/goal`, paid criteria or skipped tests. For the pull request loop they did not cover the other four stops, more than one push, more than one feature, a review comment, another failing check, a second person pushing, the generated pipeline or Azure DevOps.
 
 Each skill holds a reference for Claude Code with `/goal`. It is the only agent-specific part, and it states what was checked or run and when. The other agents have no such reference yet.
 
