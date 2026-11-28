@@ -1,4 +1,4 @@
-"""The opt-in `loop-engineering` pack and its feature loop skill (L11a).
+"""The opt-in `loop-engineering` pack: the feature loop skill (L11a) and the goal prompt skill (L11b).
 
 The skill is prose an agent follows, so these tests pin the parts of it that
 restate GovKit's own contract: the exit statuses, the reason codes and their
@@ -24,10 +24,29 @@ PACK = "loop-engineering"
 SKILL = "govkit-loop-engineering-feature"
 ROOT = paths.EXTENSION_PACKS_DIR / PACK
 SOURCE = ROOT / "skills" / SKILL
+GOAL = "govkit-loop-engineering-goal"
+GOAL_SOURCE = ROOT / "skills" / GOAL
+REFERENCES = {
+    SKILL: ("feature-loop.md", "claude-code.md"),
+    GOAL: ("goal-prompt.md", "claude-code.md"),
+}
+# Every stop rule, as a goal condition states it for a feature called NAME.
+STOP_PHRASES = (
+    "printed `Feature NAME: DONE`",
+    "printed `Feature NAME: ESCALATE`",
+    "printed no `Feature NAME:` line (it could not start)",
+    "two rounds in a row gave the same reason codes",
+    "your last message holds the line `Loop stopped: nothing to change` (the line is enough",
+    "rounds have run",
+)
 
 
 def _text(*parts: str) -> str:
     return SOURCE.joinpath(*parts).read_text(encoding="utf-8")
+
+
+def _goal(*parts: str) -> str:
+    return GOAL_SOURCE.joinpath(*parts).read_text(encoding="utf-8")
 
 
 def _pack():
@@ -52,11 +71,15 @@ class TestPack:
         assert "checks" not in manifest["capability_pack"]
         assert not list(ROOT.rglob("*.py"))
 
-    def test_the_skill_source_name_and_install_name_are_the_same(self):
-        (skill,) = _pack().skills
-        frontmatter = yaml.safe_load(_text("SKILL.md").split("---", 2)[1])
-        assert SOURCE.name == frontmatter["name"] == skill.install_as == SKILL
-        assert set(frontmatter) == {"name", "description"}
+    def test_each_skill_source_name_and_install_name_are_the_same(self):
+        skills = {skill.install_as for skill in _pack().skills}
+        assert skills == {SKILL, GOAL}
+        for name in skills:
+            source = ROOT / "skills" / name
+            text = (source / "SKILL.md").read_text(encoding="utf-8")
+            frontmatter = yaml.safe_load(text.split("---", 2)[1])
+            assert source.name == frontmatter["name"] == name
+            assert set(frontmatter) == {"name", "description"}
 
     @pytest.mark.parametrize("agent", AGENT_LAYOUTS)
     def test_it_installs_and_verifies_for_every_agent(self, tmp_path, agent):
@@ -66,13 +89,13 @@ class TestPack:
             preview_install(source, target, bundled_catalog(), govkit_version=GOVKIT_VERSION)
         )
         assert verify_lock(target).ready
-        native = target / AGENT_LAYOUTS[agent].skills_dir / SKILL
-        assert (native / "SKILL.md").is_file()
-        # The same skill for every agent, with the Claude Code guidance inside it.
-        for reference in ("feature-loop.md", "claude-code.md"):
-            assert (native / "references" / reference).read_text(encoding="utf-8") == _text(
-                "references", reference
-            )
+        # The same skills for every agent, with the Claude Code guidance inside them.
+        for name, references in REFERENCES.items():
+            native = target / AGENT_LAYOUTS[agent].skills_dir / name
+            assert (native / "SKILL.md").is_file()
+            for reference in references:
+                bundled = ROOT / "skills" / name / "references" / reference
+                assert (native / "references" / reference).read_bytes() == bundled.read_bytes()
         assert not (target / ".govkit" / "marker.json").exists()
         before = snapshot(target)
         apply_install(
@@ -80,9 +103,14 @@ class TestPack:
         )
         assert snapshot(target) == before
 
-    def test_every_reference_the_skill_links_exists(self):
-        for link in re.findall(r"\]\((references/[^)]+)\)", _text("SKILL.md")):
-            assert SOURCE.joinpath(link).is_file(), link
+    def test_every_reference_a_skill_links_exists(self):
+        for name, references in REFERENCES.items():
+            source = ROOT / "skills" / name
+            text = (source / "SKILL.md").read_text(encoding="utf-8")
+            links = re.findall(r"\]\((references/[^)]+)\)", text)
+            assert {link.removeprefix("references/") for link in links} == set(references)
+            for link in links:
+                assert source.joinpath(link).is_file(), link
 
 
 class TestTheSkillRestatesTheContract:
@@ -94,6 +122,20 @@ class TestTheSkillRestatesTheContract:
         }
         assert rows == {code: state for state, code in feature_verdict.EXIT_CODES.items()}
         assert "| 2 | The run could not start |" in table
+
+    def test_the_state_line_is_the_line_govkit_prints(self):
+        """The pilot of 2026-11-28: an agent could not show an exit status, and read this line."""
+        printed = {
+            state: feature_verdict.render({"feature": "NAME", "state": state, "reasons": []})
+            for state in feature_verdict.EXIT_CODES
+        }
+        for text in (_text("SKILL.md"), _text("references", "feature-loop.md")):
+            for state, output in printed.items():
+                line = output.splitlines()[0]
+                assert line == f"Feature NAME: {state.upper()}"
+                assert f"`{line.replace('NAME', '<name>')}`" in text, (state, line)
+        assert "A run that could not start prints no such line." in _text("SKILL.md")
+        assert "Run `govkit conform` as a command of its own" in _text("SKILL.md")
 
     def test_every_reason_code_is_in_the_group_the_code_gives_it(self):
         guide = _text("references", "feature-loop.md")
@@ -125,19 +167,40 @@ class TestTheSkillRestatesTheContract:
 
 
 class TestTheStopRules:
-    """The maintainer's decision of 2026-11-27."""
+    """The maintainer's decisions of 2026-11-27 and 2026-11-28."""
 
-    def test_the_three_rules_are_stated_with_the_default_limit(self):
+    def test_the_rules_are_stated_with_the_default_limit(self):
         rules = _text("SKILL.md").split("## Stop rules")[1].split("##")[0]
         assert "The state is `escalate`." in rules
         assert "Two rounds in a row give the same set of reason codes." in rules
         assert "round limit" in rules
+        assert "you have no change to make" in rules
+        assert len(re.findall(r"^- ", rules, re.MULTILINE)) == 4
         assert "It is 10 unless the person states another number." in _text("SKILL.md")
 
     def test_no_progress_compares_codes_and_every_conform_run_counts(self):
         guide = _text("references", "feature-loop.md")
         assert "Compare the codes, not the messages." in guide
         assert "Count a round each time you run `govkit conform --feature`." in guide
+
+    def test_a_round_with_no_change_is_not_run(self):
+        """Decided on 2026-11-28: the pilot's agent repeated the commands and stopped on that."""
+        assert "if you have no change to make, do not run the round" in _text("SKILL.md")
+        rules = _text("SKILL.md").split("## Stop rules")[1].split("##")[0]
+        assert "Do not run the commands again to see whether the answer changes." in rules
+        guide = _text("references", "feature-loop.md")
+        assert (
+            "| Nothing to change | The state is `continue` and you have no change to make |"
+            in guide
+        )
+        section = guide.split("### Nothing to change")[1].split("## ")[0]
+        assert "Stop without running the round when:" in section
+        assert "A person decides what happens next." in section
+        # What drives the loop can read a line. It cannot check the reasoning.
+        for text in (rules, section):
+            assert "Write the line `Loop stopped: nothing to change`" in text
+        assert "Do not stop on it before the first round" in rules
+        assert "It never applies before the first round." in section
 
     def test_the_report_gives_the_reasons_as_printed(self):
         report = _text("SKILL.md").split("## What you report when you stop")[1]
@@ -162,13 +225,18 @@ class TestClaudeCodeGuidance:
     def test_the_goal_condition_names_every_stop_rule(self):
         guide = _text("references", "claude-code.md")
         condition = guide.split("```")[1]
-        for phrase in ("exited 0", "exited 3", "exited 2", "same reason codes", "10 rounds"):
-            assert phrase in condition, phrase
-        assert SKILL in condition
+        assert condition.lstrip().startswith("/goal Follow the " + SKILL)
+        for phrase in STOP_PHRASES:
+            assert phrase.replace("NAME", "07_invoice_approval") in condition, phrase
+        assert "10 rounds have run" in condition
+        # No exit status: the agent cannot show one under the permissions the file names.
+        assert "exited" not in condition
+        assert "`govkit conform ...; echo $?` is refused" in guide
 
     def test_it_says_what_was_checked_and_when(self):
         guide = _text("references", "claude-code.md")
         assert "checked against the Claude Code documentation on 2026-11-27" in guide
+        assert "was run with Claude Code 2.1.302 on 2026-11-28" in guide
         assert "This file applies to Claude Code only." in guide
 
     def test_an_unattended_run_needs_its_permissions_granted_first(self):
@@ -176,6 +244,8 @@ class TestClaudeCodeGuidance:
         section = section.split("##")[0]
         assert "cannot answer a permission prompt" in section
         assert "Allow those and no more" in section
+        assert "does not list it in `claude --help`" in section
+        assert "the whole line is refused" in section
 
     def test_a_stop_hook_may_block_only_on_continue(self):
         guide = _text("references", "claude-code.md")
@@ -184,3 +254,86 @@ class TestClaudeCodeGuidance:
     def test_govkit_does_not_run_the_loop(self):
         for text in (_text("SKILL.md"), (ROOT / "README.md").read_text(encoding="utf-8")):
             assert "GovKit does not run th" in text
+
+
+class TestTheGoalPromptSkill:
+    """L11b. The maintainer's decisions of 2026-11-28."""
+
+    def test_the_prompt_names_every_stop_rule_and_the_feature_loop_skill(self):
+        prompt = _goal("references", "goal-prompt.md").split("## The prompt")[1].split("```")[1]
+        assert prompt.lstrip().startswith("Follow the " + SKILL + " skill for feature <name>.")
+        for phrase in STOP_PHRASES:
+            assert phrase.replace("NAME", "<name>") in prompt, phrase
+        assert "<round limit> rounds have run" in prompt
+        assert "exited" not in prompt
+
+    def test_the_prompt_and_the_claude_code_example_state_the_same_condition(self):
+        prompt = _goal("references", "goal-prompt.md").split("## The prompt")[1].split("```")[1]
+        example = _text("references", "claude-code.md").split("```")[1]
+        condition = prompt.split("What the person starting the loop states:")[0].strip()
+        filled = condition.replace("<name>", "07_invoice_approval").replace("<round limit>", "10")
+        assert example.strip() == "/goal " + filled
+
+    def test_the_prompt_carries_every_input_the_feature_loop_asks_for(self):
+        prompt = _goal("references", "goal-prompt.md").split("## The prompt")[1].split("```")[1]
+        for label in (
+            "Feature:", "Request file:", "Base commit:", "Accepted policy checkout:",
+            "Test command:", "Record command: govkit evidence --target . --record",
+            "Checks the loop may execute:", "Round limit:",
+        ):  # fmt: skip
+            assert "- " + label in prompt, label
+        conform = next(line for line in prompt.splitlines() if "Conform command" in line)
+        for option in ("--request", "--policy-target", "--base", "--feature <name>"):
+            assert option in conform, option
+        assert "--execute-check" not in conform
+        asked = _text("SKILL.md").split("## Before the first round")[1].split("## One round")[0]
+        for phrase in ("feature's name", "request file", "base commit", "policy checkout",
+                       "command that runs the tests", "round limit"):  # fmt: skip
+            assert phrase in asked, phrase
+        assert GOAL in asked
+
+    def test_a_value_is_a_proposal_until_the_person_confirms_it(self):
+        skill = _goal("SKILL.md")
+        proposals = skill.split("## Proposals")[1].split("##")[0]
+        assert "Mark each one as a proposal." in proposals
+        assert "Do not make up a path, a commit or a command." in proposals
+        assert "Put a value in the prompt only after the person confirmed it." in proposals
+        assert "Never add a check to the prompt yourself." in proposals
+        inputs = _goal("references", "goal-prompt.md").split("## The inputs")[1].split("## ")[0]
+        assert "Never propose the working tree" in inputs
+        assert "It must write JUnit XML." in inputs
+
+    def test_it_writes_no_file_and_starts_no_loop(self):
+        forbidden = _goal("SKILL.md").split("## What you must not do")[1].split("##")[0]
+        for phrase in (
+            "Do not write the prompt, or anything else, to a file.",
+            "Do not start the loop, and do not run a round.",
+            "Do not write a request file or a policy file.",
+            "Do not leave a stop rule out of the prompt",
+            "Do not call the prompt reviewed or approved.",
+        ):
+            assert phrase in forbidden, phrase
+        assert "You do not start it." in _goal("SKILL.md")
+        assert "You still do not start the loop." in _goal("references", "claude-code.md")
+
+    def test_what_it_forecasts_from_the_feature_uses_the_codes_reasons(self):
+        guide = _goal("references", "goal-prompt.md")
+        forecast = guide.split("## Read the feature first")[1].split("## The inputs")[0]
+        assert _codes(forecast) == {"result-owed", "criteria-not-compared", "no-scenarios"}
+        assert _codes(forecast) <= set(feature_verdict._PERSON)
+        assert "`paid` or `human`" in forecast
+        assert "These are forecasts from reading the files. GovKit's answer decides." in forecast
+
+    def test_a_first_answer_is_asked_for_before_the_loop(self):
+        """The pilot needed three policy fixes before done was reachable."""
+        first = _goal("references", "goal-prompt.md").split("## A first answer")[1].split("## ")[0]
+        assert "with nothing changed" in first
+        assert "`check-not-satisfied`" in first and "A loop cannot clear it." in first
+        assert "check-not-satisfied" in feature_verdict._PERSON
+        assert "It executes only the checks the person named." in first
+
+    def test_the_claude_code_reference_says_what_was_run_and_when(self):
+        guide = _goal("references", "claude-code.md")
+        assert "This file applies to Claude Code only." in guide
+        assert "was run with Claude Code 2.1.302 on 2026-11-28" in guide
+        assert "Start the prompt with `/goal`" in guide

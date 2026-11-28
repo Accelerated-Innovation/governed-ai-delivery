@@ -81,6 +81,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   - It holds a reference for driving the loop in Claude Code with `/goal`.
   - GovKit does not run the loop, and the pack adds no check or command.
   - See [docs/CAPABILITY_PACKS.md](docs/CAPABILITY_PACKS.md#the-loop-engineering-pack).
+- **A goal prompt skill in the `loop-engineering` pack (#285).** Pack version
+  1.1.0 adds `govkit-loop-engineering-goal`, which writes the prompt that
+  starts a feature loop.
+  - It reads the feature, proposes the inputs for the person to confirm, and
+    shows the prompt in the conversation. It writes no file and starts no loop.
+  - The feature loop skill now reads the state from the line GovKit prints,
+    `Feature <name>: DONE`, `CONTINUE` or `ESCALATE`, because an agent cannot
+    always show an exit status.
+  - The agent stops at once when it has no change to make. It does not repeat
+    a round with nothing changed.
+  - The Claude Code reference states that `--max-turns` is not listed in
+    `claude --help` on version 2.1.302.
 - **Posting a verification run from CI (#281).** `govkit verification-run push
   --run <file>` posts the request of a built run to the Product Definition
   Graph.
