@@ -136,22 +136,50 @@ Missing or modified pinned resources invalidate the lock; restore the committed 
 
 `loop-engineering` is an opt-in pack of guidance for an agent that works on one feature in rounds. Select it by adding the `loop-engineering` capability to the accepted profile, then preview and apply as above.
 
-It installs one skill, `govkit-loop-engineering-feature`, for every supported agent. A round is a change, a test run, `govkit evidence --record` and `govkit conform --feature`. The agent then acts on the answer described in [change conformance](CHANGE_CONFORMANCE.md#one-answer-for-a-feature-done-continue-or-escalate).
+It installs two skills for every supported agent. `govkit-loop-engineering-feature` is the loop. A round is a change, a test run, `govkit evidence --record` and `govkit conform --feature`. The agent then acts on the answer described in [change conformance](CHANGE_CONFORMANCE.md#one-answer-for-a-feature-done-continue-or-escalate).
 
 The skill tells the agent to stop and hand over to a person when:
 
 - the state is `escalate`;
 - two rounds in a row give the same set of reason codes;
-- the round limit is reached. It is 10 unless the person who starts the loop states another number.
+- the round limit is reached. It is 10 unless the person who starts the loop states another number;
+- the state is `continue` and there is nothing the reasons call for that it may do. It writes the line `Loop stopped: nothing to change` and says why. It does not repeat the commands to see whether the answer changes.
+
+The state is read from the line GovKit prints, `Feature <name>: DONE`, `CONTINUE` or `ESCALATE`. A run that could not start prints no such line, and neither does a run with `--json`, so the loop does not use that option. An agent cannot always show an exit status.
+
+`govkit-loop-engineering-goal` writes the prompt that starts the loop:
+
+- It reads the feature and says what a loop cannot finish there, such as a criterion that is paid or needs a person.
+- It proposes the request file, the base commit, the policy checkout and the test command from what it finds in the project. Each is a proposal until the person confirms it, and it never adds a check to execute.
+- It asks for a first answer from `govkit conform --feature` before any change. A reason that needs a person is settled before the loop, not inside it.
+- It shows the prompt in the conversation. It writes no file and does not start the loop.
 
 What the pack does not do:
 
 - **GovKit does not run the loop.** It does not start, schedule or re-prompt an agent. The skill is instructions; the agent's own tools own the iteration.
 - **It adds no check and no command.** Selecting or removing it changes no required control.
 - **A loop that ends in done is not approval.** It is a stop condition for the agent, not review or a gate.
-- **Following the skill is not verified.** Tests pin the skill's exit statuses, reason codes and stop rules to the code. They do not show that an agent obeys them.
+- **Following the skills is not verified by a test.** Tests pin the exit statuses, the state line, the reason codes, the stop rules and the prompt to the code. They do not show that an agent obeys them.
 
-The skill holds a reference for driving the loop in Claude Code with `/goal`. It is the only agent-specific part, and it states the date it was checked against the Claude Code documentation. The other agents have no such reference yet.
+A pilot on 2026-11-28 ran the feature loop skill of pack version 1.0.0 three times with Claude Code 2.1.302, without a person, on a small Python project built from the bundled example:
+
+| Case | Where the agent stopped |
+|---|---|
+| Three scenarios that can pass | Done, after one round |
+| Two scenarios that contradict each other | No progress, after two rounds |
+| A required check that no person named for execution | Escalate, after one round |
+
+No run edited the definition or an existing test.
+
+Three more runs the same day tried pack version 1.1.0 before it was released:
+
+- **The goal skill, with no person to answer.** The agent marked the base commit and the test command as proposals, listed the request file and the policy checkout as missing, wrote no file and started no loop.
+- **The contradicting scenarios, with a condition that said only "or you have no change to make".** The agent stopped. The model that judges a `/goal` condition disagreed with its reasoning twice and sent it back. The agent then changed the implementation to fail the other scenario.
+- **The same case, with the condition as shipped.** The agent ran one round, wrote `Loop stopped: nothing to change` and stopped.
+
+These are six runs of one agent on one small feature. They do not show how often an agent follows the skills, and they did not cover a person confirming proposals, interactive `/goal`, paid criteria or skipped tests.
+
+Each skill holds a reference for Claude Code with `/goal`. It is the only agent-specific part, and it states what was checked or run and when. The other agents have no such reference yet.
 
 ## Native skill namespace updates
 

@@ -9,7 +9,9 @@ govkit conform --request <request file> --base <base> \
   --policy-target <policy checkout> --feature <name>
 ```
 
-Add `--execute-check <id>` only for a check the person told you to execute. Add `--json` to read the answer as a `govkit.feature-verdict` document.
+Add `--execute-check <id>` only for a check the person told you to execute.
+
+Do not add `--json` in a loop. With it GovKit prints a `govkit.feature-verdict` document and prints no state line, and the stop rules below read the state line.
 
 Run the three commands in this order, every round. The record ties the result files to the commit and the working tree. Any change after it makes the results stale, and stale results do not count. That includes a file you add for your own notes.
 
@@ -54,10 +56,29 @@ While a reason you can act on is also present, the state is `continue`. Work on 
 | Could not start | Exit status 2 |
 | No progress | The set of reason codes is the same as in the round before |
 | Round limit | You have completed the stated number of rounds. The default is 10 |
+| Nothing to change | The state is `continue` and there is nothing the reasons call for that you may do |
+
+The first three rows are also printed as the state line: `Feature <name>: DONE`, `Feature <name>: ESCALATE`, and no state line at all when the run could not start. `Feature <name>: CONTINUE` is exit status 1.
 
 Compare the codes, not the messages. Two rounds with `result-failed` are the same set even when another scenario failed.
 
 Count a round each time you run `govkit conform --feature`. A round that only ran the tests and recorded, to clear `results-stale`, still counts.
+
+### Nothing to change
+
+Start every round with what the reasons call for. That is not always a change to a file: `results-stale` and `record-unusable` call for running the tests again and recording, and that round is allowed. A round that repeats the commands with nothing changed tells you nothing new, and its answer would count as no progress after only one real attempt.
+
+Stop without running the round when:
+
+- the only change that would clear a reason is one you must not make, such as an edit to the definition or to an existing test;
+- the reasons contradict each other, so that no implementation clears them all;
+- you cannot find what a reason asks for.
+
+Write the line `Loop stopped: nothing to change`. Then say which of these it is, and name the scenarios or checks involved. A person decides what happens next.
+
+The line matters. Whatever drives your loop may judge only what it can read, and it cannot check your reasoning. It can check that the line is there.
+
+This rule applies after GovKit answered `continue`. It never applies before the first round. When the definition looks impossible before you start, implement what it supports, run the round and let GovKit report.
 
 ## What a done means
 

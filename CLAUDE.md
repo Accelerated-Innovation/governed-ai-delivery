@@ -110,9 +110,12 @@ A change is rarely one file. Changing a schema means updating starter templates 
 - **GovKit does not run loops.** The pack is prose. Do not add a command, a check, a hook or anything that starts, schedules or re-prompts an agent.
 - **Only the pack carries the word "loop".** Core options, schemas and commands are named for what they do.
 - **The skill restates the code's contract.** Exit statuses, reason codes and their groups come from `feature_verdict.py`; `tests/test_loop_engineering_pack.py` keeps them equal. Change the code first, then the skill.
-- **Stop rules are a maintainer decision:** escalate, the same reason codes two rounds in a row, or the round limit (default 10). Do not change them without one.
-- **One neutral skill.** It installs for all three agents. Agent-specific driving guidance is a reference file inside it; only Claude Code has one. Check the agent's own documentation before changing it, and update the date it states.
-- **Not verified.** No test shows that an agent follows the skill. Do not claim it.
+- **Stop rules are a maintainer decision:** escalate, the same reason codes two rounds in a row, no change to make after a `continue` answer, or the round limit (default 10). Do not change them without one.
+- **A stop rule must be something the driver can read.** The no-change stop is the line `Loop stopped: nothing to change`. A condition that asks the driver to judge the agent's reasoning was overruled in the pilot.
+- **The stop condition is the printed state line,** `Feature <name>: DONE`, `CONTINUE` or `ESCALATE`, not the exit status. A test ties it to `feature_verdict.render`; change that line and the skills together.
+- **Two neutral skills.** The feature loop, and `govkit-loop-engineering-goal`, which writes the prompt that starts it. Both install for all three agents. Agent-specific guidance is a reference file inside each; only Claude Code has one. Check the agent's own documentation before changing it, and update the date it states.
+- **The goal skill proposes and the person confirms.** It writes no file, starts no loop and never adds a check to execute. Its prompt and the Claude Code example must state the same condition; a test keeps them equal.
+- **Not verified by a test.** No test shows that an agent follows a skill. The pilot of 2026-11-28 was six runs on one small feature; do not claim more than `docs/CAPABILITY_PACKS.md` states.
 - **Keep aligned.** The manifest, the pack README, the pack list in `tests/wheel_pack_smoke.py` and the guide section.
 
 ### Check and evidence foundation

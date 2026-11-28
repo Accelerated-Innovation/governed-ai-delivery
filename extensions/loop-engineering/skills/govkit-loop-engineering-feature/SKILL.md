@@ -18,9 +18,11 @@ Get these from the person who starts the loop. Do not guess any of them.
 - The command that runs the tests and writes JUnit XML.
 - The round limit. It is 10 unless the person states another number.
 
+The `govkit-loop-engineering-goal` skill gathers these and writes the prompt that starts this loop.
+
 ## One round
 
-1. Make the change the reasons call for. In the first round, implement the feature.
+1. Do what the reasons call for. In the first round, implement the feature. For `results-stale` that is only running the tests again. In a later round, if there is nothing the reasons call for that you may do, do not run the round: stop, as the stop rules say.
 2. Run the tests.
 3. Run `govkit evidence --target . --record`.
 4. Run `govkit conform` with the request, the base, the policy checkout and `--feature <name>`.
@@ -33,6 +35,8 @@ Get these from the person who starts the loop. Do not guess any of them.
 | 3 | `escalate` | Stop and hand over to a person |
 | 2 | The run could not start | Stop and report the message. Do not retry with changed inputs |
 
+GovKit also prints the state as a line: `Feature <name>: DONE`, `Feature <name>: CONTINUE` or `Feature <name>: ESCALATE`. A run that could not start prints no such line. Read the state from that line when you cannot see the exit status. Run `govkit conform` as a command of its own, so that the line is in the output.
+
 ## Stop rules
 
 Stop and hand over to a person when any of these is true:
@@ -40,6 +44,9 @@ Stop and hand over to a person when any of these is true:
 - The state is `escalate`.
 - Two rounds in a row give the same set of reason codes. You are not making progress.
 - You have completed the round limit.
+- The state is `continue` and there is nothing the reasons call for that you may do. Write the line `Loop stopped: nothing to change`, then say why. Do not run the commands again to see whether the answer changes.
+
+The last rule needs an answer from GovKit first. Do not stop on it before the first round: implement what the definition supports and let GovKit report.
 
 ## What you must not do
 

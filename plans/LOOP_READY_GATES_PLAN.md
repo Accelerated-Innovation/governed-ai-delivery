@@ -153,7 +153,7 @@ Each increment is independently demonstrable and is tried in the pilot repositor
 | L09b | Post the verification run from CI | `verification-run`, payload | L09a | #281 |
 | L09c | Scores in the verification run | `verification-run` | L09b, E1, E2 | not opened |
 | L11a | The `loop-engineering` pack, its feature loop skill and Claude Code guidance | pack | L07 | #283 |
-| L11b | A skill that writes the goal prompt from a feature's artifacts | pack | L11a | not opened |
+| L11b | A skill that writes the goal prompt from a feature's artifacts, and the pilot's corrections | pack | L11a | #285 |
 | L11c | A pull request loop skill | pack | L11a | not opened |
 | L11d | Self-reported run records, written outside the tree | pack | L11a | not opened |
 | L11e | Maintenance entry points, generated and never activated | pack | L11a | not opened |
@@ -289,6 +289,16 @@ Maintainer decisions, 2026-11-27:
 - **Run records go outside the tree,** at a path the caller chooses (L11d). A new file in the tree would make recorded results stale.
 
 L11a holds one agent-neutral skill, `govkit-loop-engineering-feature`, with a reference for driving it in Claude Code with `/goal`. It adds no check and no command.
+
+Maintainer decisions, 2026-11-28, after the pilot of L11a:
+
+- **The stop condition names the state line GovKit prints,** not the exit status. The pilot's agent could not show an exit status.
+- **The goal prompt is shown in the conversation only.** The skill writes no file and starts no loop.
+- **The goal skill proposes values and the person confirms them.**
+- **A round with no change is not run.** The agent stops at once and says why. This is a fourth reason to stop. It applies after a `continue` answer, and the agent writes the line `Loop stopped: nothing to change`.
+- **The pilot's corrections go in the L11b PR.**
+
+L11b adds `govkit-loop-engineering-goal` to the pack, version 1.1.0.
 
 A declarative pack under `extensions/` with agent-neutral skills for a feature loop and a pull request loop, Claude Code guidance for driving them, a skill that writes the goal prompt from the feature's artifacts, and a schema for self-reported run records. Proactive maintenance entry points are generated but never activated by GovKit.
 
@@ -450,3 +460,7 @@ Version 0.1 planned L02 to L06 as additions to `govkit validate`, with a new fil
 | 2026-11-27 | L09b | #281: `govkit verification-run push`, `verification_push.py` and the `verification-run.yml` templates for both providers, ADR 0032. Maintainer decisions: its own template; a separate service token; the baseline tag is a maintained setting; nothing to send passes with a notice. Also decided: L11 before L10. Exit status 3 separates no answer from a refusal. Tested against a stand-in; not run against a real graph or on either provider | Open L11: the opt-in pack. L09c waits for discovery-engine#303 |
 | 2026-11-27 | L09b | Delivered in #282 | Decide how L11 is split, what the pack is called and when a loop stops |
 | 2026-11-27 | L11a | #283: the `loop-engineering` pack with the `govkit-loop-engineering-feature` skill and a Claude Code reference. Maintainer decisions: one part for each PR; the name; stop on escalate, on the same reason codes twice, or at a round limit of 10; run records outside the tree. Tests pin the skill to `feature_verdict.py`. The Claude Code commands were checked against its documentation on 2026-11-27. No agent has been run through the skill | Run the Python pilot with L11a, then open L11b |
+| 2026-11-28 | L11a | Delivered in #284 | Run the pilot |
+| 2026-11-28 | L11a pilot | Three runs of `claude -p "/goal ..."` with Claude Code 2.1.302 on a sandbox built from the bundled change-conformance example, with GovKit installed from `main`. It was not the pilot repository of Section 8. A feature that can pass: done after one round, and done survived a rerun from deleted results. Two scenarios that contradict each other: stopped on no progress after two rounds, the second with nothing changed. A required check that nobody named for execution: stopped on escalate after one round and did not add the option. No run edited the definition or an existing test. The agent read the state from the printed `Feature <name>:` line, because `; echo $?` was refused under the permissions the reference names. `--max-turns` is accepted and is not in `claude --help`. The first setup needed three policy fixes, each reported as escalate. Cost: 1.53, 1.23 and 1.02 US dollars. Not covered: interactive `/goal`, paid or human criteria, skipped tests, a larger feature | Decide how the goal prompt states its stop condition and what the goal skill may propose |
+| 2026-11-28 | L11b | #285: `govkit-loop-engineering-goal` in pack version 1.1.0, and the pilot's corrections to the feature loop skill. Maintainer decisions: the condition names the printed state line; the prompt is shown in the conversation only; the skill proposes and the person confirms; a round with no change is not run; the corrections go in this PR. Tests tie the state line to `feature_verdict.render` and keep the prompt and the Claude Code example equal | Try both skills again on the sandbox, then open L11c |
+| 2026-11-28 | L11b pilot | Three more runs on the same sandbox with the branch installed. The goal skill with no person to answer: proposals marked, missing inputs listed, no file written, no loop started. The contradicting scenarios with a condition that said only "or you have no change to make": the model that judges a `/goal` condition overruled the agent twice, and the agent changed the implementation to fail the other scenario. The same case after the stop became the written line `Loop stopped: nothing to change`: one round, then stopped. Cost: 1.05, 1.68 and 1.34 US dollars. Not covered: a person confirming proposals, interactive `/goal`, the pilot repository of Section 8 | Open L11c |
