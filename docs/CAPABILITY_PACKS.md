@@ -143,9 +143,9 @@ The skill tells the agent to stop and hand over to a person when:
 - the state is `escalate`;
 - two rounds in a row give the same set of reason codes;
 - the round limit is reached. It is 10 unless the person who starts the loop states another number;
-- the state is `continue` and it has no change to make. It writes the line `Loop stopped: nothing to change` and says why. It does not repeat the commands to see whether the answer changes.
+- the state is `continue` and there is nothing the reasons call for that it may do. It writes the line `Loop stopped: nothing to change` and says why. It does not repeat the commands to see whether the answer changes.
 
-The state is read from the line GovKit prints, `Feature <name>: DONE`, `CONTINUE` or `ESCALATE`. A run that could not start prints no such line. An agent cannot always show an exit status.
+The state is read from the line GovKit prints, `Feature <name>: DONE`, `CONTINUE` or `ESCALATE`. A run that could not start prints no such line, and neither does a run with `--json`, so the loop does not use that option. An agent cannot always show an exit status.
 
 `govkit-loop-engineering-goal` writes the prompt that starts the loop:
 

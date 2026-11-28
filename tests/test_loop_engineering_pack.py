@@ -174,7 +174,7 @@ class TestTheStopRules:
         assert "The state is `escalate`." in rules
         assert "Two rounds in a row give the same set of reason codes." in rules
         assert "round limit" in rules
-        assert "you have no change to make" in rules
+        assert "nothing the reasons call for that you may do" in rules
         assert len(re.findall(r"^- ", rules, re.MULTILINE)) == 4
         assert "It is 10 unless the person states another number." in _text("SKILL.md")
 
@@ -185,12 +185,12 @@ class TestTheStopRules:
 
     def test_a_round_with_no_change_is_not_run(self):
         """Decided on 2026-11-28: the pilot's agent repeated the commands and stopped on that."""
-        assert "if you have no change to make, do not run the round" in _text("SKILL.md")
+        assert "do not run the round: stop, as the stop rules say" in _text("SKILL.md")
         rules = _text("SKILL.md").split("## Stop rules")[1].split("##")[0]
         assert "Do not run the commands again to see whether the answer changes." in rules
         guide = _text("references", "feature-loop.md")
         assert (
-            "| Nothing to change | The state is `continue` and you have no change to make |"
+            "| Nothing to change | The state is `continue` and there is nothing the reasons call for"
             in guide
         )
         section = guide.split("### Nothing to change")[1].split("## ")[0]
@@ -201,6 +201,37 @@ class TestTheStopRules:
             assert "Write the line `Loop stopped: nothing to change`" in text
         assert "Do not stop on it before the first round" in rules
         assert "It never applies before the first round." in section
+
+    def test_a_round_that_only_runs_the_commands_again_is_allowed_when_a_reason_calls_for_it(self):
+        """`results-stale` is cleared by running the tests again, with no file changed."""
+        step = _text("SKILL.md").split("## One round")[1].split("2. Run the tests.")[0]
+        assert "Do what the reasons call for." in step
+        assert "For `results-stale` that is only running the tests again." in step
+        assert "if there is nothing the reasons call for that you may do" in step
+        rules = _text("SKILL.md").split("## Stop rules")[1].split("##")[0]
+        assert "there is nothing the reasons call for that you may do" in rules
+        section = _text("references", "feature-loop.md").split("### Nothing to change")[1]
+        assert "not always a change to a file" in section.split("## ")[0]
+
+    def test_the_loop_reads_the_text_output_not_json(self):
+        """With `--json` GovKit prints a document and no state line."""
+        guide = _text("references", "feature-loop.md")
+        commands = guide.split("## Reading the answer")[0]
+        assert "Do not add `--json`" in commands
+        assert "prints no state line" in commands
+        assert "Add `--json` to read" not in guide
+        for prompt in (
+            _goal("references", "goal-prompt.md").split("## The prompt")[1],
+            _text("references", "claude-code.md"),
+        ):
+            assert "--json" not in prompt.split("```")[1]
+        assert "without `--json`" in _goal("references", "goal-prompt.md")
+
+    def test_a_first_answer_can_run_a_check_that_writes(self):
+        first = _goal("references", "goal-prompt.md").split("## A first answer")[1].split("## ")[0]
+        assert "It writes nothing." not in first
+        assert "The command writes no file itself." in first
+        assert "can write files" in first
 
     def test_the_report_gives_the_reasons_as_printed(self):
         report = _text("SKILL.md").split("## What you report when you stop")[1]

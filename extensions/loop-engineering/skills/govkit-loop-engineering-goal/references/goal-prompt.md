@@ -29,7 +29,7 @@ Show the proposals together, each with its source, and ask the person to confirm
 
 ## A first answer, before any change
 
-Ask the person whether you may run the confirmed `govkit conform ... --feature <name>` command once, with nothing changed. It writes nothing. It executes only the checks the person named.
+Ask the person whether you may run the confirmed `govkit conform ... --feature <name>` command once, with nothing changed and without `--json`. The command writes no file itself. It executes only the checks the person named. A named check runs its command in the working tree and can write files, so tell the person which checks the run would execute.
 
 | The first answer | What to tell the person |
 |---|---|

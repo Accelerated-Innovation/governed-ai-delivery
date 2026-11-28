@@ -22,7 +22,7 @@ The `govkit-loop-engineering-goal` skill gathers these and writes the prompt tha
 
 ## One round
 
-1. Make the change the reasons call for. In the first round, implement the feature. In a later round, if you have no change to make, do not run the round: stop, as the stop rules say.
+1. Do what the reasons call for. In the first round, implement the feature. For `results-stale` that is only running the tests again. In a later round, if there is nothing the reasons call for that you may do, do not run the round: stop, as the stop rules say.
 2. Run the tests.
 3. Run `govkit evidence --target . --record`.
 4. Run `govkit conform` with the request, the base, the policy checkout and `--feature <name>`.
@@ -44,7 +44,7 @@ Stop and hand over to a person when any of these is true:
 - The state is `escalate`.
 - Two rounds in a row give the same set of reason codes. You are not making progress.
 - You have completed the round limit.
-- The state is `continue` and you have no change to make that the reasons call for and these rules allow. Write the line `Loop stopped: nothing to change`, then say why. Do not run the commands again to see whether the answer changes.
+- The state is `continue` and there is nothing the reasons call for that you may do. Write the line `Loop stopped: nothing to change`, then say why. Do not run the commands again to see whether the answer changes.
 
 The last rule needs an answer from GovKit first. Do not stop on it before the first round: implement what the definition supports and let GovKit report.
 

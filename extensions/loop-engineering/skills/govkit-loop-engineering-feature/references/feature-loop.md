@@ -9,7 +9,9 @@ govkit conform --request <request file> --base <base> \
   --policy-target <policy checkout> --feature <name>
 ```
 
-Add `--execute-check <id>` only for a check the person told you to execute. Add `--json` to read the answer as a `govkit.feature-verdict` document.
+Add `--execute-check <id>` only for a check the person told you to execute.
+
+Do not add `--json` in a loop. With it GovKit prints a `govkit.feature-verdict` document and prints no state line, and the stop rules below read the state line.
 
 Run the three commands in this order, every round. The record ties the result files to the commit and the working tree. Any change after it makes the results stale, and stale results do not count. That includes a file you add for your own notes.
 
@@ -54,7 +56,7 @@ While a reason you can act on is also present, the state is `continue`. Work on 
 | Could not start | Exit status 2 |
 | No progress | The set of reason codes is the same as in the round before |
 | Round limit | You have completed the stated number of rounds. The default is 10 |
-| Nothing to change | The state is `continue` and you have no change to make |
+| Nothing to change | The state is `continue` and there is nothing the reasons call for that you may do |
 
 The first three rows are also printed as the state line: `Feature <name>: DONE`, `Feature <name>: ESCALATE`, and no state line at all when the run could not start. `Feature <name>: CONTINUE` is exit status 1.
 
@@ -64,7 +66,7 @@ Count a round each time you run `govkit conform --feature`. A round that only ra
 
 ### Nothing to change
 
-Start every round with what the reasons call for. A round that repeats the commands with nothing changed tells you nothing new, and its answer would count as no progress after only one real attempt.
+Start every round with what the reasons call for. That is not always a change to a file: `results-stale` and `record-unusable` call for running the tests again and recording, and that round is allowed. A round that repeats the commands with nothing changed tells you nothing new, and its answer would count as no progress after only one real attempt.
 
 Stop without running the round when:
 
