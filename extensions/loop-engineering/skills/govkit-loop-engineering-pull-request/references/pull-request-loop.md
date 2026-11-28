@@ -16,7 +16,7 @@ The base commit is the commit the pull request branched from. It stays the same 
 
 On GitHub, a check command is `gh pr checks <number>`, and `gh pr checks <number> --watch` waits while a check is pending. Only the GitHub form was run. On another provider, use the command the person gives you.
 
-## The commands for one feature
+## The commands
 
 ```bash
 <your test command>                       # must write JUnit XML
@@ -25,11 +25,15 @@ govkit conform --request <request file> --base <base> \
   --policy-target <policy checkout> --feature <name>
 ```
 
+Run the tests and record once, then run `govkit conform` once for each feature. Every feature is judged by the same recorded results. A test run for each feature would replace the results the feature before was judged by.
+
 These are the feature loop's commands, and its rules for them apply: run them in this order, add `--execute-check <id>` only for a check the person told you to execute, and read the state from the line `Feature <name>: DONE`, `CONTINUE` or `ESCALATE`.
 
 ## Why you commit before the run that counts
 
 The record names the commit. It ties the result files to the commit and the working tree, and a new commit makes results recorded before it stale. So step 5 runs the commands again after the commit. Push only what that run answered done.
+
+The record command says whether the working tree matches the commit. Push only when it does. A test run that changed a tracked file leaves a tree that is not the commit you would push: commit again and run step 5 again.
 
 Commit only the files you changed for the features. Do not commit result files or the evidence record. CI runs the tests and makes its own.
 
@@ -62,7 +66,7 @@ This applies when step 2 or step 5 prints `ESCALATE` or no state line for a feat
 
 ### No progress
 
-Step 2 of each round gives a set of features that are not done, each with its reason codes. When that set is the same as in the round before, your last push changed nothing that GovKit can see. Compare the features and the codes, not the messages.
+Step 2 of each round gives a set of features that are not done, each with its reason codes. When the check failed after each of your last two pushes and that set was the same both times, your last push changed nothing that GovKit can see. Step 2 of the first round comes before any push of yours and is not compared. Compare the features and the codes, not the messages.
 
 ### The local run and CI disagree
 

@@ -157,7 +157,7 @@ The state is read from the line GovKit prints, `Feature <name>: DONE`, `CONTINUE
 `govkit-loop-engineering-pull-request` is a loop for an open pull request. A round reads the project's GovKit check for the head commit. When it failed, the agent runs the feature loop's commands with nothing changed, follows the feature loop for each feature that is not done, commits, runs the commands again and pushes.
 
 - **It acts only on the GovKit check.** It names other failing checks in its report and does not act on review comments.
-- **It pushes only when the person said it may,** to the pull request's branch, and only what the run after the commit answered done. It does not force-push or merge.
+- **It pushes only when the person said it may,** to the pull request's branch, and only what the run after the commit answered done, with a working tree that matches the commit. It does not force-push or merge.
 - **It does not change what judges it.** It leaves pipeline files, GovKit settings, the profile and the policy alone.
 
 It stops and writes one of these lines:
@@ -166,7 +166,7 @@ It stops and writes one of these lines:
 |---|---|
 | `Pull request loop stopped: check passed` | The check passed for the head commit |
 | `Pull request loop stopped: feature needs a person` | A feature escalated, or its feature loop stopped on anything other than done |
-| `Pull request loop stopped: no progress` | The check failed, with the same features and reason codes as the round before |
+| `Pull request loop stopped: no progress` | The check failed after each of the last two pushes, with the same features and reason codes both times |
 | `Pull request loop stopped: local and CI disagree` | The check failed, and every feature is done locally at that commit |
 | `Pull request loop stopped: push limit` | The check failed after the last push allowed. The limit is 5 unless the person states another number |
 | `Pull request loop stopped: cannot continue` | The check cannot be read, a push was refused, someone else pushed, or the agent may not push |

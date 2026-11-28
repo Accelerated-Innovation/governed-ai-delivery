@@ -6,12 +6,13 @@ groups, and the stop rules the maintainer decided. They do not show that an
 agent follows the skill.
 """
 
+import inspect
 import re
 
 import pytest
 import yaml
 
-from cli import feature_verdict, paths
+from cli import cmd_evidence, feature_verdict, paths
 from cli.agent_layout import AGENT_LAYOUTS
 from cli.pack_loading import bundled_catalog
 from cli.pack_resolution import resolve_packs
@@ -473,3 +474,34 @@ class TestThePullRequestLoopSkill:
         assert "on 2026-11-28" in guide
         assert "Allow those and no more" in guide
         assert "git push origin <branch>" in guide
+
+    def test_the_tests_run_once_for_all_the_features(self):
+        """Review of #288: a run for each feature would judge them by different results."""
+        steps = _pull("SKILL.md").split("## One round")[1].split("## Stop rules")[0]
+        assert steps.count("run the tests and record once") == 2
+        assert "three commands for each feature" not in steps
+        guide = _pull("references", "pull-request-loop.md")
+        assert "Every feature is judged by the same recorded results." in guide
+
+    def test_it_pushes_only_a_tree_that_matches_the_commit(self):
+        """Review of #288: a test run can change a tracked file after the commit."""
+        steps = _pull("SKILL.md").split("## One round")[1].split("## Stop rules")[0]
+        assert "the record command printed that the working tree matches the commit" in steps
+        # The words come from the line `govkit evidence --record` prints for a clean tree.
+        assert '"matches the commit" if record["clean"]' in inspect.getsource(cmd_evidence)
+
+    def test_no_progress_needs_two_pushes_in_a_row(self):
+        """The maintainer's decision: the check fails the same way after two pushes in a row."""
+        rules = _pull("SKILL.md").split("## Stop rules")[1].split("## ")[0]
+        assert "after each of your last two pushes" in rules
+        section = _pull("references", "pull-request-loop.md").split("### No progress")[1]
+        section = section.split("### ")[0]
+        assert (
+            "Step 2 of the first round comes before any push of yours and is not compared."
+            in section
+        )
+
+    def test_nobody_in_the_loop_merges(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        assert "The agent does" not in readme
+        assert "The skill forbids merging." in readme

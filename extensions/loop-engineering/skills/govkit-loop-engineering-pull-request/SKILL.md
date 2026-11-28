@@ -23,11 +23,11 @@ Get these from the person who starts the loop. Do not guess any of them.
 ## One round
 
 1. **Read the check.** Run the check command as a command of its own. While the check is pending, wait and read it again; waiting is not a round. If it passed for the head commit, stop. If it failed, go on.
-2. **Reproduce.** With nothing changed, run the feature loop's three commands for each feature and note each state and its reason codes. Then apply the stop rules: they decide here whether there is anything for you to do.
+2. **Reproduce.** With nothing changed, run the tests and record once, then run `govkit conform --feature` for each feature. Note each state and its reason codes. Then apply the stop rules: they decide here whether there is anything for you to do.
 3. **Work.** For each feature that is not done, follow the `govkit-loop-engineering-feature` skill until it stops. If it stops on anything other than done, stop this loop too.
 4. **Commit** the files you changed for the features.
-5. **Confirm.** Run the three commands again for every feature. A commit makes the earlier results stale, so this run is the one that counts. If a feature is not done, go back to step 3.
-6. **Push** to the pull request's branch, and count the push. Push only when every feature printed `DONE` in step 5 and nothing has changed since. Then start the next round.
+5. **Confirm.** Again run the tests and record once, then run `govkit conform --feature` for each feature. A commit makes the earlier results stale, so this run is the one that counts. If a feature is not done, go back to step 3.
+6. **Push** to the pull request's branch, and count the push. Push only when every feature printed `DONE` in step 5, the record command printed that the working tree matches the commit, and nothing has changed since. If the test run changed a tracked file, go back to step 4. Then start the next round.
 
 ## Stop rules
 
@@ -37,7 +37,7 @@ Stop and hand over to a person when any of these is true. Write the line for the
 |---|---|
 | The check passed for the head commit | `Pull request loop stopped: check passed` |
 | A feature's state is `escalate`, its run could not start, or its feature loop stopped on anything other than done | `Pull request loop stopped: feature needs a person` |
-| The check failed, and step 2 gave the same features and reason codes as step 2 of the round before | `Pull request loop stopped: no progress` |
+| The check failed after each of your last two pushes, and step 2 gave the same features and reason codes both times | `Pull request loop stopped: no progress` |
 | The check failed, and step 2 printed `DONE` for every feature | `Pull request loop stopped: local and CI disagree` |
 | The check failed after the last push the limit allows | `Pull request loop stopped: push limit` |
 | You cannot read the check, the push was refused, the pull request's head is not your commit, or you may not push | `Pull request loop stopped: cannot continue` |

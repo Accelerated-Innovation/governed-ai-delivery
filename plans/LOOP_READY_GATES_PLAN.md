@@ -304,7 +304,7 @@ Maintainer decisions, 2026-11-28, for the pull request loop:
 
 - **The agent acts only on the GovKit check.** It reproduces a failure locally with the feature loop. Other failing checks and review comments are reported and not acted on.
 - **The agent pushes only when the person allowed it at the start,** to the pull request's branch only, and only what is done locally. It never force-pushes and never merges.
-- **Stop rules.** The check passes; a feature needs a person; the same features and reason codes two rounds in a row; the check fails although every feature is done locally; or the push limit, 5 by default.
+- **Stop rules.** The check passes; a feature needs a person; the same features and reason codes after two pushes in a row; the check fails although every feature is done locally; or the push limit, 5 by default.
 - **The pilot uses a private scratch repository.**
 
 L11c adds `govkit-loop-engineering-pull-request` to the pack, version 1.2.0. Each stop is a line the agent writes, `Pull request loop stopped: <rule>`.
