@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "kind": "loop-engineering.run-record",
+  "self_reported": true,
+  "loop": "pull-request",
+  "agent": "claude-code",
+  "features": [
+    "07_invoice_approval"
+  ],
+  "limit": 5,
+  "rounds": [
+    {
+      "round": 1,
+      "check": "failed",
+      "answers": [
+        {
+          "feature": "07_invoice_approval",
+          "state": "done",
+          "reasons": []
+        }
+      ],
+      "pushed": true
+    },
+    {
+      "round": 2,
+      "check": "passed",
+      "answers": [],
+      "pushed": false
+    }
+  ],
+  "pushes": 1,
+  "stopped": true,
+  "stop": "check-passed"
+}

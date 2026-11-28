@@ -17,6 +17,7 @@ Get these from the person who starts the loop. Do not guess any of them.
 - The request file, the base commit and the accepted policy checkout that `govkit conform` needs.
 - The command that runs the tests and writes JUnit XML.
 - The round limit. It is 10 unless the person states another number.
+- A path for the run record, if the person wants one. Read [the run record](references/run-record.md) when you have a path.
 
 The `govkit-loop-engineering-goal` skill gathers these and writes the prompt that starts this loop.
 
@@ -27,6 +28,7 @@ The `govkit-loop-engineering-goal` skill gathers these and writes the prompt tha
 3. Run `govkit evidence --target . --record`.
 4. Run `govkit conform` with the request, the base, the policy checkout and `--feature <name>`.
 5. Act on the exit status.
+6. If you have a path for the run record, write the record.
 
 | Exit | State | What you do |
 |---|---|---|

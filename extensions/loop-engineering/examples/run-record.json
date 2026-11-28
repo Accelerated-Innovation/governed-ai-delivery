@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "kind": "loop-engineering.run-record",
+  "self_reported": true,
+  "loop": "feature",
+  "agent": "claude-code",
+  "started_at": "2026-11-28T14:02:00Z",
+  "updated_at": "2026-11-28T14:19:00Z",
+  "features": [
+    "07_invoice_approval"
+  ],
+  "limit": 10,
+  "rounds": [
+    {
+      "round": 1,
+      "answers": [
+        {
+          "feature": "07_invoice_approval",
+          "state": "continue",
+          "reasons": [
+            "result-failed"
+          ]
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "answers": [
+        {
+          "feature": "07_invoice_approval",
+          "state": "done",
+          "reasons": []
+        }
+      ]
+    }
+  ],
+  "stopped": true,
+  "stop": "done"
+}

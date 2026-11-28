@@ -105,6 +105,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   - It stops when the check passes, when a feature needs a person, on no
     progress, when the local run and CI disagree, or after a push limit (5 by
     default). Each stop is a line the agent writes.
+- **Run records in the `loop-engineering` pack (#289).** Pack version 1.3.0
+  adds a self-reported record of a loop run.
+  - The agent writes it only when the person gives a path, and the path must
+    be outside the working tree.
+  - It holds codes and counts only: the loop, the features, each round's
+    states and reason codes, the stop rule and the push count.
+  - The agent writes it again after every round, so a run that is cut off
+    leaves a record marked as not stopped.
+  - The pack ships the schema and two examples. GovKit reads no run record,
+    and a record is not evidence.
 - **Posting a verification run from CI (#281).** `govkit verification-run push
   --run <file>` posts the request of a built run to the Product Definition
   Graph.

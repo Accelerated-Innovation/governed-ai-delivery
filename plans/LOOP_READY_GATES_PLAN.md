@@ -155,7 +155,7 @@ Each increment is independently demonstrable and is tried in the pilot repositor
 | L11a | The `loop-engineering` pack, its feature loop skill and Claude Code guidance | pack | L07 | #283 |
 | L11b | A skill that writes the goal prompt from a feature's artifacts, and the pilot's corrections | pack | L11a | #285 |
 | L11c | A pull request loop skill | pack | L11a | #287 |
-| L11d | Self-reported run records, written outside the tree | pack | L11a | not opened |
+| L11d | Self-reported run records, written outside the tree | pack | L11a | #289 |
 | L11e | Maintenance entry points, generated and never activated | pack | L11a | not opened |
 | L10 | OpenTelemetry exporter | optional extra | L07 | not opened |
 
@@ -308,6 +308,15 @@ Maintainer decisions, 2026-11-28, for the pull request loop:
 - **The pilot uses a private scratch repository.**
 
 L11c adds `govkit-loop-engineering-pull-request` to the pack, version 1.2.0. Each stop is a line the agent writes, `Pull request loop stopped: <rule>`.
+
+Maintainer decisions, 2026-11-28, for the run record:
+
+- **The agent writes the record from the pack's schema.** No GovKit command is added, and nothing checks the file when it is written.
+- **Codes and counts only.** No free text, no paths and no messages.
+- **Written after every round** and at the stop. A run that is cut off leaves a record marked as not stopped.
+- **Only when the person gives a path,** and the agent refuses a path inside the working tree.
+
+L11d adds the schema, two examples and the same `references/run-record.md` in both loop skills, pack version 1.3.0.
 
 A declarative pack under `extensions/` with agent-neutral skills for a feature loop and a pull request loop, Claude Code guidance for driving them, a skill that writes the goal prompt from the feature's artifacts, and a schema for self-reported run records. Proactive maintenance entry points are generated but never activated by GovKit.
 
@@ -476,3 +485,6 @@ Version 0.1 planned L02 to L06 as additions to `govkit validate`, with a new fil
 | 2026-11-28 | L11b | Delivered in #286 | Open L11c |
 | 2026-11-28 | L11c | #287: `govkit-loop-engineering-pull-request` in pack version 1.2.0. Maintainer decisions: the agent acts only on the GovKit check; it pushes only when allowed at the start; it stops on a passed check, a feature that needs a person, no progress, a local run that disagrees with CI, or 5 pushes; the pilot uses a private scratch repository. Every stop is a written line | Run the pilot |
 | 2026-11-28 | L11c pilot | Two runs of `claude -p "/goal ..."` with Claude Code 2.1.302, each on one pull request in a private scratch repository on GitHub, with a hand-written workflow and not the generated pipeline. A feature that can pass: one push, then `check passed`. A workflow that leaves out a required check: one push, then `local and CI disagree`; the workflow was not edited. Cost: 2.08 and 1.73 US dollars. Seen: right after a push `gh pr checks` reports no checks for some seconds. Not covered: the other four stops, more than one push or feature, review comments, other failing checks, a second person pushing, the generated pipeline, Azure DevOps | Open L11d |
+| 2026-11-28 | L11c | Delivered in #288. The review fixes (one test run for all features, a tree that matches the commit before a push, no progress after two pushes) were not tried by an agent. The scratch repository was left for the maintainer to delete | Open L11d |
+| 2026-11-28 | L11d | #289: a self-reported run record in pack version 1.3.0, with its schema, two examples and the same guide in both loop skills. Maintainer decisions: the agent writes it from the schema; codes and counts only; after every round; only at a path the person gives, outside the working tree | Run the pilot |
+| 2026-11-28 | L11d pilot | One run of the feature loop with a record path, Claude Code 2.1.302, on the sandbox. Done after one round. The agent wrote one record outside the tree, valid against the schema, with `updated_at` only: it read the clock once and did not make up a start time. Cost: 1.53 US dollars. Not covered: a second round, a run that is cut off, a path inside the tree, the pull request loop's record | Open L11e |
