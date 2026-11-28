@@ -105,7 +105,7 @@ A change is rarely one file. Changing a schema means updating starter templates 
 
 ### The loop-engineering pack
 
-`extensions/loop-engineering/` is an opt-in pack of guidance for working on a feature in rounds against `govkit conform --feature`. See `plans/LOOP_READY_GATES_PLAN.md` (L11) and `docs/CAPABILITY_PACKS.md`.
+`extensions/loop-engineering/` is an opt-in pack of guidance for working in rounds: on a feature against `govkit conform --feature`, and on a pull request against the project's GovKit check. See `plans/LOOP_READY_GATES_PLAN.md` (L11) and `docs/CAPABILITY_PACKS.md`.
 
 - **GovKit does not run loops.** The pack is prose. Do not add a command, a check, a hook or anything that starts, schedules or re-prompts an agent.
 - **Only the pack carries the word "loop".** Core options, schemas and commands are named for what they do.
@@ -113,9 +113,10 @@ A change is rarely one file. Changing a schema means updating starter templates 
 - **Stop rules are a maintainer decision:** escalate, the same reason codes two rounds in a row, no change to make after a `continue` answer, or the round limit (default 10). Do not change them without one.
 - **A stop rule must be something the driver can read.** The no-change stop is the line `Loop stopped: nothing to change`. A condition that asks the driver to judge the agent's reasoning was overruled in the pilot.
 - **The stop condition is the printed state line,** `Feature <name>: DONE`, `CONTINUE` or `ESCALATE`, not the exit status. A test ties it to `feature_verdict.render`; change that line and the skills together.
-- **Two neutral skills.** The feature loop, and `govkit-loop-engineering-goal`, which writes the prompt that starts it. Both install for all three agents. Agent-specific guidance is a reference file inside each; only Claude Code has one. Check the agent's own documentation before changing it, and update the date it states.
+- **Three neutral skills.** The feature loop; `govkit-loop-engineering-goal`, which writes the prompt that starts it; and the pull request loop. All install for all three agents. Agent-specific guidance is a reference file inside each; only Claude Code has one. Check the agent's own documentation before changing it, and update the date it states.
+- **The pull request loop acts only on the project's GovKit check.** It does not act on another check or on a review comment. It pushes only with the person's statement, to the pull request's branch, and only what a run after the commit answered done. Its stops are the lines `Pull request loop stopped: <rule>` and a push limit (default 5); these are maintainer decisions too. It reuses the feature loop's commands and never restates the reason codes.
 - **The goal skill proposes and the person confirms.** It writes no file, starts no loop and never adds a check to execute. Its prompt and the Claude Code example must state the same condition; a test keeps them equal.
-- **Not verified by a test.** No test shows that an agent follows a skill. The pilot of 2026-11-28 was six runs on one small feature; do not claim more than `docs/CAPABILITY_PACKS.md` states.
+- **Not verified by a test.** No test shows that an agent follows a skill. The pilot of 2026-11-28 was eight runs on one small feature, two of them for the pull request loop; do not claim more than `docs/CAPABILITY_PACKS.md` states.
 - **Keep aligned.** The manifest, the pack README, the pack list in `tests/wheel_pack_smoke.py` and the guide section.
 
 ### Check and evidence foundation

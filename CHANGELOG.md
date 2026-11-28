@@ -93,6 +93,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
     a round with nothing changed.
   - The Claude Code reference states that `--max-turns` is not listed in
     `claude --help` on version 2.1.302.
+- **A pull request loop skill in the `loop-engineering` pack (#287).** Pack
+  version 1.2.0 adds `govkit-loop-engineering-pull-request`, for an agent that
+  works on an open pull request until the project's GovKit check passes.
+  - The agent acts only on that check. It reports other failing checks and
+    does not act on review comments.
+  - It reproduces a failure with the feature loop, commits, runs the commands
+    again and pushes only what that run answered done.
+  - It pushes only when the person said it may, to the pull request's branch
+    only. It never force-pushes or merges.
+  - It stops when the check passes, when a feature needs a person, on no
+    progress, when the local run and CI disagree, or after a push limit (5 by
+    default). Each stop is a line the agent writes.
 - **Posting a verification run from CI (#281).** `govkit verification-run push
   --run <file>` posts the request of a built run to the Product Definition
   Graph.
