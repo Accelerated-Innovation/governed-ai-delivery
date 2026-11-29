@@ -1,4 +1,4 @@
-"""The opt-in `loop-engineering` pack: the feature loop (L11a), the goal prompt (L11b) and the pull request loop (L11c).
+"""The opt-in `loop-engineering` pack: the feature loop (L11a), the goal prompt (L11b), the pull request loop (L11c), the run record (L11d) and the maintenance pass (L11e).
 
 The skill is prose an agent follows, so these tests pin the parts of it that
 restate GovKit's own contract: the exit statuses, the reason codes and their
@@ -10,13 +10,24 @@ import copy
 import inspect
 import json
 import re
+from types import SimpleNamespace
 
 import jsonschema
 import pytest
 import yaml
 
-from cli import cmd_evidence, feature_verdict, paths
+from cli import (
+    cmd_evidence,
+    cmd_maintain,
+    feature_verdict,
+    features,
+    maintenance,
+    paths,
+    posture,
+)
 from cli.agent_layout import AGENT_LAYOUTS
+from cli.check_models import State
+from cli.evidence import Outcome
 from cli.pack_loading import bundled_catalog
 from cli.pack_resolution import resolve_packs
 from cli.pack_store import apply_install, preview_install, verify_lock
@@ -32,7 +43,12 @@ GOAL = "govkit-loop-engineering-goal"
 GOAL_SOURCE = ROOT / "skills" / GOAL
 PULL = "govkit-loop-engineering-pull-request"
 PULL_SOURCE = ROOT / "skills" / PULL
+MAINTENANCE = "govkit-loop-engineering-maintenance"
+MAINTENANCE_SOURCE = ROOT / "skills" / MAINTENANCE
+# Every way a maintenance pass ends, as the line the agent writes.
+PASS_FINISHES = ("nothing to report", "findings for a person", "could not finish")
 REFERENCES = {
+    MAINTENANCE: ("maintenance-pass.md", "claude-code.md"),
     SKILL: ("feature-loop.md", "claude-code.md", "run-record.md"),
     GOAL: ("goal-prompt.md", "claude-code.md"),
     PULL: ("pull-request-loop.md", "claude-code.md", "run-record.md"),
@@ -69,6 +85,10 @@ def _pull(*parts: str) -> str:
     return PULL_SOURCE.joinpath(*parts).read_text(encoding="utf-8")
 
 
+def _maintenance(*parts: str) -> str:
+    return MAINTENANCE_SOURCE.joinpath(*parts).read_text(encoding="utf-8")
+
+
 def _pack():
     return next(pack for pack in bundled_catalog() if pack.id == PACK)
 
@@ -93,7 +113,7 @@ class TestPack:
 
     def test_each_skill_source_name_and_install_name_are_the_same(self):
         skills = {skill.install_as for skill in _pack().skills}
-        assert skills == {SKILL, GOAL, PULL}
+        assert skills == {SKILL, GOAL, PULL, MAINTENANCE}
         for name in skills:
             source = ROOT / "skills" / name
             text = (source / "SKILL.md").read_text(encoding="utf-8")
@@ -674,3 +694,147 @@ class TestTheRunRecord:
         assert _valid({**record, "rounds": [], "stopped": False, "stop": None})
         for skill in (_text("SKILL.md"), _pull("SKILL.md")):
             assert "before the first round" in skill.split("run-record.md")[1].split("\n")[0]
+
+
+class TestTheMaintenancePass:
+    """L11e. The maintainer's decisions of 2026-11-29."""
+
+    def test_every_finish_is_a_line_the_agent_writes(self):
+        rules = _maintenance("SKILL.md").split("## Finish lines")[1].split("## ")[0]
+        guide = _maintenance("references", "maintenance-pass.md")
+        table = guide.split("## The finish lines")[1].split("\n\n")[1]
+        for reason in PASS_FINISHES:
+            line = f"`Maintenance pass finished: {reason}`"
+            assert line in rules, reason
+            assert line in table, reason
+        written = re.findall(r"`Maintenance pass finished: ([a-z ]+)`", rules)
+        assert sorted(written) == sorted(PASS_FINISHES)
+        assert "as the last line of your last message" in rules
+        assert "It can check that the line is there." in guide
+
+    def test_unknown_is_never_nothing_to_report(self):
+        rules = _maintenance("SKILL.md").split("## Finish lines")[1].split("## ")[0]
+        clean = rules.split("`Maintenance pass finished: nothing to report`")[1].split("\n")[0]
+        assert set(re.findall(r"`([a-z-]+)`", clean)) == {"pass", "not-applicable"}
+        assert "every feature printed `PASS`" in clean
+        assert "no recommendation" in clean
+        assert "A state of `unknown` is a finding." in rules
+
+    def test_the_guide_restates_what_govkit_prints(self):
+        reads = _maintenance("references", "maintenance-pass.md").split("## What a pass reads")[1]
+        reads = reads.split("## ")[0]
+        dimensions = {name.removeprefix("maintenance:") for name in posture.DIMENSIONS}
+        for name in dimensions:
+            assert f"`{name}`" in reads, name
+        states = reads.split("A dimension's state is one of")[1].split(".")[0]
+        assert set(re.findall(r"`([a-z-]+)`", states)) == {state.value for state in State}
+        outcomes = reads.split("One outcome for the feature:")[1].split("|")[0]
+        assert set(re.findall(r"`([A-Z]+)`", outcomes)) == {outcome.value for outcome in Outcome}
+        header = "Maintenance assessment (read-only):"
+        assert f"`{header}`" in reads
+        assert f"begins with `{header}`, followed by the repository's name" in reads
+        document = {"repository": "shop", "checks": {"results": []}, "recommendations": []}
+        printed = maintenance.render_assessment(SimpleNamespace(document=document))
+        assert printed.splitlines()[0] == f"{header} shop"
+
+    def test_a_pass_runs_two_commands_that_only_read(self):
+        skill = _maintenance("SKILL.md")
+        guide = _maintenance("references", "maintenance-pass.md")
+        prompt = guide.split("## The prompt")[1].split("```")[1]
+        assert "- Assess command: govkit maintain assess --target .\n" in prompt
+        assert "- Evidence command: govkit evidence --target . --feature <name>\n" in prompt
+        assert "--record" not in prompt and "--execute-check" not in prompt
+        assert "Both commands read only." in guide
+        assert "The evidence command exits with 1 when the outcome is not `PASS`." in guide
+        steps = skill.split("## Run one pass")[1].split("## ")[0]
+        assert "Do not run the tests first." in steps
+
+    def test_it_reads_and_reports_only(self):
+        forbidden = _maintenance("SKILL.md").split("## What you must not do")[1].split("## ")[0]
+        for phrase in (
+            "Do not change, create or delete a file in the project.",
+            "Do not write the report to a file.",
+            "Do not commit, push, open a pull request or open an issue.",
+            "Do not run the tests, and do not run `govkit evidence --record`.",
+            "Do not run `govkit maintain refresh` or `govkit maintain preview`",
+            "do not run `govkit conform`",
+            "Do not start a feature loop or a pull request loop",
+            "Do not write the prompt to a file.",
+            "Do not call a pass with nothing to report a review, an approval or a gate.",
+        ):
+            assert phrase in forbidden, phrase
+
+    def test_the_trigger_is_the_persons(self):
+        skill = _maintenance("SKILL.md")
+        assert "You never create that trigger." in skill
+        assert "GovKit does not start, schedule or re-prompt an agent" in skill
+        forbidden = skill.split("## What you must not do")[1].split("## ")[0]
+        assert (
+            "Do not start another pass, and do not create, change or remove a trigger." in forbidden
+        )
+        guide = _maintenance("references", "maintenance-pass.md")
+        owner = guide.split("## Who owns the trigger")[1].split("## ")[0]
+        assert "A pass runs once and ends. It never asks to be run again." in owner
+        assert "You do not create a trigger." in _maintenance("references", "claude-code.md")
+
+    def test_the_prompt_names_the_skill_and_the_finish_line(self):
+        guide = _maintenance("references", "maintenance-pass.md")
+        prompt = guide.split("## The prompt")[1].split("```")[1]
+        opening = prompt.split("What the person starting the pass states:")[0].strip()
+        assert opening.startswith(f"Follow the {MAINTENANCE} skill and run one maintenance pass.")
+        assert "change no file, make no commit and push nothing" in opening
+        assert "End with one line that starts `Maintenance pass finished:`." in opening
+        assert "Do not start another pass." in opening
+        example = _maintenance("references", "claude-code.md").split("```")[1].strip()
+        # Single quotes: inside double quotes a shell would run the text between backticks.
+        assert "'" not in opening
+        assert example == f"claude -p '{opening}'"
+
+    def test_every_feature_means_the_ones_the_evidence_command_accepts(self):
+        guide = _maintenance("references", "maintenance-pass.md")
+        inputs = guide.split("## The inputs")[1].split("## ")[0]
+        assert "whose name starts with `starter_` or with a dot" in inputs
+        assert features.is_starter_feature("starter_backend")
+        assert not features.is_starter_feature("01_order_discount")
+        prompt = guide.split("## The prompt")[1].split("```")[1]
+        assert "every feature directory under features/" in prompt
+        steps = _maintenance("SKILL.md").split("## Run one pass")[1].split("## ")[0]
+        assert "whose name starts with `starter_` or with a dot" in steps
+
+    def test_the_expiry_of_a_loop_names_both_limits(self):
+        loop = _maintenance("references", "claude-code.md").split("## `/loop`")[1].split("## ")[0]
+        assert "30 days" in loop and "7 days" in loop and "2.1.330" in loop
+
+    def test_a_value_is_a_proposal_and_a_baseline_is_never_proposed(self):
+        skill = _maintenance("SKILL.md").split("## Write the prompt")[1].split("## ")[0]
+        assert "Put a value in the prompt only after the person confirmed it." in skill
+        assert "Never propose a discovery baseline" in skill
+        inputs = _maintenance("references", "maintenance-pass.md").split("## The inputs")[1]
+        inputs = inputs.split("## ")[0]
+        assert "| Discovery baseline | Only a path the person states. Never propose one |" in inputs
+        for option in ("--metadata", "--baseline", "--ci-report"):
+            assert option in _maintenance("references", "maintenance-pass.md")
+            assert option in inspect.getsource(cmd_maintain)
+
+    def test_an_answer_is_not_approval(self):
+        guide = _maintenance("references", "maintenance-pass.md")
+        meaning = guide.split("## What an answer does not mean")[1].split("## ")[0]
+        assert "It is not a conformance pass." in meaning
+        assert "the run that counts is CI on a clean checkout" in meaning
+        assert "Do not run the tests to clear it." in meaning
+        assert "is not review, approval or a gate" in guide
+
+    def test_the_claude_code_reference_says_what_was_run_and_what_was_only_read(self):
+        guide = _maintenance("references", "claude-code.md")
+        assert "This file applies to Claude Code only." in guide
+        assert "One pass was run with `claude -p` and Claude Code 2.1.302 on 2026-11-29." in guide
+        assert "No trigger below was tried." in guide
+        assert "was read in Claude Code's documentation on 2026-11-29" in guide
+        permissions = guide.split("## Permissions")[1].split("## ")[0]
+        assert "`govkit maintain assess` and `govkit evidence`, and no more" in permissions
+        assert "Do not allow editing files, `git commit` or `git push` for a pass." in permissions
+        assert "Run each command as a command of its own." in permissions
+        cloud = guide.split("## `/schedule`: in the cloud")[1].split("## ")[0]
+        assert "A feature with no result then prints `INCONCLUSIVE`" in cloud
+        assert "`ERROR`" in cloud and "Every feature" not in cloud
+        assert "The skill forbids a push." in cloud

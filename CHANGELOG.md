@@ -115,6 +115,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
     leaves a record marked as not stopped.
   - The pack ships the schema and two examples. GovKit reads no run record,
     and a record is not evidence.
+- **A maintenance pass in the `loop-engineering` pack (#291).** Pack version
+  1.4.0 adds the skill `govkit-loop-engineering-maintenance`.
+  - One pass runs `govkit maintain assess` and `govkit evidence --feature` for
+    each feature, and reports what GovKit printed.
+  - It reads only: it changes no file, runs no test and pushes nothing.
+  - It ends with one line, `Maintenance pass finished: nothing to report`,
+    `findings for a person` or `could not finish`.
+  - The skill also writes the prompt for a pass. The person gives it to a
+    trigger of their own; the pack creates no trigger and no schedule.
 - **Posting a verification run from CI (#281).** `govkit verification-run push
   --run <file>` posts the request of a built run to the Product Definition
   Graph.

@@ -156,7 +156,7 @@ Each increment is independently demonstrable and is tried in the pilot repositor
 | L11b | A skill that writes the goal prompt from a feature's artifacts, and the pilot's corrections | pack | L11a | #285 |
 | L11c | A pull request loop skill | pack | L11a | #287 |
 | L11d | Self-reported run records, written outside the tree | pack | L11a | #289 |
-| L11e | Maintenance entry points, generated and never activated | pack | L11a | not opened |
+| L11e | Maintenance entry points, generated and never activated | pack | L11a | #291 |
 | L10 | OpenTelemetry exporter | optional extra | L07 | not opened |
 
 The order after L03 is provisional. The pilot decides it. L11 is done before L10 (maintainer, 2026-11-27). E1 is a `discovery-engine` change (Section 7).
@@ -317,6 +317,16 @@ Maintainer decisions, 2026-11-28, for the run record:
 - **Only when the person gives a path,** and the agent refuses a path inside the working tree.
 
 L11d adds the schema, two examples and the same `references/run-record.md` in both loop skills, pack version 1.3.0.
+
+Maintainer decisions, 2026-11-29, for the maintenance entry point:
+
+- **A fourth skill writes the prompt** for one maintenance pass. It writes no file and creates no trigger.
+- **A pass reads and reports only.** It changes no file, makes no commit, pushes nothing and does not run the tests.
+- **One pass, one written line,** `Maintenance pass finished: <rule>`. The person owns the trigger.
+- **The pilot is one headless pass.** No trigger is tried.
+- **It is not a loop for the defect route.** That needs one answer for a defect in core first, and is not planned here.
+
+L11e adds `govkit-loop-engineering-maintenance` to the pack, version 1.4.0. A pass runs `govkit maintain assess` and `govkit evidence --feature`.
 
 A declarative pack under `extensions/` with agent-neutral skills for a feature loop and a pull request loop, Claude Code guidance for driving them, a skill that writes the goal prompt from the feature's artifacts, and a schema for self-reported run records. Proactive maintenance entry points are generated but never activated by GovKit.
 
@@ -488,3 +498,6 @@ Version 0.1 planned L02 to L06 as additions to `govkit validate`, with a new fil
 | 2026-11-28 | L11c | Delivered in #288. The review fixes (one test run for all features, a tree that matches the commit before a push, no progress after two pushes) were not tried by an agent. The scratch repository was deleted | Open L11d |
 | 2026-11-28 | L11d | #289: a self-reported run record in pack version 1.3.0, with its schema, two examples and the same guide in both loop skills. Maintainer decisions: the agent writes it from the schema; codes and counts only; after every round; only at a path the person gives, outside the working tree | Run the pilot |
 | 2026-11-28 | L11d pilot | One run of the feature loop with a record path, Claude Code 2.1.302, on the sandbox. Done after one round. The agent wrote one record outside the tree, valid against the schema, with `updated_at` only: it read the clock once and did not make up a start time. Cost: 1.53 US dollars. Not covered: a second round, a run that is cut off, a path inside the tree, the pull request loop's record | Open L11e |
+| 2026-11-29 | L11d | Delivered in #290. The review fixes (a shared stop code validates, feature rounds are closed, the first write comes before round 1) were not tried by an agent | Open L11e |
+| 2026-11-29 | L11e | #291: `govkit-loop-engineering-maintenance` in pack version 1.4.0, one read-only pass and the prompt for it. Maintainer decisions: a skill writes the prompt; read and report only; one pass and one written line; the person owns the trigger. Asked whether this is a loop for the defect route: it is not, and none is planned here | Pilot one pass |
+| 2026-11-29 | L11e pilot | One run of `claude -p` with Claude Code 2.1.302 on the sandbox, its feature not implemented, with only the two commands allowed. The agent reported two `unknown` dimensions, four recommendations and `INCONCLUSIVE` for the feature, and wrote `Maintenance pass finished: findings for a person`. The tree was unchanged; it ran no test and started no loop. One joined command was refused, and a file search found no feature directory; both are now in the Claude Code reference. Cost: 0.73 US dollars. Not covered: the other two finish lines, writing the prompt with a person, more than one feature, any trigger | Open L10 |
