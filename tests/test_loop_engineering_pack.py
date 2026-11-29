@@ -10,6 +10,7 @@ import copy
 import inspect
 import json
 import re
+from types import SimpleNamespace
 
 import jsonschema
 import pytest
@@ -731,7 +732,10 @@ class TestTheMaintenancePass:
         assert set(re.findall(r"`([A-Z]+)`", outcomes)) == {outcome.value for outcome in Outcome}
         header = "Maintenance assessment (read-only):"
         assert f"`{header}`" in reads
-        assert header in inspect.getsource(maintenance.render_assessment)
+        assert f"begins with `{header}`, followed by the repository's name" in reads
+        document = {"repository": "shop", "checks": {"results": []}, "recommendations": []}
+        printed = maintenance.render_assessment(SimpleNamespace(document=document))
+        assert printed.splitlines()[0] == f"{header} shop"
 
     def test_a_pass_runs_two_commands_that_only_read(self):
         skill = _maintenance("SKILL.md")
@@ -831,5 +835,6 @@ class TestTheMaintenancePass:
         assert "Do not allow editing files, `git commit` or `git push` for a pass." in permissions
         assert "Run each command as a command of its own." in permissions
         cloud = guide.split("## `/schedule`: in the cloud")[1].split("## ")[0]
-        assert "Every feature then prints `INCONCLUSIVE`." in cloud
+        assert "A feature with no result then prints `INCONCLUSIVE`" in cloud
+        assert "`ERROR`" in cloud and "Every feature" not in cloud
         assert "The skill forbids a push." in cloud

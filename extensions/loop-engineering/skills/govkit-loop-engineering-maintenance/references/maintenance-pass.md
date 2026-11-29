@@ -11,7 +11,7 @@ Both commands read only. Neither runs a test, fetches anything or accepts a poli
 
 The evidence command exits with 1 when the outcome is not `PASS`. That is an answer, not a command that could not run.
 
-The assess answer starts with the line `Maintenance assessment (read-only):`. A run without that line could not finish.
+The first line of the assess answer begins with `Maintenance assessment (read-only):`, followed by the repository's name. A run with no such line could not finish.
 
 A dimension's state is one of `pass`, `fail`, `warn`, `unknown`, `skipped`, `not-applicable` or `waived`. Only `pass` and `not-applicable` are nothing to report.
 

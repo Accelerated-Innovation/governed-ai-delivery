@@ -54,7 +54,7 @@ The project is the person's own working tree, so a pass reads the evidence recor
 Tell the person what this means for a pass:
 
 - A fresh clone has no GovKit unless the task's environment installs it. Without it the pass ends with `could not finish`.
-- A fresh clone holds no result files and no evidence record unless the project commits them. Every feature then prints `INCONCLUSIVE`. That is a fact about the clone, not about the features.
+- A fresh clone holds no result files and no evidence record unless the project commits them. A feature with no result then prints `INCONCLUSIVE`, or `ERROR` when its definition cannot be read. `INCONCLUSIVE` there is a fact about the clone, not about the feature.
 - The skill forbids a push. The permission to push is still there, so the person should protect the branches that matter.
 
 ## Scheduled tasks in the desktop app
