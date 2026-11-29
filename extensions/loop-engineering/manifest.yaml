@@ -1,6 +1,6 @@
 id: loop-engineering
 name: Loop Engineering
-version: 1.2.0
+version: 1.3.0
 govkit_min_version: 0.23.0
 extension_type: skills
 contract_sets: []
@@ -20,3 +20,9 @@ capability_pack:
   resources:
   - path: README.md
     kind: advisory
+  - path: schemas/run-record.schema.json
+    kind: reference
+  - path: examples/run-record.json
+    kind: example
+  - path: examples/run-record-pull-request.json
+    kind: example

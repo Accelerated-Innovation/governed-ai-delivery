@@ -24,6 +24,7 @@ These are forecasts from reading the files. GovKit's answer decides.
 | Test command | The project's instructions, its CI configuration or its build file. It must write JUnit XML. If the command you found does not, say so and propose the change as a proposal |
 | Checks to execute | `govkit request plan <request file> --target <policy checkout>` lists the required checks. The person names the ones the loop may execute |
 | Round limit | 10, unless the person states another number |
+| Run record | Only a path the person states, outside the working tree. Never propose one. Without it the loop writes no record |
 
 Show the proposals together, each with its source, and ask the person to confirm or correct each one.
 
@@ -63,6 +64,7 @@ What the person starting the loop states:
 - Conform command: govkit conform --request <request file> --target . --policy-target <policy checkout> --base <full commit> --feature <name>
 - Checks the loop may execute: <check ids, or none>
 - Round limit: <round limit>
+- Run record: <path outside the working tree, or none>
 ```
 
 Add `--execute-check <id>` to the conform command for each check the person named, and no other.

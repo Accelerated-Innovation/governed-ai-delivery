@@ -6,9 +6,12 @@ groups, and the stop rules the maintainer decided. They do not show that an
 agent follows the skill.
 """
 
+import copy
 import inspect
+import json
 import re
 
+import jsonschema
 import pytest
 import yaml
 
@@ -30,9 +33,9 @@ GOAL_SOURCE = ROOT / "skills" / GOAL
 PULL = "govkit-loop-engineering-pull-request"
 PULL_SOURCE = ROOT / "skills" / PULL
 REFERENCES = {
-    SKILL: ("feature-loop.md", "claude-code.md"),
+    SKILL: ("feature-loop.md", "claude-code.md", "run-record.md"),
     GOAL: ("goal-prompt.md", "claude-code.md"),
-    PULL: ("pull-request-loop.md", "claude-code.md"),
+    PULL: ("pull-request-loop.md", "claude-code.md", "run-record.md"),
 }
 # Every way the pull request loop stops, as the line the agent writes.
 PULL_STOPS = (
@@ -505,3 +508,169 @@ class TestThePullRequestLoopSkill:
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         assert "The agent does" not in readme
         assert "The skill forbids merging." in readme
+
+
+def _schema() -> dict:
+    return json.loads((ROOT / "schemas" / "run-record.schema.json").read_text(encoding="utf-8"))
+
+
+def _example(name: str = "run-record.json") -> dict:
+    return json.loads((ROOT / "examples" / name).read_text(encoding="utf-8"))
+
+
+def _valid(record: dict) -> bool:
+    validator = jsonschema.Draft202012Validator(
+        _schema(), format_checker=jsonschema.FormatChecker()
+    )
+    return not list(validator.iter_errors(record))
+
+
+class TestTheRunRecord:
+    """L11d. The maintainer's decisions of 2026-11-27 and 2026-11-28."""
+
+    def test_the_schema_and_the_examples_ship_as_pack_resources(self):
+        manifest = yaml.safe_load((ROOT / "manifest.yaml").read_text(encoding="utf-8"))
+        resources = {r["path"]: r["kind"] for r in manifest["capability_pack"]["resources"]}
+        assert resources["schemas/run-record.schema.json"] == "reference"
+        assert resources["examples/run-record.json"] == "example"
+        assert resources["examples/run-record-pull-request.json"] == "example"
+        jsonschema.Draft202012Validator.check_schema(_schema())
+
+    def test_the_examples_are_valid_and_cover_both_loops(self):
+        feature, pull = _example(), _example("run-record-pull-request.json")
+        assert _valid(feature) and _valid(pull)
+        assert (feature["loop"], pull["loop"]) == ("feature", "pull-request")
+        assert feature["stop"] == "done" and pull["stop"] == "check-passed"
+
+    def test_the_states_and_reason_codes_are_the_codes(self):
+        definitions = _schema()["$defs"]
+        assert set(definitions["state"]["enum"]) == set(feature_verdict.EXIT_CODES) | {
+            "could-not-start"
+        }
+        assert set(definitions["reason"]["enum"]) == set(feature_verdict.CODES)
+
+    def test_the_stop_rules_are_the_skills_stop_rules(self):
+        definitions = _schema()["$defs"]
+        assert set(definitions["feature_stop"]["enum"]) == {
+            "done", "escalate", "could-not-start", "no-progress", "round-limit",
+            "nothing-to-change",
+        }  # fmt: skip
+        table = _text("references", "feature-loop.md").split("## The stop rules")[1]
+        rules = re.findall(r"^\| ([A-Z][a-z ]+) \|", table.split("\n\n")[1], re.MULTILINE)
+        named = {rule.lower().replace(" ", "-") for rule in rules if rule != "Rule"}
+        assert named == set(definitions["feature_stop"]["enum"])
+        assert set(definitions["pull_request_stop"]["enum"]) == {
+            stop.replace(" ", "-").lower() for stop in PULL_STOPS
+        }
+
+    def test_it_holds_codes_and_counts_and_no_free_text(self):
+        """Every string is an enum, a pattern or a time. Nothing else is allowed in."""
+
+        def strings(node, path=""):
+            if isinstance(node, dict):
+                if node.get("type") == "object":
+                    assert node.get("additionalProperties") is False, path
+                if node.get("type") == "string":
+                    assert {"enum", "const", "pattern", "format"} & set(node), path
+                for key, value in node.items():
+                    strings(value, f"{path}/{key}")
+            elif isinstance(node, list):
+                for value in node:
+                    strings(value, path)
+
+        strings(_schema())
+        record = _example()
+        for extra in ("note", "message", "path", "summary"):
+            assert not _valid({**record, extra: "text"})
+        named = copy.deepcopy(record)
+        named["features"] = ["../outside"]
+        assert not _valid(named)
+
+    def test_a_record_always_says_it_is_self_reported(self):
+        record = _example()
+        assert record["self_reported"] is True
+        assert not _valid({**record, "self_reported": False})
+        assert not _valid({k: v for k, v in record.items() if k != "self_reported"})
+
+    def test_a_run_that_was_cut_off_is_a_record_with_no_stop(self):
+        record = _example()
+        assert _valid({**record, "stopped": False, "stop": None})
+        assert not _valid({**record, "stopped": False})
+        assert not _valid({**record, "stopped": True, "stop": None})
+
+    def test_a_stop_belongs_to_its_loop(self):
+        feature, pull = _example(), _example("run-record-pull-request.json")
+        assert not _valid({**feature, "stop": "check-passed"})
+        assert not _valid({**pull, "stop": "round-limit"})
+        assert not _valid({k: v for k, v in pull.items() if k != "pushes"})
+
+    def test_both_loop_skills_carry_the_same_instructions(self):
+        guide = _text("references", "run-record.md")
+        assert guide == _pull("references", "run-record.md")
+        for phrase in (
+            "Write a record only when the person gave you a path for it.",
+            "The path must be outside the working tree.",
+            "do not write it",
+            "Write the whole file again at the end of every round",
+            "Do not add a field.",
+            "Do not make up a time.",
+            "GovKit reads no run record.",
+            "It is not evidence",
+        ):
+            assert phrase in guide, phrase
+        for skill in (_text("SKILL.md"), _pull("SKILL.md")):
+            assert "(references/run-record.md)" in skill
+            assert "A path for the run record, if the person wants one." in skill
+
+    def test_the_examples_in_the_guide_are_the_shipped_examples(self):
+        blocks = re.findall(r"```json\n(.*?)```", _text("references", "run-record.md"), re.DOTALL)
+        assert [json.loads(block) for block in blocks] == [
+            _example(),
+            _example("run-record-pull-request.json"),
+        ]
+
+    def test_every_field_of_the_schema_is_named_in_the_guide(self):
+        guide = _text("references", "run-record.md")
+        schema = _schema()
+        names = set(schema["properties"])
+        for definition in schema["$defs"].values():
+            names |= set(definition.get("properties", {}))
+        for name in names:
+            assert f"`{name}`" in guide, name
+
+    def test_the_goal_prompt_carries_the_record_path(self):
+        prompt = _goal("references", "goal-prompt.md").split("## The prompt")[1].split("```")[1]
+        assert "- Run record: <path outside the working tree, or none>" in prompt
+
+    def test_every_stop_of_a_loop_is_valid_for_that_loop(self):
+        """Review of #290: `no-progress` is a stop of both loops and matched two branches."""
+        definitions = _schema()["$defs"]
+        feature, pull = _example(), _example("run-record-pull-request.json")
+        for stop in definitions["feature_stop"]["enum"]:
+            assert _valid({**feature, "stop": stop}), stop
+        for stop in definitions["pull_request_stop"]["enum"]:
+            assert _valid({**pull, "stop": stop}), stop
+        shared = set(definitions["feature_stop"]["enum"]) & set(
+            definitions["pull_request_stop"]["enum"]
+        )
+        assert shared == {"no-progress"}
+
+    def test_a_feature_round_holds_no_pull_request_field(self):
+        feature, pull = _example(), _example("run-record-pull-request.json")
+        for extra in ({"check": "passed"}, {"pushed": True}):
+            changed = copy.deepcopy(feature)
+            changed["rounds"][0].update(extra)
+            assert not _valid(changed), extra
+        assert "check" in pull["rounds"][0] and "pushed" in pull["rounds"][0]
+
+    def test_the_first_write_comes_before_the_first_round(self):
+        """Review of #290: a run cut off in round 1 must not leave an earlier run's record."""
+        guide = _text("references", "run-record.md")
+        when = guide.split("## When you write it")[1].split("## ")[0]
+        assert "Write it first before round 1" in when
+        assert "it replaces a record of an earlier run" in when
+        assert "is not a run record, do not write" in when
+        record = _example()
+        assert _valid({**record, "rounds": [], "stopped": False, "stop": None})
+        for skill in (_text("SKILL.md"), _pull("SKILL.md")):
+            assert "before the first round" in skill.split("run-record.md")[1].split("\n")[0]

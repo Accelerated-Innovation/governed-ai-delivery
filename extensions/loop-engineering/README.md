@@ -9,6 +9,7 @@ GovKit does not run the loop. It does not start, schedule or re-prompt an agent.
 - `govkit-loop-engineering-feature`: the feature loop. A round is a change, a test run, `govkit evidence --record` and `govkit conform --feature`. The agent stops on done, on escalate, when two rounds give the same reasons, when it has no change to make, or after a stated number of rounds.
 - `govkit-loop-engineering-goal`: writes the prompt that starts the feature loop. It reads the feature, proposes the inputs for the person to confirm, and shows the prompt in the conversation. It writes no file and starts no loop.
 - `govkit-loop-engineering-pull-request`: the pull request loop. A round reads the project's GovKit check, reproduces a failure with the feature loop's commands, commits, confirms and pushes. The agent acts on no other check and on no review comment, and it pushes only when the person said it may. It stops when the check passes, when a feature needs a person, on no progress, when the local run and CI disagree, or after a stated number of pushes.
+- A run record: a small JSON file the agent writes about its own run, when the person gives a path for it outside the working tree. It holds codes and counts only. `schemas/run-record.schema.json` is its schema, and `examples/` holds one record for each loop.
 - Inside each skill, `references/claude-code.md`: how to drive the loop in Claude Code. The skills themselves are the same for every agent.
 
 ## What it needs
@@ -24,4 +25,5 @@ GovKit does not run the loop. It does not start, schedule or re-prompt an agent.
 - A loop that ends in done is a stop condition for the agent. It is not review, approval or a gate. The same holds for a pull request loop that ends on a passed check.
 - The pack does not read a pull request or push to one. The agent reads and pushes, with the permissions the person gave it. The skill forbids merging.
 - The prompt the goal skill writes is a draft the person starts. It is not a plan the project accepted.
+- A run record is self-reported. GovKit reads none, and nothing checks one when it is written. It is not evidence that a test or a check ran.
 - Installing the pack does not accept its guidance as project policy. Select it explicitly in the desired profile.

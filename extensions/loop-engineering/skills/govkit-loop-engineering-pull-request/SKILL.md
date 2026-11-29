@@ -19,6 +19,7 @@ Get these from the person who starts the loop. Do not guess any of them.
 - Everything the feature loop needs: the request file, the base commit, the accepted policy checkout and the test command.
 - Whether you may push to the pull request's branch. Without that statement you do not push: do the work, then stop and hand over.
 - The push limit. It is 5 unless the person states another number.
+- A path for the run record, if the person wants one. Read [the run record](references/run-record.md) when you have a path: the first write comes before the first round.
 
 ## One round
 
@@ -28,6 +29,8 @@ Get these from the person who starts the loop. Do not guess any of them.
 4. **Commit** the files you changed for the features.
 5. **Confirm.** Again run the tests and record once, then run `govkit conform --feature` for each feature. A commit makes the earlier results stale, so this run is the one that counts. If a feature is not done, go back to step 3.
 6. **Push** to the pull request's branch, and count the push. Push only when every feature printed `DONE` in step 5, the record command printed that the working tree matches the commit, and nothing has changed since. If the test run changed a tracked file, go back to step 4. Then start the next round.
+
+If you have a path for the run record, write the record at the end of every round and when you stop.
 
 ## Stop rules
 

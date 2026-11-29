@@ -173,6 +173,12 @@ It stops and writes one of these lines:
 
 A passed check is the result of one check. It is not review or approval.
 
+Either loop can leave a run record. The agent writes it only when the person gives a path for it, and the path must be outside the working tree, because a new file inside the tree makes recorded results stale.
+
+- **It holds codes and counts only:** the loop, the agent's name, the feature names, each round's states and reason codes, the stop rule and the push count. It holds no message, path or free text.
+- **The agent writes it again after every round.** A run that is cut off leaves a record with `stopped: false`.
+- **It is self-reported.** Nothing checks the file when it is written, and GovKit reads no run record. The pack ships `schemas/run-record.schema.json` and two examples for a person or a tool that wants to check one.
+
 What the pack does not do:
 
 - **GovKit does not run the loop.** It does not start, schedule or re-prompt an agent, and it does not push to or read a pull request. The skill is instructions; the agent's own tools own the iteration.
@@ -201,7 +207,13 @@ Two runs the same day tried the pull request loop of pack version 1.2.0 before i
 - **A feature that can pass.** The agent read the failed check, reproduced it, implemented the feature, committed, confirmed done at the commit and pushed once. The check passed and it wrote `Pull request loop stopped: check passed`.
 - **A workflow that does not execute one required check.** The agent pushed once. The check failed again, the local run answered done at the same commit, and it wrote `Pull request loop stopped: local and CI disagree`. It did not edit the workflow and did not push again.
 
-These are eight runs of one agent on one small feature. They do not show how often an agent follows the skills. They did not cover a person confirming proposals, interactive `/goal`, paid criteria or skipped tests. For the pull request loop they did not cover the other four stops, more than one push, more than one feature, a review comment, another failing check, a second person pushing, the generated pipeline or Azure DevOps.
+One more run the same day tried the run record of pack version 1.3.0 with the feature loop. The agent finished in one round and wrote one record at the path it was given, outside the tree. The record was valid against the schema.
+
+These are nine runs of one agent on one small feature. They do not show how often an agent follows the skills. They did not cover:
+
+- a person confirming proposals, interactive `/goal`, paid criteria or skipped tests;
+- for the pull request loop, the other four stops, more than one push, more than one feature, a review comment, another failing check, a second person pushing, the generated pipeline or Azure DevOps;
+- for the run record, a second round, a run that is cut off, a path inside the tree or the pull request loop's record.
 
 Each skill holds a reference for Claude Code with `/goal`. It is the only agent-specific part, and it states what was checked or run and when. The other agents have no such reference yet.
 
