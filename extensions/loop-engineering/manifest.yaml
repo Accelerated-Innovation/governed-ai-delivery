@@ -1,6 +1,6 @@
 id: loop-engineering
 name: Loop Engineering
-version: 1.3.0
+version: 1.4.0
 govkit_min_version: 0.23.0
 extension_type: skills
 contract_sets: []
@@ -11,6 +11,8 @@ skills:
   install_as: govkit-loop-engineering-goal
 - path: skills/govkit-loop-engineering-pull-request
   install_as: govkit-loop-engineering-pull-request
+- path: skills/govkit-loop-engineering-maintenance
+  install_as: govkit-loop-engineering-maintenance
 capability_pack:
   schema_version: 1
   provides:

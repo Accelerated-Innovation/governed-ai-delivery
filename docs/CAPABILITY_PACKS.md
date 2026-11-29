@@ -136,7 +136,7 @@ Missing or modified pinned resources invalidate the lock; restore the committed 
 
 `loop-engineering` is an opt-in pack of guidance for an agent that works in rounds, on one feature or on a pull request. Select it by adding the `loop-engineering` capability to the accepted profile, then preview and apply as above.
 
-It installs three skills for every supported agent. `govkit-loop-engineering-feature` is the loop. A round is a change, a test run, `govkit evidence --record` and `govkit conform --feature`. The agent then acts on the answer described in [change conformance](CHANGE_CONFORMANCE.md#one-answer-for-a-feature-done-continue-or-escalate).
+It installs four skills for every supported agent. `govkit-loop-engineering-feature` is the loop. A round is a change, a test run, `govkit evidence --record` and `govkit conform --feature`. The agent then acts on the answer described in [change conformance](CHANGE_CONFORMANCE.md#one-answer-for-a-feature-done-continue-or-escalate).
 
 The skill tells the agent to stop and hand over to a person when:
 
@@ -179,6 +179,14 @@ Either loop can leave a run record. The agent writes it only when the person giv
 - **The agent writes it again after every round.** A run that is cut off leaves a record with `stopped: false`.
 - **It is self-reported.** Nothing checks the file when it is written, and GovKit reads no run record. The pack ships `schemas/run-record.schema.json` and two examples for a person or a tool that wants to check one.
 
+`govkit-loop-engineering-maintenance` is one read-only pass over a project's GovKit state, and the prompt for it. A person can give that prompt to a trigger of their own, such as a timer.
+
+- **A pass runs two commands.** `govkit maintain assess`, then `govkit evidence --feature` for each feature. Both only read.
+- **It reports what GovKit printed:** each dimension and its state, each recommendation, and each feature's outcome.
+- **It changes nothing.** It edits no file, makes no commit, pushes nothing, opens no pull request and does not run the tests. Results that are no longer current are reported, not renewed.
+- **It ends with one line:** `Maintenance pass finished: nothing to report`, `findings for a person` or `could not finish`. A state of `unknown` is a finding.
+- **The person owns the trigger.** The skill creates none, and a pass never starts another.
+
 What the pack does not do:
 
 - **GovKit does not run the loop.** It does not start, schedule or re-prompt an agent, and it does not push to or read a pull request. The skill is instructions; the agent's own tools own the iteration.
@@ -209,13 +217,16 @@ Two runs the same day tried the pull request loop of pack version 1.2.0 before i
 
 One more run the same day tried the run record of pack version 1.3.0 with the feature loop. The agent finished in one round and wrote one record at the path it was given, outside the tree. The record was valid against the schema.
 
-These are nine runs of one agent on one small feature. They do not show how often an agent follows the skills. They did not cover:
+One run on 2026-11-29 tried the maintenance pass of pack version 1.4.0 before it was released, on the same project with its feature not yet implemented. The agent ran the two commands, reported two `unknown` dimensions, four recommendations and one feature that printed `INCONCLUSIVE`, and wrote `Maintenance pass finished: findings for a person`. It changed no file and did not run the tests or start the feature loop.
+
+These are ten runs of one agent on one small feature. They do not show how often an agent follows the skills. They did not cover:
 
 - a person confirming proposals, interactive `/goal`, paid criteria or skipped tests;
 - for the pull request loop, the other four stops, more than one push, more than one feature, a review comment, another failing check, a second person pushing, the generated pipeline or Azure DevOps;
-- for the run record, a second round, a run that is cut off, a path inside the tree or the pull request loop's record.
+- for the run record, a second round, a run that is cut off, a path inside the tree or the pull request loop's record;
+- for the maintenance pass, the other two finish lines, the skill writing the prompt with a person, more than one feature, or any trigger: `/loop`, `/schedule` and the desktop app's scheduled tasks were read about in Claude Code's documentation and not tried.
 
-Each skill holds a reference for Claude Code with `/goal`. It is the only agent-specific part, and it states what was checked or run and when. The other agents have no such reference yet.
+Each skill holds a reference for Claude Code. It is the only agent-specific part, and it states what was checked or run and when. The other agents have no such reference yet.
 
 ## Native skill namespace updates
 
