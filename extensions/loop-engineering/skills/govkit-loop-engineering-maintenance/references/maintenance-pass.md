@@ -26,7 +26,7 @@ A dimension's state is one of `pass`, `fail`, `warn`, `unknown`, `skipped`, `not
 
 | Input | Where a proposal may come from |
 |---|---|
-| Features | Every directory under `features/`, or the ones the person names. A project with no `features/` directory has none, and the pass reads the assessment only |
+| Features | Every feature directory under `features/`, or the ones the person names. A directory whose name starts with `starter_` or with a dot is not a feature: the evidence command refuses it. A project with no feature directory has none, and the pass reads the assessment only |
 | Approved release metadata | Only a path the project's instructions name, or one the person states. Without it the `releases` dimension is `unknown` |
 | Discovery baseline | Only a path the person states. Never propose one |
 | CI check results | Only a path the person states |
@@ -45,7 +45,7 @@ End with one line that starts `Maintenance pass finished:`. Do not start another
 What the person starting the pass states:
 - Assess command: govkit maintain assess --target .
 - Evidence command: govkit evidence --target . --feature <name>
-- Features: <names, or every directory under features/, or none>
+- Features: <names, or every feature directory under features/, or none>
 ```
 
 Add `--metadata <path>`, `--baseline <path>` or `--ci-report <path>` to the assess command for each path the person confirmed, and no other option.

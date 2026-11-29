@@ -28,7 +28,7 @@ Put a value in the prompt only after the person confirmed it. Do not make up a p
 ## Run one pass
 
 1. **Assess.** Run the assess command as the prompt states it. Note each dimension with its state, and each recommendation with its action and identifier, as GovKit printed them.
-2. **Read the features.** For each feature the prompt names, run the evidence command and note the outcome GovKit printed. Do not run the tests first.
+2. **Read the features.** For each feature the prompt names, run the evidence command and note the outcome GovKit printed. Leave out a directory whose name starts with `starter_` or with a dot: it is not a feature. Do not run the tests first.
 3. **Report and finish.** Give the report below, then write one finish line.
 
 ## Finish lines

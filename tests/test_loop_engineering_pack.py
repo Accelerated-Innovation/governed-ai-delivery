@@ -15,7 +15,15 @@ import jsonschema
 import pytest
 import yaml
 
-from cli import cmd_evidence, cmd_maintain, feature_verdict, maintenance, paths, posture
+from cli import (
+    cmd_evidence,
+    cmd_maintain,
+    feature_verdict,
+    features,
+    maintenance,
+    paths,
+    posture,
+)
 from cli.agent_layout import AGENT_LAYOUTS
 from cli.check_models import State
 from cli.evidence import Outcome
@@ -774,7 +782,24 @@ class TestTheMaintenancePass:
         assert "End with one line that starts `Maintenance pass finished:`." in opening
         assert "Do not start another pass." in opening
         example = _maintenance("references", "claude-code.md").split("```")[1].strip()
-        assert example == f'claude -p "{opening}"'
+        # Single quotes: inside double quotes a shell would run the text between backticks.
+        assert "'" not in opening
+        assert example == f"claude -p '{opening}'"
+
+    def test_every_feature_means_the_ones_the_evidence_command_accepts(self):
+        guide = _maintenance("references", "maintenance-pass.md")
+        inputs = guide.split("## The inputs")[1].split("## ")[0]
+        assert "whose name starts with `starter_` or with a dot" in inputs
+        assert features.is_starter_feature("starter_backend")
+        assert not features.is_starter_feature("01_order_discount")
+        prompt = guide.split("## The prompt")[1].split("```")[1]
+        assert "every feature directory under features/" in prompt
+        steps = _maintenance("SKILL.md").split("## Run one pass")[1].split("## ")[0]
+        assert "whose name starts with `starter_` or with a dot" in steps
+
+    def test_the_expiry_of_a_loop_names_both_limits(self):
+        loop = _maintenance("references", "claude-code.md").split("## `/loop`")[1].split("## ")[0]
+        assert "30 days" in loop and "7 days" in loop and "2.1.330" in loop
 
     def test_a_value_is_a_proposal_and_a_baseline_is_never_proposed(self):
         skill = _maintenance("SKILL.md").split("## Write the prompt")[1].split("## ")[0]

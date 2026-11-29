@@ -9,10 +9,12 @@ You do not create a trigger. Show the person the prompt and what follows, and st
 ## One pass, by hand
 
 ```
-claude -p "Follow the govkit-loop-engineering-maintenance skill and run one maintenance pass.
+claude -p 'Follow the govkit-loop-engineering-maintenance skill and run one maintenance pass.
 Read and report only: change no file, make no commit and push nothing.
-End with one line that starts `Maintenance pass finished:`. Do not start another pass."
+End with one line that starts `Maintenance pass finished:`. Do not start another pass.'
 ```
+
+The prompt is in single quotes. Inside double quotes a shell runs the text between the backticks as a command.
 
 Give the inputs the skill asks for in the same prompt, below these lines. Do not start the prompt with `/goal`: a pass runs once, and there is no condition to work towards.
 
@@ -33,7 +35,7 @@ For `claude -p`, add `--max-turns` and `--max-budget-usd`. The documentation rea
 `/loop 1d <prompt>` runs the prompt again at that interval. The documentation says:
 
 - It runs only while the session is open and idle. Closing the session stops it.
-- A recurring task expires 30 days after it was created.
+- A recurring task expires 30 days after it was created. Before Claude Code 2.1.330 the limit was 7 days, so it is 7 days for version 2.1.302, the one used for the pass above.
 - Each run goes through the session's permission checks.
 - The person lists and cancels tasks by asking in the session.
 
