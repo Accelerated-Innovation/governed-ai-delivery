@@ -203,6 +203,20 @@ A change is rarely one file. Changing a schema means updating starter templates 
 - **The template is not a gate and is in no manifest.** `ci/{github,azure}/verification-run.yml` run on the default branch only, are skipped until `GOVKIT_BASELINE_TAG` is set, and give the service token to the last step only. Keep the two in step; `tests/test_verification_run_template.py` runs each template's own scripts.
 - **Not verified.** No test reaches a real graph, and the templates have not run on either provider. Do not claim otherwise.
 
+### Telemetry export
+
+`telemetry_export.py` backs `govkit telemetry build` (ADR 0033): saved evidence reports written as two OTLP JSON Lines files, events and feature-level gauges. See `docs/TELEMETRY_EXPORT.md`.
+
+- **Offline, standard library only.** It opens no connection, reads no clock and no environment variable, and imports no OpenTelemetry package. Sending with the SDK is a later, separate increment; do not add it here.
+- **The input is a saved report,** validated against the bundled schema. An unusable report stops the run and is never read as empty.
+- **The time is the record's.** A report with no `recorded_at` is left out as `not-recorded`. Stale results are exported with `govkit.provenance.state`.
+- **Events are an allowlist.** `EVENT_ATTRIBUTES` and `METRIC_ATTRIBUTES` name everything that may leave. Titles, notes and the summary line are included by a maintainer decision. Never add a test name, class name, path, tag or file digest.
+- **A scenario, a commit or a score is never a metric attribute.**
+- **Public contract.** Event names, metric names, attribute names, `CODES` and the exit codes (0, 1, 2): add, never rename.
+- **The conventions are not stable.** `test.*` and `gen_ai.evaluation.*` are in development and `vcs.*` is a release candidate. Check the current semantic conventions before changing a name, and update the date and version the module and the guide state.
+- **Not verified.** One Collector version read the example by hand on 2026-11-30. No test runs a Collector and no backend was tried.
+- **Keep aligned.** The bundled example in `governance/examples/telemetry/` (it must equal the real output for the bundled evidence report, so it changes when that report does), `tests/test_telemetry_export.py` and `telemetry_run` in `tests/wheel_evidence_smoke.py`.
+
 ### Actual-change conformance
 
 `change_scope.py` captures bounded Git observations; `change_policy.py` reads accepted provider configuration; `change_architecture.py` measures scoped literal constraints; `change_defects.py` adapts existing eligibility/red-green execution. `change_conformance.py` recomputes request requirements and composes I04 checks. See ADR 0007 and `docs/CHANGE_CONFORMANCE.md`. Keep accepted policy outside the inspected tree, commands explicitly opted in, missing semantic/platform evidence unknown, and synthetic eight-pilot wheel coverage aligned. `artifact:experiment-record` maps assessor errors to FAIL and outstanding/unknown findings to UNKNOWN; `artifact:architecture-preflight` honors a declared outcome block. `migration.py` preserves legacy ownership and obligations; `maintenance.py` separately assesses release, resource, fit and CI facts.

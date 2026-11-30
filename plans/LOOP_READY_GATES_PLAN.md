@@ -157,7 +157,7 @@ Each increment is independently demonstrable and is tried in the pilot repositor
 | L11c | A pull request loop skill | pack | L11a | #287 |
 | L11d | Self-reported run records, written outside the tree | pack | L11a | #289 |
 | L11e | Maintenance entry points, generated and never activated | pack | L11a | #291 |
-| L10 | OpenTelemetry exporter | optional extra | L07 | not opened |
+| L10 | OpenTelemetry files from saved evidence reports | `telemetry` | L07 | #293 |
 
 The order after L03 is provisional. The pilot decides it. L11 is done before L10 (maintainer, 2026-11-27). E1 is a `discovery-engine` change (Section 7).
 
@@ -275,6 +275,14 @@ GovKit stores no credential. The address and the token come from the environment
 L09c: with E1, the request also carries measurements. It omits them when the engine does not report contract version 2 (E2).
 
 ### L10 — OpenTelemetry exporter
+
+Maintainer decisions, 2026-11-30:
+
+- **Write an OTLP file first.** A Collector the project runs reads it. Sending with the OpenTelemetry SDK can follow.
+- **Events hold codes plus titles and messages.** Metrics hold codes only.
+- **The proof is a local OpenTelemetry Collector.** This answers open question 8 for now: no backend is named.
+
+`govkit telemetry build` reads saved reports and writes two files, ADR 0033. The report holds no failure message from a test, so "messages" are the feature's summary line and a result's note.
 
 An opt-in exporter projects the JSON report into OpenTelemetry events and feature-level metrics (decision 21), for local runs and CI alike. The attribute names follow the current OpenTelemetry semantic conventions for test results and evaluation scores, which must be checked when this increment is designed.
 
@@ -501,3 +509,5 @@ Version 0.1 planned L02 to L06 as additions to `govkit validate`, with a new fil
 | 2026-11-29 | L11d | Delivered in #290. The review fixes (a shared stop code validates, feature rounds are closed, the first write comes before round 1) were not tried by an agent | Open L11e |
 | 2026-11-29 | L11e | #291: `govkit-loop-engineering-maintenance` in pack version 1.4.0, one read-only pass and the prompt for it. Maintainer decisions: a skill writes the prompt; read and report only; one pass and one written line; the person owns the trigger. Asked whether this is a loop for the defect route: it is not, and none is planned here | Pilot one pass |
 | 2026-11-29 | L11e pilot | One run of `claude -p` with Claude Code 2.1.302 on the sandbox, its feature not implemented, with only the two commands allowed. The agent reported two `unknown` dimensions, four recommendations and `INCONCLUSIVE` for the feature, and wrote `Maintenance pass finished: findings for a person`. The tree was unchanged; it ran no test and started no loop. One joined command was refused, and a file search found no feature directory; both are now in the Claude Code reference. Cost: 0.73 US dollars. Not covered: the other two finish lines, writing the prompt with a person, more than one feature, any trigger | Open L10 |
+| 2026-11-29 | L11e | Delivered in #292. The review fixes (starter directories left out, a single-quoted example, both expiry limits) were not tried by an agent | Open L10 |
+| 2026-11-30 | L10 | #293: `govkit telemetry build`, `telemetry_export.py`, a bundled example with a Collector configuration, ADR 0033. Maintainer decisions: a file first; titles and messages on events; a local Collector as proof. The Collector contrib image 0.166.0 read both example files with no network and wrote out what GovKit wrote, plus a `log.file.name` attribute it adds by default. Differs from decision 21 in one way: nothing is sent, so the OpenTelemetry environment variables are not read. Not covered: any backend, the SDK path, a machine check against the semantic conventions | Decide whether to send with the SDK; L09c waits for discovery-engine#303 |
