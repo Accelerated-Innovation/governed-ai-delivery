@@ -9,6 +9,7 @@ connection: a Collector the project runs reads the files and sends them on.
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -31,18 +32,23 @@ def cmd_build(args: argparse.Namespace) -> None:
     except (telemetry_export.ExportError, RecursionError) as exc:
         _refuse(str(exc))
     if export.logs:
-        written = []
+        refusal = (
+            "each output must be a new file outside the target; an existing file is never replaced."
+        )
+        # Both are looked at first, so that one is rarely written without the other.
+        if any(os.path.lexists(output) for output in (logs, metrics)):
+            _refuse(refusal)
         try:
-            for lines, output in ((export.logs, logs), (export.metrics, metrics)):
-                publish_lines(lines, target, output)
-                written.append(output)
+            publish_lines(export.logs, target, logs)
         except (OSError, ValueError):
-            # A file this run created is removed, so a retry does not meet it.
-            for output in written:
-                output.unlink(missing_ok=True)
+            _refuse(refusal)
+        try:
+            publish_lines(export.metrics, target, metrics)
+        except (OSError, ValueError):
+            # GovKit deletes no file by name: another process may have put one there since.
             _refuse(
-                "each output must be a new file outside the target; "
-                "an existing file is never replaced."
+                f"{logs.name} was written and the metrics file was not. Remove "
+                f"{logs.name} before you try again. " + refusal
             )
     print(telemetry_export.render(export), file=sys.stderr)
     sys.exit(telemetry_export.exit_code(export))

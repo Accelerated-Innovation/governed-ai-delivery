@@ -231,6 +231,8 @@ def _groups(items: list) -> list[list]:
     groups, size = [[]], 0
     for item in items:
         length = len(canonical_json(item).encode()) + 1
+        if length > budget:
+            raise ExportError("one event or data point is too large for one line of the file")
         if groups[-1] and size + length > budget:
             groups.append([])
             size = 0

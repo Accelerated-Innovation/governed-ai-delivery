@@ -26,7 +26,9 @@ Give `--report` once for each feature. Each output must be a new file outside th
 |---|---|
 | 0 | Both files were written |
 | 1 | No report had recorded results. Nothing was written |
-| 2 | The export could not start: an unusable report, two reports for one feature, or an output that cannot be created |
+| 2 | The export could not start: an unusable report, two reports for one feature, one event too large for a line, or an output that cannot be created |
+
+When the logs file is written and the metrics file then fails, the logs file stays and the message names it. GovKit deletes no file; remove it before you try again.
 
 ## The events
 

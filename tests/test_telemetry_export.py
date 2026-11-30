@@ -334,6 +334,12 @@ class TestLargeExports:
         assert len(export.logs) > 1
         assert len(_records(export)) == 1 + len(report["results"])
 
+    def test_one_event_larger_than_a_line_is_refused(self):
+        report = _report()
+        report["results"][0]["note"] = "n" * (telemetry_export.LINE_MAX_BYTES + 1)
+        with pytest.raises(telemetry_export.ExportError, match="too large for one line"):
+            telemetry_export.project([report])
+
     def test_the_command_writes_one_line_for_each_document(self, tmp_path, monkeypatch, capsys):
         target, out = tmp_path / "project", tmp_path / "out"
         target.mkdir(), out.mkdir()
@@ -451,7 +457,32 @@ class TestTheCommand:
         )  # fmt: skip
         assert code == 2 and "never replaced" in said
         assert metrics.read_text(encoding="utf-8") == "kept"
+        # Both outputs are looked at before either is written.
         assert not logs.exists()
+
+    def test_a_file_this_run_wrote_is_never_deleted(self, tmp_path, monkeypatch, capsys):
+        """Removing by name could delete a file someone else put there in the meantime."""
+        from cli import cmd_telemetry
+
+        target = tmp_path / "project"
+        target.mkdir()
+        logs, metrics = tmp_path / "logs.jsonl", tmp_path / "metrics.jsonl"
+        real = cmd_telemetry.publish_lines
+
+        def fail_on_metrics(lines, target, output):
+            if output.name == "metrics.jsonl":
+                raise OSError("disk full")
+            real(lines, target, output)
+
+        monkeypatch.setattr(cmd_telemetry, "publish_lines", fail_on_metrics)
+        code, _, said = _run(
+            monkeypatch, capsys, "--target", target, "--report", REPORT,
+            "--logs-output", logs, "--metrics-output", metrics,
+        )  # fmt: skip
+        assert code == 2
+        assert logs.exists() and not metrics.exists()
+        assert "logs.jsonl was written and the metrics file was not" in said
+        assert "unlink" not in Path(cmd_telemetry.__file__).read_text(encoding="utf-8")
 
     def test_the_two_outputs_must_differ(self, tmp_path, monkeypatch, capsys):
         same = tmp_path / "one.jsonl"
