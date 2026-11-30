@@ -27,11 +27,16 @@ def _report() -> dict:
 
 
 def _records(export) -> list[dict]:
-    return export.logs["resourceLogs"][0]["scopeLogs"][0]["logRecords"]
+    return [
+        record
+        for line in export.logs
+        for record in line["resourceLogs"][0]["scopeLogs"][0]["logRecords"]
+    ]
 
 
 def _metrics(export) -> dict:
-    scope = export.metrics["resourceMetrics"][0]["scopeMetrics"][0]
+    (line,) = export.metrics
+    scope = line["resourceMetrics"][0]["scopeMetrics"][0]
     return {metric["name"]: metric for metric in scope["metrics"]}
 
 
@@ -148,7 +153,7 @@ class TestTheProjection:
         for metric in _metrics(export).values():
             for point in metric["gauge"]["dataPoints"]:
                 assert set(_plain(point["attributes"])) <= telemetry_export.METRIC_ATTRIBUTES
-        text = canonical_json(export.metrics)
+        text = canonical_json(export.metrics[0])
         assert "scenario:" not in text and "evaluation:" not in text
         assert "c" * 40 not in text
 
@@ -173,7 +178,7 @@ class TestTheProjection:
 
     def test_no_test_name_path_or_tag_leaves(self):
         report = _report()
-        text = canonical_json(telemetry_export.project([report]).logs)
+        text = canonical_json(telemetry_export.project([report]).logs[0])
         for result in report["results"]:
             for test in result.get("tests", []):
                 assert test["name"] not in text and test["classname"] not in text
@@ -184,18 +189,27 @@ class TestTheProjection:
         assert report["feature"]["definition"] not in text
         assert report["provenance"]["tree_digest"] not in text
 
-    def test_the_feature_summary_line_is_cut_at_a_limit(self):
+    def test_the_feature_summary_is_built_from_the_counts(self):
+        """The report's own summary line can name a result file's path when results are stale."""
         report = _report()
-        report["detail"] = "x" * 5000
-        body = _records(telemetry_export.project([report]))[0]["body"]["stringValue"]
-        assert body == "07_invoice_approval: FAIL. " + "x" * telemetry_export.DETAIL_MAX
+        report["provenance"]["state"] = "stale"
+        report["detail"] = "the results are stale: build/reports/results.xml changed. As found: x"
+        export = telemetry_export.project([report])
+        body = _records(export)[0]["body"]["stringValue"]
+        assert body == (
+            "07_invoice_approval: FAIL. 2 passed, 2 failed, 0 error, 1 skipped, 2 missing, "
+            "1 owed of 4 scenarios and 4 criteria"
+        )
+        assert "build/reports" not in canonical_json(export.logs[0])
+        source = Path(telemetry_export.__file__).read_text(encoding="utf-8")
+        assert '["detail"]' not in source
 
     def test_the_form_is_otlp_json(self):
         export = telemetry_export.project([_report()])
-        scope = export.logs["resourceLogs"][0]["scopeLogs"][0]
+        scope = export.logs[0]["resourceLogs"][0]["scopeLogs"][0]
         assert scope["schemaUrl"] == telemetry_export.SCHEMA_URL
         assert scope["scope"] == {"name": telemetry_export.SCOPE}
-        resource = export.logs["resourceLogs"][0]["resource"]
+        resource = export.logs[0]["resourceLogs"][0]["resource"]
         assert _plain(resource["attributes"]) == {"service.name": "govkit"}
         # 64-bit integers are decimal strings, and an enum is a number.
         record = _records(export)[0]
@@ -229,14 +243,14 @@ class TestWhatIsLeftOut:
         export = telemetry_export.project([unrecorded, recorded])
         assert export.features == ("07_invoice_approval",)
         assert export.left_out == (("08_other", telemetry_export.NOT_RECORDED),)
-        assert "08_other" not in canonical_json(export.logs)
+        assert "08_other" not in canonical_json(export.logs[0])
         assert "left out: 08_other (not-recorded)" in telemetry_export.render(export)
 
     def test_nothing_recorded_is_nothing_to_write(self):
         report = _report()
         report["provenance"]["recorded_at"] = None
         export = telemetry_export.project([report])
-        assert export.logs is None and export.metrics is None
+        assert export.logs == () and export.metrics == ()
         assert telemetry_export.exit_code(export) == telemetry_export.EXIT_NOTHING
         assert "Nothing was written." in telemetry_export.render(export)
 
@@ -275,6 +289,79 @@ class TestWhatIsLeftOut:
             == telemetry_export.project([second, first]).features
             == ("01_first", "07_invoice_approval")
         )
+
+
+class TestLargeExports:
+    """A Collector's file receiver reads a line of at most 1 MiB unless it is configured."""
+
+    def _many(self, count: int) -> list[dict]:
+        reports = []
+        for number in range(count):
+            report = _report()
+            report["feature"]["name"] = f"{number:03d}_feature"
+            reports.append(report)
+        return reports
+
+    def test_every_line_stays_under_the_limit(self):
+        export = telemetry_export.project(self._many(120))
+        assert len(export.logs) > 1 and len(export.metrics) >= 1
+        for line in (*export.logs, *export.metrics):
+            assert len(canonical_json(line)) + 1 <= telemetry_export.LINE_MAX_BYTES
+        assert telemetry_export.LINE_MAX_BYTES < 1024 * 1024
+
+    def test_no_event_or_data_point_is_lost_or_repeated(self):
+        reports = self._many(120)
+        export = telemetry_export.project(reports)
+        assert len(_records(export)) == export.events == 120 * 9
+        ids = [
+            (_plain(r["attributes"])["govkit.feature.name"],
+             _plain(r["attributes"]).get("govkit.requirement.id"))
+            for r in _records(export)
+        ]  # fmt: skip
+        assert len(set(ids)) == len(ids)
+        points = [
+            point
+            for line in export.metrics
+            for metric in line["resourceMetrics"][0]["scopeMetrics"][0]["metrics"]
+            for point in metric["gauge"]["dataPoints"]
+        ]
+        assert len(points) == 120 * 7
+
+    def test_one_feature_with_many_results_is_split_too(self):
+        report = _report()
+        report["results"] = report["results"] * 200
+        export = telemetry_export.project([report])
+        assert len(export.logs) > 1
+        assert len(_records(export)) == 1 + len(report["results"])
+
+    def test_the_command_writes_one_line_for_each_document(self, tmp_path, monkeypatch, capsys):
+        target, out = tmp_path / "project", tmp_path / "out"
+        target.mkdir(), out.mkdir()
+        arguments = ["--target", target]
+        for number, report in enumerate(self._many(120)):
+            saved = out / f"report-{number}.json"
+            saved.write_text(json.dumps(report), encoding="utf-8")
+            arguments += ["--report", saved]
+        logs, metrics = out / "logs.jsonl", out / "metrics.jsonl"
+        code, _, _ = _run(
+            monkeypatch, capsys, *arguments, "--logs-output", logs, "--metrics-output", metrics
+        )
+        assert code == 0
+        lines = logs.read_text(encoding="utf-8").splitlines()
+        assert len(lines) > 1
+        for line in lines:
+            assert list(json.loads(line)) == ["resourceLogs"]
+            assert len(line.encode()) < 1024 * 1024
+
+    def test_too_many_reports_are_refused_before_one_is_read(self, tmp_path, monkeypatch, capsys):
+        arguments = ["--target", tmp_path]
+        for number in range(telemetry_export.MAX_REPORTS + 1):
+            arguments += ["--report", tmp_path / f"missing-{number}.json"]
+        code, _, said = _run(
+            monkeypatch, capsys, *arguments,
+            "--logs-output", tmp_path / "l.jsonl", "--metrics-output", tmp_path / "m.jsonl",
+        )  # fmt: skip
+        assert code == 2 and "more than 500 reports" in said and "missing-0" not in said
 
 
 class TestReadingAReport:
@@ -429,8 +516,9 @@ class TestTheBundledExample:
     def test_the_example_files_are_what_the_projection_gives(self):
         export = telemetry_export.project([copy.deepcopy(_report())])
         assert (BUNDLED / "logs.jsonl").read_text(encoding="utf-8") == (
-            canonical_json(export.logs) + "\n"
+            canonical_json(export.logs[0]) + "\n"
         )
         assert (BUNDLED / "metrics.jsonl").read_text(encoding="utf-8") == (
-            canonical_json(export.metrics) + "\n"
+            canonical_json(export.metrics[0]) + "\n"
         )
+        assert len(export.logs) == len(export.metrics) == 1

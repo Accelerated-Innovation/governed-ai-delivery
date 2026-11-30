@@ -34,7 +34,7 @@ The logs file holds one log record for each feature and one for each scenario or
 
 | Event name | One for each | Body |
 |---|---|---|
-| `govkit.evidence.feature` | Feature | The feature name, its outcome and the report's summary line, cut at 1000 characters |
+| `govkit.evidence.feature` | Feature | The feature name, its outcome and its counts, such as `2 passed, 2 failed, 0 error, 1 skipped, 2 missing, 1 owed of 4 scenarios and 4 criteria` |
 | `govkit.evidence.result` | Scenario or criterion | Its title and its outcome |
 
 The time of every event is when the results were recorded (`provenance.recorded_at` in the report). Two builds from the same report are identical.
@@ -74,10 +74,10 @@ A scenario, a criterion and a commit are never metric attributes. Backends bill 
 
 ## What leaves the repository
 
-- **In the files:** feature names, requirement identifiers, digests, outcomes, counts, scores, the recorded commit, and the text GovKit shows a person: titles, notes and the feature's summary line. The summary line names up to five scenarios or criteria.
-- **Never in the files:** test names, class names, file paths, tags, result-file digests and the working tree digest. The report holds no failure message from a test, so none is exported.
+- **In the files:** feature names, requirement identifiers, digests, outcomes, counts, scores, the recorded commit, and the text GovKit shows a person: the title of each scenario or criterion, and its note.
+- **Never in the files:** test names, class names, file paths, tags, result-file digests and the working tree digest. The report holds no failure message from a test, so none is exported. The report's own summary line is not copied either: when results are stale it names the result file that changed.
 
-Titles and the summary line are text your team wrote. Read the files before you send them somewhere new.
+Titles are text your team wrote. Read the files before you send them somewhere new.
 
 ## What is left out
 
@@ -93,6 +93,7 @@ A report whose results are no longer current is exported. Its events and data po
 - Set `start_at: beginning`. The default reads only lines added after the Collector starts.
 - Set `include_file_name: false`, or the receiver adds a `log.file.name` attribute to every record.
 - Logs and metrics need a file each. The OTLP file format allows one kind of data in a file.
+- A large export has several lines in each file. The receiver reads a line of at most 1 MiB unless you configure it, so GovKit keeps every line under 512 KiB. Each line is a complete OTLP document.
 
 ## What follows the conventions, and what does not
 
@@ -106,6 +107,7 @@ The attribute names were checked against the OpenTelemetry semantic conventions 
 ## What was tried, and what was not
 
 - On 2026-11-30 the Collector contrib image 0.166.0 read both bundled example files with no network, and wrote out what it received. Apart from the added `log.file.name`, it equalled what GovKit wrote: 9 events and 2 metrics.
+- The same day it read an export of 120 copies of the example feature, 3 lines of events and 1 of metrics, and printed all 1080 events and 840 data points.
 - No backend was tried. A backend can still refuse or reshape an attribute.
 - The OTLP file format and the `otlp_json_file` receiver are not stable yet. Check their documentation when a Collector refuses a file.
 - Nothing checks the files against the semantic conventions by machine.

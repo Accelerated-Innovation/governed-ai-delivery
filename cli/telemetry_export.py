@@ -10,9 +10,12 @@ them on. Nothing here opens a connection, reads a clock or starts a test.
 
 What leaves the repository is stated here and nowhere else. An event holds
 identifiers, digests, outcomes, counts, measured scores, the recorded commit,
-and the text GovKit itself shows a person: the scenario or criterion title, a
-result's note and the feature's summary line. It holds no test name, class
-name, file path or tag. A metric holds the feature name, an outcome and the
+and the text GovKit itself shows a person: the scenario or criterion title and
+a result's note. It holds no test name, class name, file path or tag. The
+report's own summary line is not copied, because it can name a result file.
+
+A Collector's file receiver reads a line of at most 1 MiB by default, so the
+events and data points are spread over lines that each stay under that. A metric holds the feature name, an outcome and the
 provenance state, so a scenario never becomes a metric label.
 
 The attribute names follow the OpenTelemetry semantic conventions read on
@@ -36,7 +39,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import evidence_report
-from .schema_validation import DocumentError, validate_document
+from .schema_validation import DocumentError, canonical_json, validate_document
 
 SCHEMA_URL = "https://opentelemetry.io/schemas/1.45.0"
 SCOPE = "govkit.evidence"
@@ -58,7 +61,8 @@ EXIT_REFUSED = 2
 
 MAX_REPORTS = 500
 MAX_REPORT_BYTES = 5 * 1024 * 1024
-DETAIL_MAX = 1000
+# Half of the 1 MiB a Collector's file receiver reads in one line by default.
+LINE_MAX_BYTES = 512 * 1024
 TITLE_MAX = 200
 
 # OTLP severity numbers: INFO, WARN and ERROR.
@@ -124,10 +128,10 @@ class ExportError(ValueError):
 
 @dataclass(frozen=True)
 class Export:
-    """Two OTLP documents, or none when every report was left out."""
+    """The lines of each file, or none when every report was left out."""
 
-    logs: dict | None
-    metrics: dict | None
+    logs: tuple[dict, ...]
+    metrics: tuple[dict, ...]
     features: tuple[str, ...]
     events: int
     left_out: tuple[tuple[str, str], ...]
@@ -168,15 +172,12 @@ def _unread(path: Path, exc: OSError) -> str:
 
 def project(reports: Sequence[Mapping]) -> Export:
     """Project validated evidence reports. Pure. Raises `ExportError`."""
-    if not reports:
-        raise ExportError("no report was given")
-    if len(reports) > MAX_REPORTS:
-        raise ExportError(f"more than {MAX_REPORTS} reports were given")
+    check_count(len(reports))
     names = [report["feature"]["name"] for report in reports]
     repeated = sorted({name for name in names if names.count(name) > 1})
     if repeated:
         raise ExportError(f"more than one report is for feature {repeated[0]!r}")
-    records, features, results, left_out, kept = [], [], [], [], []
+    records, points, left_out, kept = [], [], [], []
     for report in sorted(reports, key=lambda item: item["feature"]["name"]):
         name = report["feature"]["name"]
         time = _nanoseconds(report["provenance"]["recorded_at"])
@@ -187,18 +188,16 @@ def project(reports: Sequence[Mapping]) -> Export:
         state = report["provenance"]["state"]
         records.append(_feature_event(report, time))
         records.extend(_result_event(report, result, time) for result in report["results"])
-        features.append(
-            _point(
-                time,
-                1,
-                {
-                    "govkit.feature.name": name,
-                    "govkit.feature.outcome": report["outcome"],
-                    "govkit.provenance.state": state,
-                },
-            )
+        feature = _point(
+            time,
+            1,
+            {
+                "govkit.feature.name": name,
+                "govkit.feature.outcome": report["outcome"],
+                "govkit.provenance.state": state,
+            },
         )
-        results.extend(
+        counted = [
             _point(
                 time,
                 report["summary"][outcome],
@@ -209,10 +208,39 @@ def project(reports: Sequence[Mapping]) -> Export:
                 },
             )
             for outcome in evidence_report.STATES
-        )
+        ]
+        points.append((feature, counted))
     if not kept:
-        return Export(None, None, (), 0, tuple(left_out))
-    logs = {
+        return Export((), (), (), 0, tuple(left_out))
+    logs = tuple(_logs(group) for group in _groups(records))
+    metrics = tuple(_metrics(group) for group in _groups(points))
+    return Export(logs, metrics, tuple(kept), len(records), tuple(left_out))
+
+
+def check_count(count: int) -> None:
+    """Refuse a batch by its size, before any report is read."""
+    if not count:
+        raise ExportError("no report was given")
+    if count > MAX_REPORTS:
+        raise ExportError(f"more than {MAX_REPORTS} reports were given")
+
+
+def _groups(items: list) -> list[list]:
+    """Split `items` in order, so that each group's line stays under the limit."""
+    budget = LINE_MAX_BYTES - 1024  # the resource, the scope and the metric descriptions
+    groups, size = [[]], 0
+    for item in items:
+        length = len(canonical_json(item).encode()) + 1
+        if groups[-1] and size + length > budget:
+            groups.append([])
+            size = 0
+        groups[-1].append(item)
+        size += length
+    return groups
+
+
+def _logs(records: list[dict]) -> dict:
+    return {
         "resourceLogs": [
             {
                 "resource": _resource(),
@@ -222,7 +250,12 @@ def project(reports: Sequence[Mapping]) -> Export:
             }
         ]
     }
-    metrics = {
+
+
+def _metrics(points: list[tuple[dict, list[dict]]]) -> dict:
+    features = [feature for feature, _ in points]
+    results = [point for _, counted in points for point in counted]
+    return {
         "resourceMetrics": [
             {
                 "resource": _resource(),
@@ -249,11 +282,10 @@ def project(reports: Sequence[Mapping]) -> Export:
             }
         ]
     }
-    return Export(logs, metrics, tuple(kept), len(records), tuple(left_out))
 
 
 def exit_code(export: Export) -> int:
-    return EXIT_BUILT if export.logs is not None else EXIT_NOTHING
+    return EXIT_BUILT if export.logs else EXIT_NOTHING
 
 
 def render(export: Export) -> str:
@@ -263,7 +295,7 @@ def render(export: Export) -> str:
         f"{len(export.left_out)} left out."
     ]
     lines.extend(f"  left out: {name} ({code})" for name, code in export.left_out)
-    if export.logs is None:
+    if not export.logs:
         lines.append("Nothing was written. Run the tests and `govkit evidence --record` first.")
     lines.append("GovKit sent nothing. A Collector you run reads the files.")
     return "\n".join(lines)
@@ -339,7 +371,13 @@ def _feature_event(report: Mapping, time: str) -> dict:
         "test.suite.run.status": _SUITE_STATUS.get(outcome),
     }
     values.update({f"govkit.summary.{key}": report["summary"][key] for key in _SUMMARY})
-    body = f"{report['feature']['name']}: {outcome}. {report['detail'][:DETAIL_MAX]}"
+    # Built from the counts. The report's own line can name a result file's path.
+    summary = report["summary"]
+    counts = ", ".join(f"{summary[state]} {state}" for state in evidence_report.STATES)
+    body = (
+        f"{report['feature']['name']}: {outcome}. {counts} of "
+        f"{summary['scenarios']} scenarios and {summary['criteria']} criteria"
+    )
     return _record(EVENT_FEATURE, time, _FEATURE_SEVERITY[outcome], body, values)
 
 

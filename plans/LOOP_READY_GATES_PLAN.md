@@ -282,7 +282,7 @@ Maintainer decisions, 2026-11-30:
 - **Events hold codes plus titles and messages.** Metrics hold codes only.
 - **The proof is a local OpenTelemetry Collector.** This answers open question 8 for now: no backend is named.
 
-`govkit telemetry build` reads saved reports and writes two files, ADR 0033. The report holds no failure message from a test, so "messages" are the feature's summary line and a result's note.
+`govkit telemetry build` reads saved reports and writes two files, ADR 0033. The report holds no failure message from a test, so "messages" are a result's note and a feature line built from the counts. The report's own summary line is not exported: it names a result file when results are stale.
 
 An opt-in exporter projects the JSON report into OpenTelemetry events and feature-level metrics (decision 21), for local runs and CI alike. The attribute names follow the current OpenTelemetry semantic conventions for test results and evaluation scores, which must be checked when this increment is designed.
 

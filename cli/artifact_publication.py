@@ -11,10 +11,15 @@ from .schema_validation import DocumentError, canonical_json
 
 def publish_assessment(document, target, output):
     """Create one private artifact outside the assessed repository, without overwriting."""
+    publish_lines((document,), target, output)
+
+
+def publish_lines(documents, target, output):
+    """The same, with one JSON document on each line (JSON Lines)."""
     target, output = Path(target).resolve(), Path(output).absolute()
     if output.resolve().is_relative_to(target):
         raise DocumentError("Assessment output must be outside the assessed repository")
-    data = (canonical_json(document) + "\n").encode()
+    data = "".join(canonical_json(document) + "\n" for document in documents).encode()
     with bound_pipeline_files(output.parent) as files:
         parent = files.parent(output.name)
         staged = parent.stage(data)

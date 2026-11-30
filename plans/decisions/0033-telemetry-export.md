@@ -19,10 +19,11 @@ The maintainer decided on 2026-11-30:
 3. **The input is a saved report.** The command does not build a report or read the target's results. A report is validated against the bundled schema before it is used, and an unusable one stops the run.
 4. **The time is the record's.** Every event and data point is timed by `provenance.recorded_at`. A report with no record is left out with the reason `not-recorded`. The clock is never read, so a rebuilt export is identical.
 5. **Stale results are exported and marked.** `govkit.provenance.state` is on every event and data point. Leaving stale results out would hide that a feature has none that are current.
-6. **Events are an allowlist.** `EVENT_ATTRIBUTES` names every attribute. Titles, notes and the feature's summary line are included. Test names, class names, paths, tags and file digests are not.
+6. **Events are an allowlist.** `EVENT_ATTRIBUTES` names every attribute. Titles and notes are included. Test names, class names, paths, tags and file digests are not. The feature event's text is built from the report's counts; the report's own summary line is not copied, because it names a result file when results are stale.
 7. **Metrics are at feature level.** Two gauges, with the feature name, an outcome and the provenance state. A requirement identifier, a commit and a score are never metric attributes.
 8. **Names.** Attributes follow the semantic conventions where one exists (`test.*`, `vcs.ref.head.revision`, `gen_ai.evaluation.*`), version 1.45.0. Event names, metric names and the remaining attributes are under `govkit.`.
-9. **Exit status.** 0 when the files were written, 1 when no report had recorded results, 2 when the export could not start.
+9. **Lines are bounded.** Events and data points are spread over lines of at most 512 KiB, each a complete OTLP document. The Collector's file receiver reads a line of at most 1 MiB by default, and a longer one fails without an error from GovKit.
+10. **Exit status.** 0 when the files were written, 1 when no report had recorded results, 2 when the export could not start.
 
 ## Alternatives considered
 

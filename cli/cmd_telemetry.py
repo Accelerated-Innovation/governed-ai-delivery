@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 from . import paths, telemetry_export
-from .artifact_publication import publish_assessment
+from .artifact_publication import publish_lines
 
 
 def cmd_build(args: argparse.Namespace) -> None:
@@ -24,16 +24,17 @@ def cmd_build(args: argparse.Namespace) -> None:
     if not args.logs_output or not args.metrics_output or logs == metrics:
         _refuse("the logs and the metrics need two different output files.")
     try:
+        telemetry_export.check_count(len(args.report))
         export = telemetry_export.project(
             [telemetry_export.read_report(Path(path)) for path in args.report]
         )
     except (telemetry_export.ExportError, RecursionError) as exc:
         _refuse(str(exc))
-    if export.logs is not None:
+    if export.logs:
         written = []
         try:
-            for document, output in ((export.logs, logs), (export.metrics, metrics)):
-                publish_assessment(document, target, output)
+            for lines, output in ((export.logs, logs), (export.metrics, metrics)):
+                publish_lines(lines, target, output)
                 written.append(output)
         except (OSError, ValueError):
             # A file this run created is removed, so a retry does not meet it.

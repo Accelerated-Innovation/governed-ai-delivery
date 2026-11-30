@@ -210,11 +210,12 @@ A change is rarely one file. Changing a schema means updating starter templates 
 - **Offline, standard library only.** It opens no connection, reads no clock and no environment variable, and imports no OpenTelemetry package. Sending with the SDK is a later, separate increment; do not add it here.
 - **The input is a saved report,** validated against the bundled schema. An unusable report stops the run and is never read as empty.
 - **The time is the record's.** A report with no `recorded_at` is left out as `not-recorded`. Stale results are exported with `govkit.provenance.state`.
-- **Events are an allowlist.** `EVENT_ATTRIBUTES` and `METRIC_ATTRIBUTES` name everything that may leave. Titles, notes and the summary line are included by a maintainer decision. Never add a test name, class name, path, tag or file digest.
+- **Events are an allowlist.** `EVENT_ATTRIBUTES` and `METRIC_ATTRIBUTES` name everything that may leave. Titles and notes are included by a maintainer decision. Never add a test name, class name, path, tag or file digest, and never copy the report's `detail`: it names a result file when results are stale.
 - **A scenario, a commit or a score is never a metric attribute.**
+- **Every line stays under `LINE_MAX_BYTES`.** A Collector's file receiver reads a line of at most 1 MiB by default. Small exports are one line in each file.
 - **Public contract.** Event names, metric names, attribute names, `CODES` and the exit codes (0, 1, 2): add, never rename.
 - **The conventions are not stable.** `test.*` and `gen_ai.evaluation.*` are in development and `vcs.*` is a release candidate. Check the current semantic conventions before changing a name, and update the date and version the module and the guide state.
-- **Not verified.** One Collector version read the example by hand on 2026-11-30. No test runs a Collector and no backend was tried.
+- **Not verified.** One Collector version read the example and a 120-feature export by hand on 2026-11-30. No test runs a Collector and no backend was tried.
 - **Keep aligned.** The bundled example in `governance/examples/telemetry/` (it must equal the real output for the bundled evidence report, so it changes when that report does), `tests/test_telemetry_export.py` and `telemetry_run` in `tests/wheel_evidence_smoke.py`.
 
 ### Actual-change conformance
