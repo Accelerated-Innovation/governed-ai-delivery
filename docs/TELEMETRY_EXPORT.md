@@ -18,7 +18,7 @@ Telemetry export: 1 feature(s), 9 event(s), 0 left out.
 GovKit sent nothing. A Collector you run reads the files.
 ```
 
-Give `--report` once for each feature. Each output must be a new file outside the target. An existing file is never replaced, and a new file inside the target would make the recorded results stale.
+Give `--report` once for each feature. Each output must be a new file outside the target. An existing file is never replaced, and a new file inside the target would make the recorded results stale. An output path that passes through a symbolic link is refused; on macOS that includes `/tmp` and `/var`, so give the resolved path.
 
 ## Exit status
 
