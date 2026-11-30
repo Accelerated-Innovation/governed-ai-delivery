@@ -326,6 +326,8 @@ def verification_run(workspace: Path, example: dict) -> None:
 
 def telemetry_run(workspace: Path, example: dict) -> None:
     """`telemetry build`: a real report from the wheel, written as two OTLP files."""
+    # The writer follows no link, and a temporary directory can sit behind one.
+    workspace = workspace.resolve()
     target = workspace / "telemetry"
     feature = example["feature"]["name"]
     example_project(target, feature)
