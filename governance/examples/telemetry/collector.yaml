@@ -1,0 +1,26 @@
+# An OpenTelemetry Collector configuration that reads the two files
+# `govkit telemetry build` writes. It prints what it received. Replace the
+# `debug` exporter with the exporter for your own backend.
+#
+# Tried with otel/opentelemetry-collector-contrib 0.166.0 on 2026-11-30.
+# The receiver is alpha there, and its options may change.
+receivers:
+  otlp_json_file/logs:
+    include: ["/data/evidence-logs.jsonl"]
+    start_at: beginning
+    include_file_name: false
+  otlp_json_file/metrics:
+    include: ["/data/evidence-metrics.jsonl"]
+    start_at: beginning
+    include_file_name: false
+exporters:
+  debug:
+    verbosity: detailed
+service:
+  pipelines:
+    logs:
+      receivers: [otlp_json_file/logs]
+      exporters: [debug]
+    metrics:
+      receivers: [otlp_json_file/metrics]
+      exporters: [debug]

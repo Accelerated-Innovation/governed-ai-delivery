@@ -47,6 +47,7 @@ from .cmd_posture import register as _register_posture
 from .cmd_profile import register as _register_profile
 from .cmd_request import register as _register_request
 from .cmd_stack import register as _register_stack
+from .cmd_telemetry import register as _register_telemetry
 from .cmd_upgrade import register as _register_upgrade
 from .cmd_validate import register as _register_validate
 from .cmd_validate_baseline import register as _register_validate_baseline
@@ -78,6 +79,7 @@ _REGISTRARS = (
     _register_fix,
     _register_evidence,
     _register_verification_run,
+    _register_telemetry,
     _register_doctor,
     _register_calibrate,
     _register_validate,

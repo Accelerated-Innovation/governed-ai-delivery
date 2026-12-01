@@ -115,6 +115,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
     leaves a record marked as not stopped.
   - The pack ships the schema and two examples. GovKit reads no run record,
     and a record is not evidence.
+- **Telemetry export (#293).** `govkit telemetry build` writes saved
+  `govkit evidence --feature NAME --json` reports as two OpenTelemetry files
+  in the OTLP JSON Lines format.
+  - The logs file holds one event for each feature and one for each scenario
+    or criterion, with its outcome, title and measured score.
+  - The metrics file holds two gauges at feature level. A scenario is never a
+    metric attribute.
+  - GovKit sends nothing and needs no OpenTelemetry package. A Collector you
+    run reads the files; an example configuration is bundled.
+  - A report with no evidence record is left out. Stale results are exported
+    and marked.
+  - See [docs/TELEMETRY_EXPORT.md](docs/TELEMETRY_EXPORT.md) and ADR 0033.
 - **A maintenance pass in the `loop-engineering` pack (#291).** Pack version
   1.4.0 adds the skill `govkit-loop-engineering-maintenance`.
   - One pass runs `govkit maintain assess` and `govkit evidence --feature` for

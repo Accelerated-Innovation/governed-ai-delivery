@@ -313,12 +313,54 @@ def verification_run(workspace: Path, example: dict) -> None:
     govkit(*build, "--output", nothing, expected=1)
     assert "Nothing was sent to the graph." in govkit(*push, nothing)
     govkit(*push, workspace / "absent.json", expected=2)
-    environment = {"GOVKIT_PDG_URL": "http://graph.example.invalid", "GOVKIT_PDG_SERVICE_TOKEN": "t"}
+    environment = {
+        "GOVKIT_PDG_URL": "http://graph.example.invalid",
+        "GOVKIT_PDG_SERVICE_TOKEN": "t",
+    }
     govkit(*push, output, expected=2, environment=environment)  # not https: nothing is sent
     print(
         "  verification run: built, replayed, published, left out by revision; "
         "push refuses to start without its settings [real Git, no graph]"
     )
+
+
+def telemetry_run(workspace: Path, example: dict) -> None:
+    """`telemetry build`: a real report from the wheel, written as two OTLP files."""
+    # The writer follows no link, and a temporary directory can sit behind one.
+    workspace = workspace.resolve()
+    target = workspace / "telemetry"
+    feature = example["feature"]["name"]
+    example_project(target, feature)
+    out = workspace / "telemetry-out"
+    out.mkdir()
+    report = govkit("evidence", "--target", target, "--feature", feature, "--json", expected=1)
+    (out / "report.json").write_text(report, encoding="utf-8")
+    before = sorted(p.as_posix() for p in target.rglob("*"))
+    build = ("telemetry", "build", "--target", target, "--report", out / "report.json")
+    outputs = ("--logs-output", out / "logs.jsonl", "--metrics-output", out / "metrics.jsonl")
+    govkit(*build, "--logs-output", target / "logs.jsonl", *outputs[2:], expected=2)
+    govkit(*build, *outputs)
+    assert sorted(p.as_posix() for p in target.rglob("*")) == before, "the build wrote a file"
+    logs = json.loads((out / "logs.jsonl").read_text(encoding="utf-8"))
+    records = logs["resourceLogs"][0]["scopeLogs"][0]["logRecords"]
+    assert len(records) == 1 + len(example["results"]), len(records)
+    assert records[0]["eventName"] == "govkit.evidence.feature", records[0]
+    metrics = json.loads((out / "metrics.jsonl").read_text(encoding="utf-8"))
+    names = [m["name"] for m in metrics["resourceMetrics"][0]["scopeMetrics"][0]["metrics"]]
+    assert names == ["govkit.evidence.features", "govkit.evidence.results"], names
+    govkit(*build, *outputs, expected=2)  # an existing file is never replaced
+
+    # The bundled example is the output for the bundled report.
+    bundled = paths.GOVERNANCE_DIR / "examples" / "telemetry"
+    again = workspace / "telemetry-example"
+    again.mkdir()
+    govkit(
+        "telemetry", "build", "--target", target, "--report", EXAMPLE / "evidence-report.json",
+        "--logs-output", again / "logs.jsonl", "--metrics-output", again / "metrics.jsonl",
+    )  # fmt: skip
+    for name in ("logs.jsonl", "metrics.jsonl"):
+        assert (again / name).read_bytes() == (bundled / name).read_bytes(), name
+    assert (bundled / "collector.yaml").is_file()
 
 
 def legacy_run(workspace: Path, example: dict) -> None:
@@ -346,6 +388,7 @@ def main():
         stated_location_run(Path(folder), example)
         changed_run(Path(folder), example)
         verification_run(Path(folder), example)
+        telemetry_run(Path(folder), example)
         legacy_run(Path(folder), example)
     print("wheel evidence smoke: OK")
 
