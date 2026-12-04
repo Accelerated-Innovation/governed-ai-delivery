@@ -838,3 +838,42 @@ class TestTheMaintenancePass:
         assert "A feature with no result then prints `INCONCLUSIVE`" in cloud
         assert "`ERROR`" in cloud and "Every feature" not in cloud
         assert "The skill forbids a push." in cloud
+
+
+class TestHeadlessCommandQuoting:
+    """Every condition holds backticks, and a shell runs what is between them in double quotes."""
+
+    GUIDES = sorted(ROOT.glob("skills/*/references/claude-code.md"))
+
+    def test_every_skill_with_a_claude_code_guide_is_covered(self):
+        assert len(self.GUIDES) == 4
+
+    def test_no_guide_shows_the_prompt_in_double_quotes(self):
+        for guide in self.GUIDES:
+            assert 'claude -p "' not in guide.read_text(encoding="utf-8"), guide
+
+    def test_each_guide_that_shows_a_goal_says_how_to_quote_it(self):
+        for guide in self.GUIDES:
+            text = guide.read_text(encoding="utf-8")
+            assert "Inside double quotes a shell runs the text between" in text, guide
+            if "/goal" in text:
+                # An input may hold an apostrophe even where no condition does.
+                assert "write it as `'\\''`" in text, guide
+
+    def test_no_guide_says_the_single_quoted_command_was_run(self):
+        for guide in self.GUIDES:
+            text = guide.read_text(encoding="utf-8")
+            assert "claude -p '/goal <condition>'` was run" not in text, guide
+            if "/goal <condition>` prompt was run" in text:
+                assert "the single-quoted command has not been run" in text, guide
+
+    def test_no_goal_condition_holds_a_single_quote(self):
+        # A single quote would end the quoted prompt early. Every fenced block
+        # that holds a goal is read, whatever language label it carries.
+        found = 0
+        for guide in self.GUIDES:
+            for block in guide.read_text(encoding="utf-8").split("```")[1::2]:
+                if "/goal " in block:
+                    found += 1
+                    assert "'" not in block, guide
+        assert found == 2

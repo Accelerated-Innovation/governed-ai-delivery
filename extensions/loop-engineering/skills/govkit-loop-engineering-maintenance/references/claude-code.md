@@ -14,7 +14,7 @@ Read and report only: change no file, make no commit and push nothing.
 End with one line that starts `Maintenance pass finished:`. Do not start another pass.'
 ```
 
-The prompt is in single quotes. Inside double quotes a shell runs the text between the backticks as a command.
+The prompt is in single quotes. Inside double quotes a shell runs the text between the backticks as a command. An apostrophe anywhere in the prompt, in an input as well, ends the quote early: write it as `'\''`.
 
 Give the inputs the skill asks for in the same prompt, below these lines. Do not start the prompt with `/goal`: a pass runs once, and there is no condition to work towards.
 
