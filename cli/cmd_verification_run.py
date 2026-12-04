@@ -150,7 +150,8 @@ def register(subparsers) -> None:
         help=(
             "The revision digest contract version the graph indexed the baseline under: "
             "1 or 2 (default 2). A baseline keeps the version it was indexed with, and "
-            "GovKit cannot read it here. With the wrong one the graph refuses the run."
+            "GovKit cannot read it here. The graph refuses a run built under the wrong "
+            "one only where that changes a digest; see docs/VERIFICATION_RUN.md."
         ),
     )
     build.add_argument(

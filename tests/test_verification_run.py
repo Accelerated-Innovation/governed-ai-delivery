@@ -607,6 +607,17 @@ class TestDigestContract:
             vr.BASELINE_UNREADABLE
         }
 
+    def test_a_wrong_version_1_does_not_see_a_background_added_since_the_baseline(self, repo):
+        """Recorded, not endorsed: the guide and the document's limitations say so."""
+        text = _definition(repo).read_text(encoding="utf-8")
+        _definition(repo).write_text(text.replace("\n", "\n\n" + SHARED, 1), encoding="utf-8")
+        _commit(repo)
+        _results(repo)
+        one, two = _build(repo, digest_version=1), _build(repo)
+        assert _sent(one) and vr.REVISION_CHANGED not in _reasons(one).values()
+        assert _sent(two) == {} and vr.REVISION_CHANGED in _reasons(two).values()
+        assert any("only where it changes a digest" in line for line in one["limitations"])
+
     @pytest.mark.parametrize("version", [0, 3, "2", None, True])
     def test_a_version_the_contract_does_not_have_stops_the_run(self, version):
         with pytest.raises(vr.RunError, match="revision digest contract version"):

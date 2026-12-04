@@ -78,7 +78,7 @@ LIMITATIONS = (
     "The baseline was read from the tag in this checkout. The graph decides what it "
     "indexed and may still refuse the run.",
     "The baseline's revision digest contract version was stated by the caller, not read "
-    "from the graph. A wrong one makes the graph refuse the run.",
+    "from the graph. A wrong one is refused only where it changes a digest that is sent.",
     "Scores are not included. The verification run contract version 1 holds outcomes only.",
 )
 

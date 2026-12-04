@@ -33,8 +33,10 @@
 #                                             as indexed under version 1 of
 #                                             its revision digest contract.
 #                                             Not set means 2, which every
-#                                             new baseline gets. Check it when
-#                                             you change the baseline tag.
+#                                             new baseline gets. Remove it when
+#                                             you move the tag to a new
+#                                             baseline: a wrong 1 can hide a
+#                                             Background added since then.
 #        GOVKIT_PDG_URL             secret    The graph's https:// address.
 #        GOVKIT_PDG_SERVICE_TOKEN   secret    A token with the service role.
 #                                             Only the last step receives it.

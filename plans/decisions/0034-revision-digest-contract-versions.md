@@ -35,7 +35,7 @@ The maintainer decided on 2026-12-04:
 
 - **Ask the graph for the baseline's version.** The engine's reads need a `pm` token and refuse the service token. A CI job would hold two credentials, and the build would no longer be offline. Deferred until the engine offers the service role a read of that one number.
 - **Open the engine's reads to the service token.** They return product definition. A token held in CI would expose all of it. Not proposed.
-- **No default.** Every project that pushes would have to set it once. The engine indexes every new baseline under version 2, so 2 is right for any baseline indexed from now on, and a wrong value is refused without a record.
+- **No default.** Every project that pushes would have to set it once. The engine indexes every new baseline under version 2, so 2 is right for any baseline indexed from now on. A wrong 2 is never accepted as a result that should not be: the result is left out or the run is refused.
 - **Build both digests and let `push` choose.** The request names one digest for each result, and choosing needs the read above.
 - **Keep version 1 for local reports.** A local digest would then differ from the graph's for every new baseline.
 - **Move `change:definition` to version 2.** One `Background` edit would add a `scenario-altered` finding for every scenario below it, and existing reports would change.
@@ -46,7 +46,10 @@ The maintainer decided on 2026-12-04:
 - A feature file with a misplaced or repeated `Background` is now an error in `govkit evidence --feature` and `govkit conform --feature`, where it was read before.
 - A saved evidence report from an earlier GovKit has version 1 digests and no field to say so. `govkit telemetry build` exports what the report holds.
 - A project whose baseline was indexed before the engine's change must set version 1 until its next baseline.
-- The setting can be wrong. The graph then refuses the run and records nothing.
+- The setting can be wrong, and the graph refuses the run only where the wrong version changes a digest that is sent.
+  - Where the baseline's file has a `Background` above a scenario in the run, the run is refused and nothing is recorded.
+  - Where it has none, both versions give the same digests and the graph cannot tell. Version 1 stated for a version 2 baseline then does not see a `Background` added since the baseline, and the result is recorded for a scenario that version 2 holds as changed.
+  - Version 2 stated for a version 1 baseline has no such case.
 
 ## Not verified
 
