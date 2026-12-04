@@ -838,3 +838,30 @@ class TestTheMaintenancePass:
         assert "A feature with no result then prints `INCONCLUSIVE`" in cloud
         assert "`ERROR`" in cloud and "Every feature" not in cloud
         assert "The skill forbids a push." in cloud
+
+
+class TestHeadlessCommandQuoting:
+    """Every condition holds backticks, and a shell runs what is between them in double quotes."""
+
+    GUIDES = sorted(ROOT.glob("skills/*/references/claude-code.md"))
+
+    def test_every_skill_with_a_claude_code_guide_is_covered(self):
+        assert len(self.GUIDES) == 4
+
+    def test_no_guide_shows_the_prompt_in_double_quotes(self):
+        for guide in self.GUIDES:
+            assert 'claude -p "' not in guide.read_text(encoding="utf-8"), guide
+
+    def test_each_guide_that_shows_the_command_says_why_it_is_single_quoted(self):
+        for guide in self.GUIDES:
+            text = guide.read_text(encoding="utf-8")
+            if "claude -p '" in text:
+                assert "Inside double quotes a shell runs the text between" in text, guide
+
+    def test_no_goal_condition_holds_a_single_quote(self):
+        # A single quote would end the quoted prompt early.
+        for guide in self.GUIDES:
+            blocks = guide.read_text(encoding="utf-8").split("```")[1::2]
+            for block in blocks:
+                if block.strip().startswith("/goal"):
+                    assert "'" not in block, guide

@@ -259,6 +259,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- **The headless command in the `loop-engineering` pack is single-quoted.**
+  Pack version 1.4.1. Three Claude Code reference files showed
+  `claude -p "/goal <condition>"`. Every condition holds backticks, and inside
+  double quotes a shell runs the text between them as a command. The files now
+  show single quotes and say why.
 - **`govkit evidence` no longer counts skipped tests as passed (#256).**
   - "Working" is `PASS` only when at least one test ran and none failed,
     errored or was skipped. A run with skipped tests and no failure or error
