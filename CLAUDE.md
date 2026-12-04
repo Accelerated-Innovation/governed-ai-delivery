@@ -203,7 +203,7 @@ A change is rarely one file. Changing a schema means updating starter templates 
 `verification_push.py` backs `govkit verification-run push` (ADR 0032): the one write GovKit makes to the graph.
 
 - **Explicit and separate.** It posts the `request` of a built document and nothing else. `build` never posts, and `pdg_client.py` stays read-only.
-- **It asks `/health` only for a request that carries a score,** without the token. An engine on version 1, or one whose body states no version, gets the request without its measurements; removing them is the only change `push` makes to a request. No answer there is exit 3 with nothing posted.
+- **It asks `/health` only for a request that carries a score,** judged from the request and not from the stated `contract_version`, without the token. An engine on version 1, or one whose body states no version, gets the request without its measurements; removing them is the only change `push` makes to a request. No answer there is exit 3 with nothing posted.
 - **Environment only.** `GOVKIT_PDG_URL` and `GOVKIT_PDG_SERVICE_TOKEN`. Never add an option or a repository file for either, and never use the read-only `GOVKIT_PDG_TOKEN` here.
 - **Refused versus unanswered.** A 4xx is a refusal (exit 1). A 5xx, a timeout, a redirect or a success that is not the stored run is no answer (exit 3). Do not follow redirects or add retries.
 - **Response text is data.** Print only the status, a reason code and named identifiers or keys, through `_plain`. Never print a response body or the token.

@@ -413,6 +413,16 @@ class TestCommand:
         code, _, _, graph = _run(monkeypatch, capsys, run, _Graph(health=503))
         assert code == 0 and graph.reads == [] and len(graph.calls) == 1
 
+    def test_the_request_decides_and_not_the_version_the_document_states(
+        self, run, monkeypatch, capsys
+    ):
+        document = _document()
+        document["contract_version"] = 1
+        run.write_text(json.dumps(document), encoding="utf-8")
+        code, out, _, graph = _run(monkeypatch, capsys, run, _Graph(version=1))
+        assert code == 0 and len(graph.reads) == 1
+        assert "measurement" not in graph.calls[0].data.decode()
+
     def test_a_run_built_before_scores_were_sent_is_still_posted(self, run, monkeypatch, capsys):
         document = _document()
         document["request"] = vp.without_measurements(document["request"])

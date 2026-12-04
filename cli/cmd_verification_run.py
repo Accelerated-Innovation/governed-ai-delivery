@@ -78,8 +78,9 @@ def cmd_push(args: argparse.Namespace) -> None:
     reference, count = request["run_reference"], len(request["results"])
     try:
         verification_push.check_token(token)
-        if document["contract_version"] >= verification_run.MEASUREMENT_VERSION:
-            # Asked only for a request that carries a score. The read holds no token.
+        if any("measurement" in result for result in request["results"]):
+            # Asked only for a request that carries a score, whatever version the
+            # document states. The read holds no token.
             accepted = verification_push.accepted_version(base_url)
             if accepted < verification_run.MEASUREMENT_VERSION:
                 request = verification_push.without_measurements(request)
