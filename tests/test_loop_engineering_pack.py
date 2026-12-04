@@ -852,16 +852,28 @@ class TestHeadlessCommandQuoting:
         for guide in self.GUIDES:
             assert 'claude -p "' not in guide.read_text(encoding="utf-8"), guide
 
-    def test_each_guide_that_shows_the_command_says_why_it_is_single_quoted(self):
+    def test_each_guide_that_shows_a_goal_says_how_to_quote_it(self):
         for guide in self.GUIDES:
             text = guide.read_text(encoding="utf-8")
-            if "claude -p '" in text:
-                assert "Inside double quotes a shell runs the text between" in text, guide
+            assert "Inside double quotes a shell runs the text between" in text, guide
+            if "/goal" in text:
+                # An input may hold an apostrophe even where no condition does.
+                assert "write it as `'\\''`" in text, guide
+
+    def test_no_guide_says_the_single_quoted_command_was_run(self):
+        for guide in self.GUIDES:
+            text = guide.read_text(encoding="utf-8")
+            assert "claude -p '/goal <condition>'` was run" not in text, guide
+            if "/goal <condition>` prompt was run" in text:
+                assert "the single-quoted command has not been run" in text, guide
 
     def test_no_goal_condition_holds_a_single_quote(self):
-        # A single quote would end the quoted prompt early.
+        # A single quote would end the quoted prompt early. Every fenced block
+        # that holds a goal is read, whatever language label it carries.
+        found = 0
         for guide in self.GUIDES:
-            blocks = guide.read_text(encoding="utf-8").split("```")[1::2]
-            for block in blocks:
-                if block.strip().startswith("/goal"):
+            for block in guide.read_text(encoding="utf-8").split("```")[1::2]:
+                if "/goal " in block:
+                    found += 1
                     assert "'" not in block, guide
+        assert found == 2

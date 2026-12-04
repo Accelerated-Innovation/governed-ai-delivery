@@ -2,7 +2,7 @@
 
 This file applies to Claude Code only. The skill and its stop rules are the same for every agent.
 
-The commands below were checked against the Claude Code documentation on 2026-11-27. `claude -p '/goal <condition>'` was run with Claude Code 2.1.302 on 2026-11-28. Claude Code changes; check its documentation when something here does not match what you see.
+The commands below were checked against the Claude Code documentation on 2026-11-27. `claude -p` with a `/goal <condition>` prompt was run with Claude Code 2.1.302 on 2026-11-28. The record of those runs does not show how the prompt was quoted, and the single-quoted command has not been run. Claude Code changes; check its documentation when something here does not match what you see.
 
 ## Use `/goal` for the loop
 
@@ -33,7 +33,7 @@ The `govkit-loop-engineering-goal` skill writes this prompt for a feature, with 
 
 ## Running without a person at the keyboard
 
-`claude -p '/goal <condition>'` runs the same loop to completion. Put the prompt in single quotes. Inside double quotes a shell runs the text between the backticks as a command, and every condition here holds backticks.
+`claude -p '/goal <condition>'` runs the same loop to completion. Put the prompt in single quotes. Inside double quotes a shell runs the text between the backticks as a command, and every condition here holds backticks. An apostrophe anywhere in the prompt, in an input as well, ends the quote early: write it as `'\''`.
 
 Add limits that do not depend on the condition:
 

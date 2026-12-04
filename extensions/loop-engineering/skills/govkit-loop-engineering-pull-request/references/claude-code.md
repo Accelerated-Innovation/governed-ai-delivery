@@ -2,7 +2,7 @@
 
 This file applies to Claude Code only. The skill and its stop rules are the same for every agent.
 
-`claude -p '/goal <condition>'` was run for this loop with Claude Code 2.1.302 on 2026-11-28. Claude Code changes; check its documentation when something here does not match what you see.
+`claude -p` with a `/goal <condition>` prompt was run for this loop with Claude Code 2.1.302 on 2026-11-28. The record of those runs does not show how the prompt was quoted, and the single-quoted command has not been run. Claude Code changes; check its documentation when something here does not match what you see.
 
 ## Use `/goal`
 
@@ -15,7 +15,7 @@ Stop when your last message holds a line that starts `Pull request loop stopped:
 
 Give the inputs the skill asks for in the same prompt, below the condition.
 
-For `claude -p`: put the prompt in single quotes. Inside double quotes a shell runs the text between the backticks as a command, and every condition here holds backticks.
+For `claude -p`: put the prompt in single quotes. Inside double quotes a shell runs the text between the backticks as a command, and every condition here holds backticks. An apostrophe anywhere in the prompt, in an input as well, ends the quote early: write it as `'\''`.
 
 ## Permissions
 
