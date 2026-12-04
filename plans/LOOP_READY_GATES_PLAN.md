@@ -152,6 +152,7 @@ Each increment is independently demonstrable and is tried in the pilot repositor
 | L09a | Build a verification run for the Product Definition Graph, offline | `verification-run` | L08 | #279 |
 | L09b | Post the verification run from CI | `verification-run`, payload | L09a | #281 |
 | L09c | Scores in the verification run | `verification-run` | L09b, E1, E2 | not opened |
+| L09d | Revision digests under the baseline's contract version | `scenario_identity`, `verification-run`, payload | L09b, E3b | #295 |
 | L11a | The `loop-engineering` pack, its feature loop skill and Claude Code guidance | pack | L07 | #283 |
 | L11b | A skill that writes the goal prompt from a feature's artifacts, and the pilot's corrections | pack | L11a | #285 |
 | L11c | A pull request loop skill | pack | L11a | #287 |
@@ -246,7 +247,7 @@ The evidence gate templates for GitHub and Azure, and `ci/README.md`, are update
 
 ### L09 — Push verification runs to the Product Definition Graph
 
-Split on 2026-11-27. L09a builds the run as a document and sends nothing. L09b posts it from CI. L09c adds scores once the engine accepts them.
+Split on 2026-11-27. L09a builds the run as a document and sends nothing. L09b posts it from CI. L09c adds scores once the engine accepts them. L09d, added on 2026-12-04, follows the engine's revision digest contract version 2.
 
 Maintainer decisions, 2026-11-27:
 
@@ -272,7 +273,16 @@ Maintainer decisions, 2026-11-27:
 
 GovKit stores no credential. The address and the token come from the environment.
 
-L09c: with E1, the request also carries measurements. It omits them when the engine does not report contract version 2 (E2).
+L09c: with E1, the request also carries measurements. It omits them when the engine does not report contract version 2 (E2). E1 and E2 are in production since 2026-12-02, so L09c is no longer blocked.
+
+L09d: the engine put revision digest contract version 2 into production on 2026-12-04 (E3b). A scenario's digest now covers its governing `Background`, and a baseline keeps the version it was indexed under.
+
+Maintainer decisions, 2026-12-04:
+
+- **Version 2 everywhere locally.** The evidence report states the version.
+- **The baseline's version is a stated setting, default 2.** `--digest-contract` and `GOVKIT_BASELINE_DIGEST_CONTRACT`. The service token cannot read it, and the engine's reads are not opened to that token. A narrow engine read of that one number is proposed as E5; GovKit uses it in a later increment.
+- **`change:definition` stays as it is.**
+- **Proof is the engine's fixture set at a pinned commit.** A first real push is a separate, authorized step.
 
 ### L10 — OpenTelemetry exporter
 
@@ -358,14 +368,15 @@ A report also carries the repository, the feature, the build commit, the executi
 
 ## 7. Changes needed in other repositories
 
-Nothing in `discovery-engine` or `aipos-plugins` has been changed. These are proposals, raised as issues on 2026-11-23: E1 and E2 as discovery-engine#303, E3a as aipos-plugins#108 and E3b as discovery-engine#302. E4 is not yet raised. As of 2026-11-27, E1 and E2 are specified in the engine (its feature 32 and a proposed ADR) and not implemented.
+Nothing in `discovery-engine` or `aipos-plugins` has been changed. These are proposals, raised as issues on 2026-11-23: E1 and E2 as discovery-engine#303, E3a as aipos-plugins#108 and E3b as discovery-engine#302. E4 is not yet raised. As of 2026-12-04, E1 and E2 (the engine's feature 32) and E3b (its feature 33) are implemented and in production, and both issues are closed. E3a is open. E5 is drafted and not raised.
 
 | Id | Repository | Change | Needed by | Without it |
 |---|---|---|---|---|
 | E1 | `discovery-engine` | An optional `measurement` on a verification result: metric, value, unit and an optional sample size. Where the criterion declares a target, the engine compares the value and refuses a run whose outcome contradicts it. | L09c | Runs carry outcomes only; scores reach the graph by no route |
 | E2 | `discovery-engine` | A way for a client to learn which verification-run fields the engine accepts, such as a contract version on an existing route. The request model rejects unknown fields today. | L09c | GovKit must be configured by hand to send or omit measurements |
 | E3a | `aipos-plugins` | The slug rule and its test pairs published as a versioned fixture beside the identifier reference document. | L03 | GovKit copies the rule and pins a fixture to a commit by hand, as the engine does today |
-| E3b | `discovery-engine` | The revision digest rule published with a fixture of scenario text and expected digest, and the content digest rule for a criterion. | L03, L05, L06, L09 | GovKit copies the rule from the engine's source; a difference makes the engine refuse a whole run |
+| E3b | `discovery-engine` | The revision digest rule published with a fixture of scenario text and expected digest, and the content digest rule for a criterion. Delivered as a versioned contract; version 2 also covers a governing `Background`. | L03, L05, L06, L09 | GovKit copies the rule from the engine's source; a difference makes the engine refuse a whole run |
+| E5 | `discovery-engine` | A way for the service role to learn the revision digest contract version of one baseline, and nothing else: a read of that number, or the number in the revision mismatch refusal. | after L09d | A person maintains `GOVKIT_BASELINE_DIGEST_CONTRACT` by hand |
 | E4 | `discovery-engine` | A published schema for the verification-run request that GovKit's projection can be validated against. | L09 | GovKit tests against a hand-copied shape |
 
 E3 is split by owner. The engine already follows `aipos-plugins` for identifiers and slugs, so E3a belongs there. Neither part blocks L03, which starts from copied fixtures.
@@ -511,3 +522,5 @@ Version 0.1 planned L02 to L06 as additions to `govkit validate`, with a new fil
 | 2026-11-29 | L11e pilot | One run of `claude -p` with Claude Code 2.1.302 on the sandbox, its feature not implemented, with only the two commands allowed. The agent reported two `unknown` dimensions, four recommendations and `INCONCLUSIVE` for the feature, and wrote `Maintenance pass finished: findings for a person`. The tree was unchanged; it ran no test and started no loop. One joined command was refused, and a file search found no feature directory; both are now in the Claude Code reference. Cost: 0.73 US dollars. Not covered: the other two finish lines, writing the prompt with a person, more than one feature, any trigger | Open L10 |
 | 2026-11-29 | L11e | Delivered in #292. The review fixes (starter directories left out, a single-quoted example, both expiry limits) were not tried by an agent | Open L10 |
 | 2026-11-30 | L10 | #293: `govkit telemetry build`, `telemetry_export.py`, a bundled example with a Collector configuration, ADR 0033. Maintainer decisions: a file first; titles and messages on events; a local Collector as proof. The Collector contrib image 0.166.0 read both example files with no network and wrote out what GovKit wrote, plus a `log.file.name` attribute it adds by default. Differs from decision 21 in one way: nothing is sent, so the OpenTelemetry environment variables are not read. Not covered: any backend, the SDK path, a machine check against the semantic conventions | Decide whether to send with the SDK; L09c waits for discovery-engine#303 |
+| 2026-12-01 | L10 | Delivered in #294. The review fixes: no report summary line in an event, lines under 512 KiB, a batch refused before it is read, no file deleted by name. Sending with the SDK is not decided | L09c waits for discovery-engine#303 |
+| 2026-12-04 | L09d | #295: `scenario_identity` computes the engine's revision digest contract versions 1 and 2, `verification-run build --digest-contract`, the `GOVKIT_BASELINE_DIGEST_CONTRACT` template setting, ADR 0034. The engine's 59-file fixture set is copied at `d77776a`; GovKit equals every expectation under both versions. Before the change it equalled 24 of 24 feature files under version 1 and 14 of 24 under version 2. Not run against a real graph or on either provider | Raise E5 when the maintainer has reviewed it; open L09c |

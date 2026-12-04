@@ -1,0 +1,24 @@
+{
+  "file": "doc_string_comment.feature",
+  "package": "24_engine_requirements_index",
+  "versions": {
+    "1": {
+      "scenarios": [
+        {
+          "id": "24_engine_requirements_index#scenario:the-payload-keeps-its-hash-line",
+          "id_source": "derived",
+          "revision_digest": "9494eba19bb3c7ccfa944e3eb361d5b0edf2cfb411651fec491c585f34f748e5"
+        }
+      ]
+    },
+    "2": {
+      "scenarios": [
+        {
+          "id": "24_engine_requirements_index#scenario:the-payload-keeps-its-hash-line",
+          "id_source": "derived",
+          "revision_digest": "9494eba19bb3c7ccfa944e3eb361d5b0edf2cfb411651fec491c585f34f748e5"
+        }
+      ]
+    }
+  }
+}

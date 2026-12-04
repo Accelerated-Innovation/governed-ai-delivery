@@ -1,0 +1,15 @@
+{
+  "file": "criteria.yaml",
+  "package": "24_engine_requirements_index",
+  "revision": "64e6bc1aca46f85e86f186c40765fe009a87ee96c29be0ef0de53ec03429b5cd",
+  "criteria": [
+    {
+      "id": "24_engine_requirements_index#evaluation:faithfulness",
+      "name": "faithfulness"
+    },
+    {
+      "id": "24_engine_requirements_index#evaluation:task_time",
+      "name": "task_time"
+    }
+  ]
+}

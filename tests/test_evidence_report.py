@@ -957,3 +957,56 @@ class TestReviewOfTheStatedLocation:
         assert report["outcome"] == "ERROR"
         assert "outside the target" in report["detail"]
         assert report["sources"] == []
+
+
+BACKGROUND = "  Background:\n    Given an open ledger\n\n"
+WITH_BACKGROUND = ACCEPTANCE.replace("\n", "\n\n" + BACKGROUND, 1)
+MISPLACED = ACCEPTANCE + "\n" + BACKGROUND
+
+
+class TestDigestContractVersion:
+    def test_the_report_states_the_current_version(self, tmp_path):
+        report = _report(_project(tmp_path))
+        assert report["revision_digest_contract_version"] == 2
+        validate_document(report, "evidence-report")
+
+    def test_a_background_is_in_each_scenarios_digest(self, tmp_path):
+        assert "Background:" in WITH_BACKGROUND
+        _junit(tmp_path, PASSING)
+        report = _report(_project(tmp_path, WITH_BACKGROUND))
+        other = WITH_BACKGROUND.replace("an open ledger", "a closed ledger")
+        one, two, changed = (
+            scenario_identity.read_scenarios(FEATURE, text.encode(), version=version)
+            for text, version in ((WITH_BACKGROUND, 1), (WITH_BACKGROUND, 2), (other, 2))
+        )
+        held = [result["revision_digest"] for result in report["results"]]
+        assert held == [s.revision_digest for s in two]
+        assert not set(held) & {s.revision_digest for s in one}
+        assert not set(held) & {s.revision_digest for s in changed}
+        assert report["outcome"] == "PASS"
+
+    def test_a_misplaced_background_is_an_error_as_the_graph_refuses_the_file(self, tmp_path):
+        _junit(tmp_path, PASSING)
+        report = _report(_project(tmp_path, MISPLACED))
+        assert report["outcome"] == "ERROR" and report["results"] == []
+        assert report["detail"] == "acceptance.feature cannot be identified: parse_error"
+
+    def test_a_caller_comparing_with_a_version_1_baseline_gets_version_1(self, tmp_path):
+        _junit(tmp_path, PASSING)
+        target = _project(tmp_path, MISPLACED)
+        evidence_record.write_record(target, observe=_tree, now=RECORDED)
+        report = er.build_report(target, FEATURE, observe=_tree, digest_version=1)
+        expected = scenario_identity.read_scenarios(FEATURE, MISPLACED.encode(), version=1)
+        assert report["revision_digest_contract_version"] == 1
+        assert [r["revision_digest"] for r in report["results"]] == [
+            s.revision_digest for s in expected
+        ]
+        validate_document(report, "evidence-report")
+
+    def test_a_report_from_before_the_version_was_stated_still_validates(self, tmp_path):
+        report = _report(_project(tmp_path))
+        del report["revision_digest_contract_version"]
+        validate_document(report, "evidence-report")
+        report["revision_digest_contract_version"] = 3
+        with pytest.raises(ValueError):
+            validate_document(report, "evidence-report")

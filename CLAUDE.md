@@ -159,7 +159,12 @@ A change is rarely one file. Changing a schema means updating starter templates 
 
 `evidence_report.py` builds the canonical report for `govkit evidence --feature`: each scenario in a feature's `acceptance.feature` bound to JUnit test results, and each criterion in its `eval_criteria.yaml` compared with a measured score. `scenario_identity.py` supplies identifiers and revision digests; `evidence.py` reads test cases. See ADRs 0022 to 0024 and `docs/EVIDENCE_REPORT.md`.
 
-- **Mirrored identity.** `scenario_identity.py` copies the `discovery-engine` reader and the `aipos-plugins` slug rule. Do not make it more forgiving or more correct than its sources: its digests must equal the graph's. Refresh `tests/fixtures/scenario-identity/` by running the engine's reader, never by editing expected values.
+- **Mirrored identity.** `scenario_identity.py` copies the `discovery-engine` reader and the `aipos-plugins` slug rule. Do not make it more forgiving or more correct than its sources: its digests must equal the graph's.
+- **Two digest contract versions.** The engine publishes its rule as a versioned contract (ADR 0034). Version 2, the default, puts a governing `Background` in each scenario's digest and refuses a misplaced or repeated one; version 1 does neither.
+  - `tests/fixtures/scenario-identity/revision-digest-fixtures/` is the engine's published set, copied unchanged at the commit `revision_digest_fixtures_source.json` names. Refresh it by copying the whole folder at a newer commit, never by editing an expectation. It is `-text` in `.gitattributes`: one file is CRLF and one is not UTF-8 on purpose.
+  - Local reports use version 2 and state it. Only `verification-run build --digest-contract 1` computes version 1, for a baseline indexed under it; the caller states the version and GovKit never reads it from the graph.
+  - `definition_change.py` reads version 1 on purpose and compares the shared steps itself. Do not move it to version 2: its reports must not change.
+  - The digest contract version, the verification run `CONTRACT_VERSION` and a document's `schema_version` are three separate numbers.
 - **Binding.** A `govkit.scenario` property (`id`, then `tag`), then the reduced title. A test that carries the property is never matched by title. Only `id` is exact across features.
 - **Outcome.** `PASS` only when every scenario passed. Missing, skipped and unmarked skips are `INCONCLUSIVE`. Exit 0 only on `PASS`; 2 is a bad invocation.
 - **No feature option, no change.** Without `--feature` the command and its output are unchanged. Feature mode reads no marker and writes nothing.

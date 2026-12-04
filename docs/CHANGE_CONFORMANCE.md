@@ -231,7 +231,7 @@ What fails, each with its own finding:
 |---|---|
 | `scenario-removed` | A scenario that was at the base is gone, or was renamed without a `@scenario:` tag |
 | `scenario-altered` | Its steps, tags, title or examples changed |
-| `shared-steps-changed` | A `Background` above it was changed, added or removed, or it was moved under another |
+| `shared-steps-changed` | A `Background` above it was changed, added or removed, or it was moved under another. It is one finding for each scenario below, and `scenario-altered` is not added for it: this check compares a scenario's own text and its shared steps separately |
 | `criterion-removed` | A criterion that was at the base is gone from its list |
 | `criterion-altered` | Its threshold, target or any other field changed |
 | `criteria-changed` | Something else in `eval_criteria.yaml` changed, or its criteria are not all named and its parsed content changed |

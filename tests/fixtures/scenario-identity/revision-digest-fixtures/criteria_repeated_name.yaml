@@ -1,0 +1,6 @@
+version: 1
+criteria:
+  - name: faithfulness
+    threshold: 0.8
+  - name: faithfulness
+    threshold: 0.9

@@ -12,3 +12,7 @@ full_test text eol=lf
 tests/fixtures/native-skill-lock-v1/** text eol=lf
 tests/fixtures/native-skill-rendering-v1/** text eol=lf
 tests/fixtures/native-skill-rendering-v2/** text eol=lf
+
+# The engine's published revision digest fixtures are hashed as bytes: one has
+# CRLF line endings and one is not UTF-8, on purpose. Git must not convert them.
+tests/fixtures/scenario-identity/revision-digest-fixtures/** -text

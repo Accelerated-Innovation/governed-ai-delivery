@@ -1,0 +1,37 @@
+{
+  "revision_digest_contract_version": 2,
+  "package": "24_engine_requirements_index",
+  "features": [
+    "authored_collision.feature",
+    "background_after_scenario.feature",
+    "background_feature_level.feature",
+    "background_repeated.feature",
+    "background_rule_level.feature",
+    "backgrounds.feature",
+    "crlf.feature",
+    "doc_string_comment.feature",
+    "identity.feature",
+    "invalid_utf8.feature",
+    "keywords.feature",
+    "language_fr.feature",
+    "malformed_rule_slug.feature",
+    "malformed_slug.feature",
+    "no_feature.feature",
+    "repeated_rule_slug.feature",
+    "retitled.feature",
+    "rule_background_after_scenario.feature",
+    "rule_background_repeated.feature",
+    "scenario_before_feature.feature",
+    "title_at_limit.feature",
+    "title_too_long.feature",
+    "two_features.feature",
+    "unclosed_doc_string.feature"
+  ],
+  "criteria": [
+    "criteria.yaml",
+    "criteria_empty_name.yaml",
+    "criteria_missing_name.yaml",
+    "criteria_name_too_long.yaml",
+    "criteria_repeated_name.yaml"
+  ]
+}

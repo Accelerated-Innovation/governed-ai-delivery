@@ -129,7 +129,9 @@ def _bounded(data: bytes) -> bytes:
 def _scenarios(package: str, data: bytes) -> dict[str, tuple[str, str]]:
     """Scenario identifier -> (revision digest, digest of the shared steps that cover it)."""
     try:
-        scenarios = scenario_identity.read_scenarios(package, _bounded(data))
+        # Version 1 on purpose: a scenario's digest is its own span, and the shared
+        # steps above it are compared separately below, as one finding (ADR 0034).
+        scenarios = scenario_identity.read_scenarios(package, _bounded(data), version=1)
         scan = scenario_identity._scan(data)
     except scenario_identity.IdentityError as refused:
         raise _Unreadable(f"cannot be identified ({refused.reason})") from None

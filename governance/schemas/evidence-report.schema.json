@@ -23,6 +23,13 @@
     "kind": {
       "const": "govkit.evidence-report"
     },
+    "revision_digest_contract_version": {
+      "enum": [
+        1,
+        2
+      ],
+      "description": "The Product Definition Graph's revision digest contract version that every scenario's revision_digest here was computed under. Absent in a document written before version 2 existed, which means 1."
+    },
     "feature": {
       "type": "object",
       "additionalProperties": false,

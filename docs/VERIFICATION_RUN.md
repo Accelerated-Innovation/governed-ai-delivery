@@ -34,6 +34,7 @@ GovKit cannot observe these, so the caller gives them. Each is held to the rule 
 | Option | Meaning |
 |---|---|
 | `--baseline TAG` | The baseline tag the graph has indexed. Only a tag is accepted, not a branch or a commit |
+| `--digest-contract VERSION` | The revision digest contract version the graph indexed the baseline under: 1 or 2. The default is 2. See [the baseline's digest contract](#the-baselines-digest-contract) |
 | `--repository OWNER/NAME` | The repository as the graph knows it |
 | `--run-reference SYSTEM:RUN-ID` | The run's own name in the graph. Lowercase system, then an identifier of up to 128 characters |
 | `--build-ref REF` | The CI run's identifier or address |
@@ -41,6 +42,25 @@ GovKit cannot observe these, so the caller gives them. Each is held to the rule 
 | `--output FILE` | A new file outside the target. Without it the document goes to standard output |
 
 The build commit and the execution time are not options. They come from the evidence record: the commit that was checked out, and the time the record was written straight after the tests.
+
+## The baseline's digest contract
+
+The graph computes a scenario's revision digest under a contract version, and a baseline keeps the version it was indexed under.
+
+| Version | A scenario's digest covers | The graph uses it for |
+|---|---|---|
+| 1 | The scenario's own text | A baseline indexed before the graph adopted version 2 |
+| 2 | The feature's `Background`, its `Rule`'s `Background`, then the scenario's own text | Every baseline indexed since |
+
+- **GovKit cannot read the version here.** The build opens no connection, so you state it. The default is 2.
+- **Find it in the graph.** The graph's feature read and verification read report `revision_digest_contract_version` for a baseline. Its health address reports the version a new baseline gets, not a held baseline's.
+- **The whole build uses it.** The working tree's digests and the tag's are both computed under the stated version, so the comparison is the one the graph makes for that baseline.
+- **Under version 1 a `Background` edit is not seen,** here or in the graph. Under version 2 it changes every scenario below it, and each is left out as `revision-changed` until the next baseline.
+- **Under version 2 a misplaced `Background` is refused.** A feature file with a second `Background` at one level, or one after that level's first scenario, cannot be identified. See [scenario identity](EVIDENCE_REPORT.md#scenario-identity).
+- **A wrong version is a refusal, not a wrong record.** The graph answers `VERIFICATION_REVISION_MISMATCH` for every scenario under a `Background` and records nothing. A feature file with no `Background` has the same digests under both versions.
+- **A new baseline is version 2.** When you move `GOVKIT_BASELINE_TAG` to a newly indexed baseline, remove a setting of 1. Scenarios under a `Background` then show as `stale` in the graph once, because their digests changed.
+
+The document states the version it was built under as `revision_digest_contract_version`. It is not part of `request`.
 
 ## What the document holds
 
@@ -113,7 +133,7 @@ When the graph refuses a run, the command prints the status, the graph's reason 
 | Reason code | Meaning |
 |---|---|
 | `REQUIREMENT_NOT_FOUND` | The graph's baseline does not hold a named scenario or criterion. Your tag and the graph's index differ |
-| `VERIFICATION_REVISION_MISMATCH` | The graph holds it at another revision |
+| `VERIFICATION_REVISION_MISMATCH` | The graph holds it at another revision. The command also names the digest contract version the run was built under: check it against the baseline's |
 | `VERIFICATION_RUN_CONFLICT` | A different run is stored under this run reference. A correction needs a new reference |
 | `VERIFICATION_INVALID`, `REQUEST_INVALID` | The graph's rules for the request differ from the copy GovKit holds |
 | `PAYLOAD_TOO_LARGE` | Over the graph's limit of results |
@@ -134,6 +154,7 @@ When the graph refuses a run, the command prints the status, the graph's reason 
 | Setting | Kind | Meaning |
 |---|---|---|
 | `GOVKIT_BASELINE_TAG` | variable | The baseline tag the graph has indexed. A person updates it when a new baseline is indexed; it is never guessed from the tags in Git |
+| `GOVKIT_BASELINE_DIGEST_CONTRACT` | variable | Optional. `1` when the graph reports the baseline as indexed under version 1 of its revision digest contract. Not set means 2. Check it whenever the baseline tag changes |
 | `GOVKIT_GRAPH_REPOSITORY` | variable | The repository as the graph knows it. Optional on GitHub, where the repository's own name is the default; required on Azure |
 | `GOVKIT_PDG_URL` | secret | The graph's address |
 | `GOVKIT_PDG_SERVICE_TOKEN` | secret | A token with the `service` role |
@@ -148,12 +169,13 @@ Two builds from the same record give the same document, because the commit and t
 
 - **It is not proof that tests ran.** The request is a projection of result files that an evidence record ties to a commit. See [feature evidence report](EVIDENCE_REPORT.md).
 - **The graph still decides.** GovKit reads the baseline from the tag in your checkout. What the graph indexed is its own record, and it may refuse the run.
+- **The baseline's digest contract version is stated, not read.** GovKit does not ask the graph for it.
 - **Scores are not sent.** The graph's verification run contract version 1 holds outcomes only. A criterion is sent as passed or failed, without its measured value.
 - **Data-form criteria are not sent.** They are not compared, as in the evidence report.
 - **The limits are the graph's.** A run holds at most 5,000 results, and a commit must be a 40-character SHA-1 name. A run over either limit is refused with status 2.
 
-The rules for the request are copied from `discovery-engine`. There is no published schema to validate against yet.
+The rules for the request are copied from `discovery-engine`. There is no published schema to validate against yet. The digest rules are the engine's published revision digest contract, and its fixture set is copied into GovKit's tests.
 
 - **No run against a real graph is part of GovKit's tests.** The post is tested against a stand-in. The templates have not run on GitHub Actions or Azure Pipelines.
 
-See [ADR 0031](../plans/decisions/0031-verification-run-document.md) and [ADR 0032](../plans/decisions/0032-verification-run-push.md).
+See [ADR 0031](../plans/decisions/0031-verification-run-document.md), [ADR 0032](../plans/decisions/0032-verification-run-push.md) and [ADR 0034](../plans/decisions/0034-revision-digest-contract-versions.md).

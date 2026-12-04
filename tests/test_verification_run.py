@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from cli import evidence_record, paths, tree_identity
+from cli import evidence_record, paths, scenario_identity, tree_identity
 from cli import verification_run as vr
 from cli.schema_validation import validate_document
 
@@ -515,6 +515,125 @@ class TestBundledExample:
             vr.NO_RESULT, vr.NOT_IN_BASELINE, vr.REVISION_CHANGED,
         }  # fmt: skip
         assert example["request"]["results"]
+
+
+SHARED = "  Background:\n    Given an open ledger\n\n"
+
+
+def _definition(repo: Path) -> Path:
+    return repo / "features" / FEATURE / "acceptance.feature"
+
+
+def _retag(repo: Path, text: str) -> None:
+    """Commit the feature file with this text and move the baseline to it."""
+    _definition(repo).write_text(text, encoding="utf-8")
+    _commit(repo, "definition")
+    _git(repo, "tag", "-f", TAG)
+
+
+def _scenario_digests(text: str, version: int) -> dict:
+    scenarios = scenario_identity.read_scenarios(FEATURE, text.encode(), version=version)
+    return {s.id: s.revision_digest for s in scenarios}
+
+
+def _sent(document: dict) -> dict:
+    return {
+        r["requirement_id"]: r["revision_digest"]
+        for r in (document["request"] or {"results": []})["results"]
+        if r["kind"] == "test"
+    }
+
+
+class TestDigestContract:
+    @pytest.fixture
+    def shared(self, repo) -> str:
+        """The baseline's feature file, with a Background above every scenario."""
+        text = _definition(repo).read_text(encoding="utf-8").replace("\n", "\n\n" + SHARED, 1)
+        _retag(repo, text)
+        return text
+
+    def test_version_2_is_the_default_and_the_document_states_it(self, repo, shared):
+        _results(repo)
+        document = _build(repo)
+        assert document["revision_digest_contract_version"] == 2
+        two, one = _scenario_digests(shared, 2), _scenario_digests(shared, 1)
+        assert _sent(document) == {k: two[k] for k in _sent(document)} and _sent(document)
+        assert not set(two.values()) & set(one.values())
+        assert "revision_digest_contract_version" not in document["request"]
+
+    def test_a_version_1_baseline_gets_version_1_digests(self, repo, shared):
+        _results(repo)
+        document = _build(repo, digest_version=1)
+        assert document["revision_digest_contract_version"] == 1
+        one = _scenario_digests(shared, 1)
+        assert _sent(document) == {k: one[k] for k in _sent(document)} and _sent(document)
+        validate_document(document, "verification-run")
+
+    def test_a_file_with_no_background_sends_the_same_run_under_both(self, repo):
+        _results(repo)
+        one, two = _build(repo, digest_version=1), _build(repo)
+        assert one["request"] == two["request"] and one["request"]["results"]
+
+    def test_a_background_edit_changes_every_scenario_under_version_2_only(self, repo, shared):
+        _edit(repo, "acceptance.feature", "an open ledger", "a closed ledger")
+        _commit(repo)
+        _results(repo)
+        two, one = _build(repo), _build(repo, digest_version=1)
+        scenarios = set(_scenario_digests(shared, 2))
+        assert {k for k, v in _reasons(two).items() if v == vr.REVISION_CHANGED} >= {
+            k for k in scenarios if SENT.get(k)
+        }
+        assert _sent(two) == {}
+        # Version 1 holds no Background in a revision, as the graph does for that baseline.
+        assert _sent(one) and vr.REVISION_CHANGED not in _reasons(one).values()
+
+    def test_a_misplaced_background_is_read_under_version_1_only(self, repo):
+        text = _definition(repo).read_text(encoding="utf-8") + "\n" + SHARED
+        _retag(repo, text)
+        _results(repo)
+        one, two = _build(repo, digest_version=1), _build(repo)
+        assert _sent(one) == {k: _scenario_digests(text, 1)[k] for k in _sent(one)} and _sent(one)
+        assert two["request"] is None
+        assert _reasons(two) == {FEATURE: vr.FEATURE_UNREADABLE}
+
+    def test_a_baseline_the_graph_refused_under_version_2_leaves_the_feature_out(self, repo):
+        good = _definition(repo).read_text(encoding="utf-8")
+        _retag(repo, good + "\n" + SHARED)
+        _definition(repo).write_text(good, encoding="utf-8")
+        _commit(repo)
+        _results(repo)
+        reasons = _reasons(_build(repo))
+        assert {reasons[k] for k, (kind, _) in SENT.items() if kind == "test"} == {
+            vr.BASELINE_UNREADABLE
+        }
+
+    @pytest.mark.parametrize("version", [0, 3, "2", None, True])
+    def test_a_version_the_contract_does_not_have_stops_the_run(self, version):
+        with pytest.raises(vr.RunError, match="revision digest contract version"):
+            vr.check_facts(**FACTS, digest_version=version)
+
+    def test_a_report_computed_under_another_version_stops_the_run(self):
+        report = {
+            "revision_digest_contract_version": 1,
+            "feature": {"name": "f"},
+            "outcome": "PASS",
+            "sources": [],
+            "results": [],
+            "provenance": {"state": "current"},
+        }
+        with pytest.raises(vr.RunError, match="another revision digest contract version"):
+            vr.project([report], {}, vr.check_facts(**FACTS), None)
+
+    def test_the_option_states_the_baselines_version(self, repo, shared, monkeypatch, capsys):
+        _results(repo)
+        code, out, _ = _run(monkeypatch, capsys, repo, "--digest-contract", "1")
+        assert code == 0 and json.loads(out)["revision_digest_contract_version"] == 1
+        code, out, _ = _run(monkeypatch, capsys, repo)
+        assert code == 0 and json.loads(out)["revision_digest_contract_version"] == 2
+
+    def test_an_unknown_version_exits_2_and_prints_no_document(self, repo, monkeypatch, capsys):
+        code, out, err = _run(monkeypatch, capsys, repo, "--digest-contract", "3")
+        assert code == 2 and out == "" and "--digest-contract" in err
 
 
 def _run(monkeypatch, capsys, repo: Path, *extra: str, **facts) -> tuple[int, str, str]:

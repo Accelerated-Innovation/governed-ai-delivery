@@ -79,8 +79,19 @@ class SelectionError(ValueError):
     """`--feature` named no feature directory."""
 
 
-def build_report(target: Path, feature: str, *, observe=None, loaded=None) -> dict:
+def build_report(
+    target: Path,
+    feature: str,
+    *,
+    observe=None,
+    loaded=None,
+    digest_version: int = scenario_identity.CONTRACT_VERSION,
+) -> dict:
     """The canonical report for one feature. Raises `SelectionError`.
+
+    `digest_version` is the graph's revision digest contract version that the
+    scenarios' digests are computed under. The report states it. Only a caller
+    that compares with a baseline indexed under version 1 passes another.
 
     `observe` identifies the working tree; it defaults to Git. `loaded` is a
     reading of the evidence record from `evidence_record.load`, for a caller
@@ -92,6 +103,7 @@ def build_report(target: Path, feature: str, *, observe=None, loaded=None) -> di
     report = {
         "schema_version": 1,
         "kind": KIND,
+        "revision_digest_contract_version": digest_version,
         "feature": {
             "name": feature,
             "definition": definition.relative_to(target).as_posix(),
@@ -130,7 +142,7 @@ def build_report(target: Path, feature: str, *, observe=None, loaded=None) -> di
         return finish(Outcome.ERROR, f"{DEFINITION} could not be read: {exc}")
     report["feature"]["content_digest"] = hashlib.sha256(data).hexdigest()
     try:
-        scenarios = scenario_identity.read_scenarios(feature, data)
+        scenarios = scenario_identity.read_scenarios(feature, data, version=digest_version)
     except scenario_identity.IdentityError as refused:
         return finish(Outcome.ERROR, f"{DEFINITION} cannot be identified: {refused.reason}")
 
