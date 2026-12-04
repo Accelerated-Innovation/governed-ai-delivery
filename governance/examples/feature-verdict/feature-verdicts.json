@@ -663,7 +663,7 @@
         {
           "evidence": [
             {
-              "digest": "f773dff6f347cf403b852b94b691b9876ed2558199d1e6c9daf4e192e52cf1ef",
+              "digest": "71e106f0bd6aa1e644cc41c3989e27b46d0385ca4e32aac1afd533adb22fdc7f",
               "limitations": [
                 "Reads the result files found in the checkout and the record that ties them to the commit and working tree. Neither proves that the tests ran or what a test asserts."
               ],
@@ -684,7 +684,7 @@
               "code": "result-failed",
               "evidence": [
                 {
-                  "digest": "f773dff6f347cf403b852b94b691b9876ed2558199d1e6c9daf4e192e52cf1ef",
+                  "digest": "71e106f0bd6aa1e644cc41c3989e27b46d0385ca4e32aac1afd533adb22fdc7f",
                   "limitations": [
                     "Reads the result files found in the checkout and the record that ties them to the commit and working tree. Neither proves that the tests ran or what a test asserts."
                   ],
@@ -720,7 +720,7 @@
         {
           "evidence": [
             {
-              "digest": "89901cc23a5992fd29eebe5f23c184c0b5934037da6df48775e37be420bf89b3",
+              "digest": "f2c1eb656a2d65c89881994d97e007a17e7189815f6bbb13a7e1fbee5e54a4ff",
               "limitations": [
                 "Reads the result files found in the checkout and the record that ties them to the commit and working tree. Neither proves that the tests ran or what a test asserts."
               ],
@@ -741,7 +741,7 @@
               "code": "pass",
               "evidence": [
                 {
-                  "digest": "89901cc23a5992fd29eebe5f23c184c0b5934037da6df48775e37be420bf89b3",
+                  "digest": "f2c1eb656a2d65c89881994d97e007a17e7189815f6bbb13a7e1fbee5e54a4ff",
                   "limitations": [
                     "Reads the result files found in the checkout and the record that ties them to the commit and working tree. Neither proves that the tests ran or what a test asserts."
                   ],
@@ -2131,6 +2131,7 @@
           "name": "07_invoice_approval"
         },
         "kind": "govkit.evidence-report",
+        "revision_digest_contract_version": 2,
         "outcome": "FAIL",
         "provenance": {
           "commit": "eb7f4bfde6b03ddf244fc49e9bd6e90f9cf00a8e",
@@ -2276,6 +2277,7 @@
           "name": "08_refunds"
         },
         "kind": "govkit.evidence-report",
+        "revision_digest_contract_version": 2,
         "outcome": "PASS",
         "provenance": {
           "commit": "eb7f4bfde6b03ddf244fc49e9bd6e90f9cf00a8e",

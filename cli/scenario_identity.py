@@ -20,14 +20,25 @@ mirrors two rules it does not own, and copied fixtures pin it to both:
 - The identifier format and the slug rule belong to `aipos-plugins`
   (`references/spec-identifiers.md`, `repo_ingest.slugify`).
 - The reader and the revision digest belong to `discovery-engine`
-  (`requirements_gherkin.py`, ADR-AIG-035).
+  (`requirements_gherkin.py`; its published `REVISION_DIGEST_CONTRACT.md`,
+  ADR-AIG-035 for version 1 and ADR-AIG-046 for version 2).
 
 Do not improve either rule here. A change that makes this reader more
 forgiving or more correct than the engine's makes its digests wrong.
 
+The engine reads under two contract versions, and a baseline keeps the one it
+was indexed under:
+
+- Version 1: a `Background` ends a scenario's span and is in no digest.
+- Version 2: a scenario's digest also covers the feature-level `Background`
+  and the `Background` of its own `Rule`, and a second `Background` at a
+  level, or one after that level's first scenario, refuses the file.
+
+Compute under the version of the baseline a digest is compared with. Version 2
+is the default, as it is the engine's for a new baseline.
+
 It is pure: bytes in, scenarios out. It holds no step text; a revision is
-hashed and discarded. A `Background` ends a scenario's span and is in no
-scenario's digest, as in the engine.
+hashed and discarded.
 """
 
 from __future__ import annotations
@@ -37,6 +48,9 @@ import re
 from dataclasses import dataclass, field
 
 TITLE_MAX = 200
+# The engine's revision digest contract versions, and the one a new baseline gets.
+CONTRACT_VERSIONS = (1, 2)
+CONTRACT_VERSION = 2
 # Why the engine would refuse the feature file. A public vocabulary: add, never rename.
 REASONS = ("parse_error", "slug_collision", "invalid_identifier", "title_too_long")
 
@@ -86,6 +100,7 @@ class _Block:
     title: str
     tags: tuple[str, ...]
     start: int  # first line of the block's tags, or its keyword line when it has none
+    line: int  # its keyword line; a `Background` block starts here
     end: int = 0  # one past its revision span; meaningful for scenarios only
 
 
@@ -106,12 +121,21 @@ def scenario_id(package: str, slug: str) -> str:
     return f"{package}#scenario:{slug}"
 
 
-def read_scenarios(package: str, data: bytes) -> tuple[Scenario, ...]:
-    """The scenarios of one feature file, in source order. Raises `IdentityError`."""
+def read_scenarios(
+    package: str, data: bytes, *, version: int = CONTRACT_VERSION
+) -> tuple[Scenario, ...]:
+    """The scenarios of one feature file, in source order. Raises `IdentityError`.
+
+    `version` is the revision digest contract version to compute under. One
+    the contract does not have is a `ValueError`, not a refusal of the file.
+    """
+    if type(version) is not int or version not in CONTRACT_VERSIONS:
+        raise ValueError(f"revision digest contract version must be one of {CONTRACT_VERSIONS}")
     scan = _scan(data)
     features = [block for block in scan.blocks if block.kind == "feature"]
     if len(features) != 1 or scan.blocks[0] is not features[0]:
         raise IdentityError("parse_error")
+    governing = _governing(scan) if version >= 2 else {}
     _check_title(features[0].title)
     seen: set[str] = set()
     rules: set[str] = set()
@@ -132,7 +156,7 @@ def read_scenarios(package: str, data: bytes) -> tuple[Scenario, ...]:
                 title=block.title,
                 tags=block.tags,
                 id_source=source,
-                revision_digest=_revision_digest(scan, block),
+                revision_digest=_revision_digest(scan, block, governing.get(id(block), ())),
                 outline=block.keyword in _OUTLINES,
             )
         )
@@ -167,7 +191,9 @@ def _scan(data: bytes) -> _Scan:
         elif found := _keyword(stripped):
             keyword, title = found
             start = number if tags_start is None else tags_start
-            scan.blocks.append(_Block(_KEYWORDS[keyword], keyword, title, tuple(tags), start))
+            scan.blocks.append(
+                _Block(_KEYWORDS[keyword], keyword, title, tuple(tags), start, number)
+            )
             tags, tags_start = [], None
     if doc_string is not None:
         raise IdentityError("parse_error")
@@ -211,6 +237,38 @@ def _identity(block: _Block, prefix: str, seen: set[str]) -> tuple[str, str]:
     return slug, "tag" if authored else "derived"
 
 
-def _revision_digest(scan: _Scan, block: _Block) -> str:
-    kept = [scan.lines[n].rstrip() for n in range(block.start, block.end) if n not in scan.comments]
-    return hashlib.sha256("\n".join(kept).rstrip().encode()).hexdigest()
+def _governing(scan: _Scan) -> dict[int, tuple[_Block, ...]]:
+    """Version 2: each scenario block's `Background` blocks, the feature's then its Rule's.
+
+    Refuses a second `Background` at a level, or one after that level's first
+    scenario. The feature level ends at the first `Rule`.
+    """
+    found: dict[int, tuple[_Block, ...]] = {}
+    feature: _Block | None = None
+    own: _Block | None = None
+    in_rule = scenario_seen = False
+    for block in scan.blocks:
+        if block.kind == "rule":
+            in_rule, own, scenario_seen = True, None, False
+        elif block.kind == "background":
+            if scenario_seen or (own if in_rule else feature) is not None:
+                raise IdentityError("parse_error")
+            if in_rule:
+                own = block
+            else:
+                feature = block
+        elif block.kind == "scenario":
+            scenario_seen = True
+            found[id(block)] = tuple(b for b in (feature, own) if b is not None)
+    return found
+
+
+def _normalised(scan: _Scan, start: int, end: int) -> str:
+    kept = [scan.lines[n].rstrip() for n in range(start, end) if n not in scan.comments]
+    return "\n".join(kept).rstrip()
+
+
+def _revision_digest(scan: _Scan, block: _Block, backgrounds: tuple[_Block, ...] = ()) -> str:
+    parts = [_normalised(scan, background.line, background.end) for background in backgrounds]
+    parts.append(_normalised(scan, block.start, block.end))
+    return hashlib.sha256("\n".join(parts).encode()).hexdigest()

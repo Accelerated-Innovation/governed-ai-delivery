@@ -27,6 +27,14 @@
 #                                             guessed from the tags in Git.
 #        GOVKIT_GRAPH_REPOSITORY    variable  The repository as the graph
 #                                             knows it, as owner/name.
+#        GOVKIT_BASELINE_DIGEST_CONTRACT
+#                                   variable  Optional. Set it to 1 only when
+#                                             the graph reports the baseline
+#                                             as indexed under version 1 of
+#                                             its revision digest contract.
+#                                             Not set means 2, which every
+#                                             new baseline gets. Check it when
+#                                             you change the baseline tag.
 #        GOVKIT_PDG_URL             secret    The graph's https:// address.
 #        GOVKIT_PDG_SERVICE_TOKEN   secret    A token with the service role.
 #                                             Only the last step receives it.
@@ -110,6 +118,7 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           GOVKIT_BASELINE_TAG: ${{ vars.GOVKIT_BASELINE_TAG }}
+          GOVKIT_BASELINE_DIGEST_CONTRACT: ${{ vars.GOVKIT_BASELINE_DIGEST_CONTRACT }}
           GOVKIT_GRAPH_REPOSITORY: ${{ vars.GOVKIT_GRAPH_REPOSITORY || github.repository }}
           RUN_REFERENCE: github:${{ github.run_id }}-${{ github.run_attempt }}
           RUN_ADDRESS: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -117,9 +126,13 @@ jobs:
         run: |
           run="${OUTPUT_DIRECTORY}/verification-run.json"
           account="${OUTPUT_DIRECTORY}/verification-run.txt"
+          # Not set, or the unexpanded name Azure passes for it, means version 2.
+          contract="${GOVKIT_BASELINE_DIGEST_CONTRACT:-2}"
+          case "$contract" in '$('*) contract=2 ;; esac
           set +e
           govkit verification-run build --target . \
             --baseline "$GOVKIT_BASELINE_TAG" \
+            --digest-contract "$contract" \
             --repository "$GOVKIT_GRAPH_REPOSITORY" \
             --run-reference "$RUN_REFERENCE" \
             --build-ref "$RUN_ADDRESS" \

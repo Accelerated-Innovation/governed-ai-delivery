@@ -324,6 +324,93 @@ def verification_run(workspace: Path, example: dict) -> None:
     )
 
 
+def digest_contract_run(workspace: Path, example: dict) -> None:
+    """Revision digests equal the graph's published fixtures, under both contract versions."""
+    published = Path(__file__).parent / "fixtures/scenario-identity/revision-digest-fixtures"
+    manifest = json.loads((published / "manifest.json").read_text(encoding="utf-8"))
+    package = manifest["package"]
+    assert manifest["revision_digest_contract_version"] == 2 and len(manifest["features"]) == 24
+    target = workspace / "digests"
+    definition = target / "features" / package / "acceptance.feature"
+    definition.parent.mkdir(parents=True)
+    read = refused = 0
+    for name in manifest["features"]:
+        expected = json.loads((published / f"{name}.expected.json").read_text(encoding="utf-8"))
+        definition.write_bytes((published / name).read_bytes())
+        result = subprocess.run(
+            COMMAND + ["evidence", "--target", str(target), "--feature", package, "--json"],
+            capture_output=True, text=True, stdin=subprocess.DEVNULL,
+        )  # fmt: skip
+        report = json.loads(result.stdout)
+        validate_document(report, "evidence-report")
+        assert report["revision_digest_contract_version"] == 2, name
+        wanted = expected["versions"]["2"]
+        if "refused" in wanted:
+            assert report["outcome"] == "ERROR" and report["results"] == [], (name, report)
+            assert report["detail"].endswith(f"cannot be identified: {wanted['refused']}"), name
+            refused += 1
+        else:
+            got = [
+                {k: r[k] for k in ("id_source", "revision_digest")} | {"id": r["requirement_id"]}
+                for r in report["results"]
+            ]
+            assert got == [
+                {k: s[k] for k in ("id_source", "revision_digest")} | {"id": s["id"]}
+                for s in wanted["scenarios"]
+            ], name
+            read += 1
+    assert read and refused, (read, refused)
+
+    # A baseline keeps the version it was indexed under: the run is built under the stated one.
+    target = workspace / "contract"
+    feature = example["feature"]["name"]
+    directory = target / "features" / feature
+    directory.mkdir(parents=True)
+    text = (EXAMPLE / "acceptance.feature").read_text(encoding="utf-8")
+    shared = text.replace("\n", "\n\n  Background:\n    Given an open ledger\n", 1)
+    assert shared != text
+    (directory / "acceptance.feature").write_text(shared, encoding="utf-8")
+    shutil.copy(EXAMPLE / "eval_criteria.yaml", directory)
+    git(target, "init", "-q", "-b", "main")
+    git(target, "add", "-A")
+    git(target, "commit", "-q", "-m", "project")
+    git(target, "tag", "baseline-1")
+    shutil.copy(EXAMPLE / "evaluation-run.json", target / "govkit-eval-results.json")
+    shutil.copy(EXAMPLE / "test-run.xml", target / "junit.xml")
+    govkit("evidence", "--target", target, "--record")
+    build = (
+        "verification-run", "build", "--target", target, "--baseline", "baseline-1",
+        "--repository", "acme/invoices", "--run-reference", "github:1234567890-1",
+        "--build-ref", "1234567890", "--artifact", "https://ci.example.invalid/runs/1234567890",
+    )  # fmt: skip
+    two = json.loads(govkit(*build))
+    one = json.loads(govkit(*build, "--digest-contract", "1"))
+    assert json.loads(govkit(*build, "--digest-contract", "2")) == two
+    govkit(*build, "--digest-contract", "3", expected=2)
+    assert (two["revision_digest_contract_version"], one["revision_digest_contract_version"]) == (
+        2,
+        1,
+    )
+    plain = {r["requirement_id"]: r["revision_digest"] for r in example["results"]}
+
+    def tests(document):
+        return {
+            r["requirement_id"]: r["revision_digest"]
+            for r in document["request"]["results"]
+            if r["kind"] == "test"
+        }
+
+    # Version 1 leaves a Background out, so its digests are those of the file without one.
+    assert tests(one) and tests(one) == {k: plain[k] for k in tests(one)}
+    assert tests(two).keys() == tests(one).keys()
+    assert not set(tests(two).values()) & set(tests(one).values())
+    print(
+        f"  digest contract: {read} published fixtures read and {refused} refused as the "
+        "graph publishes for version 2; a run built under version 1 and under version 2 "
+        "[the engine's fixtures, no graph]"
+    )
+
+
 def telemetry_run(workspace: Path, example: dict) -> None:
     """`telemetry build`: a real report from the wheel, written as two OTLP files."""
     # The writer follows no link, and a temporary directory can sit behind one.
@@ -388,6 +475,7 @@ def main():
         stated_location_run(Path(folder), example)
         changed_run(Path(folder), example)
         verification_run(Path(folder), example)
+        digest_contract_run(Path(folder), example)
         telemetry_run(Path(folder), example)
         legacy_run(Path(folder), example)
     print("wheel evidence smoke: OK")

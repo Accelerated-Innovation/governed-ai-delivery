@@ -115,6 +115,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
     leaves a record marked as not stopped.
   - The pack ships the schema and two examples. GovKit reads no run record,
     and a record is not evidence.
+- **Revision digests under the graph's contract version 2 (#295).** The
+  Product Definition Graph indexes every new baseline under version 2 of its
+  revision digest contract, and GovKit now computes it.
+  - A scenario's digest also covers the `Background` of its feature and of
+    its `Rule`. Digests change once for scenarios under a `Background`.
+  - A feature file with a second `Background` at one level, or one after
+    that level's first scenario, is reported as `parse_error`, as the graph
+    refuses it. `govkit evidence --feature` and `govkit conform --feature`
+    report such a feature as an error where they read it before.
+  - The evidence report and the verification-run document state
+    `revision_digest_contract_version`.
+  - `govkit verification-run build --digest-contract {1,2}` states the
+    version the baseline was indexed under. The default is 2. Both
+    `verification-run.yml` templates read the optional
+    `GOVKIT_BASELINE_DIGEST_CONTRACT` setting.
+  - When the graph refuses a run for a revision mismatch, `push` names the
+    version the run was built under.
+  - `change:definition` is unchanged.
+  - GovKit's tests require every expectation of the engine's published
+    fixture set, under both versions.
+  - See [docs/VERIFICATION_RUN.md](docs/VERIFICATION_RUN.md) and ADR 0034.
 - **Telemetry export (#293).** `govkit telemetry build` writes saved
   `govkit evidence --feature NAME --json` reports as two OpenTelemetry files
   in the OTLP JSON Lines format.

@@ -1,0 +1,15 @@
+# A criteria file: every criterion in it carries one revision, the SHA-256 of these bytes.
+version: 1
+mode: llm
+llm_evaluation:
+  criteria:
+    - name: faithfulness
+      threshold: 0.8
+      fail_on: below
+criteria:
+  - name: task_time
+    target:
+      metric: task_time
+      comparator: "<="
+      value: 30
+      unit: seconds

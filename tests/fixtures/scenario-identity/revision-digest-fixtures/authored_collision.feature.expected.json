@@ -1,0 +1,12 @@
+{
+  "file": "authored_collision.feature",
+  "package": "24_engine_requirements_index",
+  "versions": {
+    "1": {
+      "refused": "slug_collision"
+    },
+    "2": {
+      "refused": "slug_collision"
+    }
+  }
+}

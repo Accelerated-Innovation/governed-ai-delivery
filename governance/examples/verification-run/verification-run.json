@@ -2,6 +2,7 @@
   "schema_version": 1,
   "kind": "govkit.verification-run",
   "contract_version": 1,
+  "revision_digest_contract_version": 2,
   "request": {
     "run_reference": "github:1234567890-1",
     "repository": "acme/invoices",
@@ -91,6 +92,7 @@
   "limitations": [
     "The request is a projection of local result files. It is not proof that tests ran.",
     "The baseline was read from the tag in this checkout. The graph decides what it indexed and may still refuse the run.",
+    "The baseline's revision digest contract version was stated by the caller, not read from the graph. A wrong one makes the graph refuse the run.",
     "Scores are not included. The verification run contract version 1 holds outcomes only."
   ]
 }

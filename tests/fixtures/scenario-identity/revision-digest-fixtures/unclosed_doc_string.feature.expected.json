@@ -1,0 +1,12 @@
+{
+  "file": "unclosed_doc_string.feature",
+  "package": "24_engine_requirements_index",
+  "versions": {
+    "1": {
+      "refused": "parse_error"
+    },
+    "2": {
+      "refused": "parse_error"
+    }
+  }
+}

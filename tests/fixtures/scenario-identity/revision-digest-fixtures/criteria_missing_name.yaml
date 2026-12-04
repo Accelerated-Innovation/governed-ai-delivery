@@ -1,0 +1,3 @@
+version: 1
+criteria:
+  - threshold: 0.8

@@ -1,6 +1,7 @@
 {
   "schema_version": 1,
   "kind": "govkit.evidence-report",
+  "revision_digest_contract_version": 2,
   "feature": {
     "name": "07_invoice_approval",
     "definition": "features/07_invoice_approval/acceptance.feature",

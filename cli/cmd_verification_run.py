@@ -15,8 +15,11 @@ import os
 import sys
 from pathlib import Path
 
-from . import paths, verification_push, verification_run
+from . import paths, scenario_identity, verification_push, verification_run
 from .artifact_publication import publish_assessment
+
+# The graph's code for a result whose digest is not the one it indexed.
+REVISION_MISMATCH = "VERIFICATION_REVISION_MISMATCH"
 
 
 def cmd_build(args: argparse.Namespace) -> None:
@@ -30,6 +33,7 @@ def cmd_build(args: argparse.Namespace) -> None:
             baseline_tag=args.baseline,
             build_reference=args.build_ref,
             artifact_reference=args.artifact,
+            digest_version=args.digest_contract,
         )
         document = verification_run.build(target, facts)
     except (verification_run.RunError, ValueError, RecursionError) as exc:
@@ -56,6 +60,8 @@ def cmd_push(args: argparse.Namespace) -> None:
     except verification_push.PushError as exc:
         _refuse(str(exc))
     request = document["request"]
+    # A document from before the version was stated was built under version 1.
+    digest_version = document.get("revision_digest_contract_version", 1)
     if request is None:
         # Not a failure of the build: the default branch is often ahead of the baseline.
         print(verification_run.render(document))
@@ -82,6 +88,13 @@ def cmd_push(args: argparse.Namespace) -> None:
         )
         for name in refused.names:
             print(f"  {name}", file=sys.stderr)
+        if refused.code == REVISION_MISMATCH:
+            print(
+                "  A baseline keeps the revision digest contract version it was indexed "
+                f"under. This run was built under version {digest_version}; if the "
+                "baseline has another, build again with --digest-contract.",
+                file=sys.stderr,
+            )
         sys.exit(verification_push.EXIT_REFUSED)
     except verification_push.Unanswered as silent:
         print(
@@ -126,6 +139,18 @@ def register(subparsers) -> None:
         help=(
             "The baseline tag the graph has indexed. A result is sent only when the "
             "tag holds its scenario or criterion at the same revision."
+        ),
+    )
+    build.add_argument(
+        "--digest-contract",
+        type=int,
+        choices=scenario_identity.CONTRACT_VERSIONS,
+        default=scenario_identity.CONTRACT_VERSION,
+        metavar="VERSION",
+        help=(
+            "The revision digest contract version the graph indexed the baseline under: "
+            "1 or 2 (default 2). A baseline keeps the version it was indexed with, and "
+            "GovKit cannot read it here. With the wrong one the graph refuses the run."
         ),
     )
     build.add_argument(

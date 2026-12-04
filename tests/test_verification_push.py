@@ -342,6 +342,25 @@ class TestCommand:
         assert "422 VERIFICATION_REVISION_MISMATCH" in err
         assert "07_invoice_approval#scenario:x" in err and "private text" not in err
 
+    @pytest.mark.parametrize("stated, shown", [(2, 2), (1, 1), (None, 1)])
+    def test_a_revision_mismatch_points_at_the_baselines_digest_contract(
+        self, run, monkeypatch, capsys, stated, shown
+    ):
+        document = _document()
+        document.pop("revision_digest_contract_version", None)
+        if stated is not None:
+            document["revision_digest_contract_version"] = stated
+        run.write_text(json.dumps(document), encoding="utf-8")
+        body = {"error": {"code": "VERIFICATION_REVISION_MISMATCH", "details": {}}}
+        code, _, err, _ = _run(monkeypatch, capsys, run, _Graph(status=422, body=body))
+        assert code == 1
+        assert f"built under version {shown}" in err and "--digest-contract" in err
+
+    def test_another_refusal_says_nothing_about_the_digest_contract(self, run, monkeypatch, capsys):
+        body = {"error": {"code": "VERIFICATION_UNKNOWN_REQUIREMENT", "details": {}}}
+        code, _, err, _ = _run(monkeypatch, capsys, run, _Graph(status=422, body=body))
+        assert code == 1 and "--digest-contract" not in err
+
     def test_no_answer_exits_3(self, run, monkeypatch, capsys):
         code, _, err, _ = _run(monkeypatch, capsys, run, _Graph(status=503, body={}))
         assert code == 3 and "sending the same run again is safe" in err

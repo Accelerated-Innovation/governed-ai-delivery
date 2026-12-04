@@ -1,0 +1,8 @@
+{
+  "repository": "Accelerated-Innovation/discovery-engine",
+  "commit": "d77776a3a482fe45c6b534c87253573abcbcfcf4",
+  "path": "docs/backend/api-contract/revision-digest-fixtures",
+  "contract": "docs/backend/api-contract/REVISION_DIGEST_CONTRACT.md",
+  "copied": "2026-12-04",
+  "note": "Copied unchanged. Refresh by copying the whole folder at a newer commit; never edit an expectation."
+}

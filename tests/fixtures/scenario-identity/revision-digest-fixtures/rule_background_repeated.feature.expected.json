@@ -1,0 +1,18 @@
+{
+  "file": "rule_background_repeated.feature",
+  "package": "24_engine_requirements_index",
+  "versions": {
+    "1": {
+      "scenarios": [
+        {
+          "id": "24_engine_requirements_index#scenario:only",
+          "id_source": "tag",
+          "revision_digest": "853d67b08a617e510003d688096b276ef33c2f70d69ded916d0798eb77d42206"
+        }
+      ]
+    },
+    "2": {
+      "refused": "parse_error"
+    }
+  }
+}

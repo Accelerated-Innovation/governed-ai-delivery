@@ -17,9 +17,14 @@ compared with the baseline tag in this checkout first, and one that would be
 refused is left out and listed. The graph still decides: what it indexed is
 its own record, and this comparison is not that record.
 
+A baseline keeps the revision digest contract version it was indexed under, so
+the caller states it and every digest, the working tree's and the tag's, is
+computed under that version. GovKit cannot observe it: only the graph knows.
+
 The constants below are copied from `discovery-engine`
-(`src/engine/domain/verification.py`). They are the contract the engine runs
-today, version 1: outcomes only.
+(`src/engine/domain/verification.py`). `CONTRACT_VERSION` is the verification
+run contract this module follows, version 1: outcomes only. It is a different
+number from the revision digest contract version.
 """
 
 from __future__ import annotations
@@ -72,6 +77,8 @@ LIMITATIONS = (
     "The request is a projection of local result files. It is not proof that tests ran.",
     "The baseline was read from the tag in this checkout. The graph decides what it "
     "indexed and may still refuse the run.",
+    "The baseline's revision digest contract version was stated by the caller, not read "
+    "from the graph. A wrong one makes the graph refuse the run.",
     "Scores are not included. The verification run contract version 1 holds outcomes only.",
 )
 
@@ -89,6 +96,7 @@ class Facts:
     baseline_tag: str
     build_reference: str
     artifact_reference: str
+    digest_version: int = scenario_identity.CONTRACT_VERSION
 
 
 def check_facts(
@@ -98,10 +106,16 @@ def check_facts(
     baseline_tag: str,
     build_reference: str,
     artifact_reference: str,
+    digest_version: int = scenario_identity.CONTRACT_VERSION,
 ) -> Facts:
     """The caller's facts, held to the rules the graph applies. Raises `RunError`."""
     build_reference = (build_reference or "").strip()
     artifact_reference = (artifact_reference or "").strip()
+    if type(digest_version) is not int or digest_version not in scenario_identity.CONTRACT_VERSIONS:
+        raise RunError(
+            "the revision digest contract version must be one of "
+            + ", ".join(str(v) for v in scenario_identity.CONTRACT_VERSIONS)
+        )
     if not RUN_REFERENCE.fullmatch(run_reference or ""):
         raise RunError(
             "the run reference must be `<system>:<run-id>`, such as `github:1234567890-1`"
@@ -120,20 +134,30 @@ def check_facts(
             f"the artifact link must be an https:// address of at most "
             f"{ARTIFACT_REFERENCE_MAX} characters"
         )
-    return Facts(run_reference, repository, baseline_tag, build_reference, artifact_reference)
+    return Facts(
+        run_reference, repository, baseline_tag, build_reference, artifact_reference, digest_version
+    )
 
 
-def baseline_of(feature: str, definition: bytes | None, criteria: bytes | None) -> dict | None:
+def baseline_of(
+    feature: str,
+    definition: bytes | None,
+    criteria: bytes | None,
+    digest_version: int = scenario_identity.CONTRACT_VERSION,
+) -> dict | None:
     """One feature's requirements as its baseline files state them.
 
-    Each identifier maps to its kind and revision digest. None when a file is
+    Each identifier maps to its kind and revision digest, computed under the
+    contract version the baseline was indexed with. None when a file is
     present and cannot be identified, where the graph would not have indexed
     the feature. A feature the baseline lacks has no requirements.
     """
     index: dict[str, tuple[str, str]] = {}
     if definition is not None:
         try:
-            scenarios = scenario_identity.read_scenarios(feature, definition)
+            scenarios = scenario_identity.read_scenarios(
+                feature, definition, version=digest_version
+            )
         except scenario_identity.IdentityError:
             return None
         index.update({s.id: ("test", s.revision_digest) for s in scenarios})
@@ -186,6 +210,12 @@ def project(
 
     for report in sorted(reports, key=lambda r: r["feature"]["name"]):
         name = report["feature"]["name"]
+        stated = report.get("revision_digest_contract_version", facts.digest_version)
+        if stated != facts.digest_version:
+            raise RunError(
+                "a report's digests were computed under another revision digest contract "
+                "version than the baseline's"
+            )
         before = len(results), len(left_out)
         reason = _feature_reason(report, record)
         if reason is not None:
@@ -241,6 +271,7 @@ def project(
         "schema_version": 1,
         "kind": KIND,
         "contract_version": CONTRACT_VERSION,
+        "revision_digest_contract_version": facts.digest_version,
         "request": request,
         "features": features,
         "left_out": left_out,
@@ -313,7 +344,10 @@ def build(
     record = loaded[0]
     names = [path.name for path in list_user_features(target / "features")]
     reports = [
-        evidence_report.build_report(target, name, observe=observe, loaded=loaded) for name in names
+        evidence_report.build_report(
+            target, name, observe=observe, loaded=loaded, digest_version=facts.digest_version
+        )
+        for name in names
     ]
     baselines: dict[str, dict | None] = {}
     for report in reports:
@@ -325,6 +359,7 @@ def build(
                 name,
                 read(f"features/{name}/{evidence_report.DEFINITION}"),
                 read(f"features/{name}/{evidence_report.CRITERIA}"),
+                facts.digest_version,
             )
         except tree_identity.Unavailable:
             baselines[name] = None

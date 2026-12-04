@@ -1,0 +1,12 @@
+{
+  "file": "malformed_rule_slug.feature",
+  "package": "24_engine_requirements_index",
+  "versions": {
+    "1": {
+      "refused": "invalid_identifier"
+    },
+    "2": {
+      "refused": "invalid_identifier"
+    }
+  }
+}

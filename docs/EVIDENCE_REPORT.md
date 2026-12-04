@@ -243,18 +243,24 @@ A scenario is identified as the Product Definition Graph identifies it, so a rep
 
 - **Identifier.** `<feature directory>#scenario:<slug>`. The slug is the scenario's `@scenario:<slug>` tag, or is derived from its title when it has none. A derived slug changes when the title is reworded, and the report marks it `derived`.
 - **Revision digest.** SHA-256 of the scenario's tag lines, keyword line, steps and `Examples`, with comments removed and trailing whitespace stripped. Editing a scenario changes its digest.
-- **Not in the digest.** A `Background` is in no scenario's digest. Editing one changes what every scenario tests and leaves every digest the same.
+- **A `Background` is in the digest.** A scenario's digest also covers the `Background` of the feature and the `Background` of its own `Rule`. Editing one changes the digest of every scenario below it.
+- **Not in the digest.** The `Feature` description, a `Rule:` sentence, and the tags of the `Feature` or a `Rule`.
+
+This is version 2 of the graph's revision digest contract, which the graph uses for every new baseline. The report states it as `revision_digest_contract_version`. Under version 1 a `Background` was in no digest. A report written before GovKit computed version 2 has no such field, and its digests are version 1.
+
+Only [`govkit verification-run build`](VERIFICATION_RUN.md#the-baselines-digest-contract) computes version 1, and only for a baseline the graph indexed under it.
 
 GovKit reports `ERROR` for a feature file the graph would refuse, with the graph's reason:
 
 | Reason | Cause |
 |---|---|
 | `parse_error` | Not UTF-8, not English, an unclosed doc string, or not exactly one `Feature:` at the top |
+| `parse_error` | A second `Background` in the feature or in one `Rule`, or a `Background` after the first scenario of its level |
 | `invalid_identifier` | Two `@scenario:` tags on one scenario, or a slug that is not lower-case kebab-case |
 | `slug_collision` | Two scenarios, or two rules, with the same slug |
 | `title_too_long` | A feature or scenario title over 200 characters |
 
-The slug rule belongs to `aipos-plugins` and the reader and digest to `discovery-engine`. GovKit copies both and pins them with fixtures in `tests/fixtures/scenario-identity/`.
+The slug rule belongs to `aipos-plugins` and the reader and digest to `discovery-engine`. GovKit copies both and pins them with fixtures in `tests/fixtures/scenario-identity/`. The digest fixtures are the set the engine publishes with its contract, copied unchanged at a stated commit; GovKit's tests require every expectation in it, under both versions.
 
 ## JSON report
 

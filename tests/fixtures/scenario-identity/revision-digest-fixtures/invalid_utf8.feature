@@ -1,0 +1,4 @@
+ÿşFeature: Not UTF-8
+
+  Scenario: One
+    Given a baseline tag

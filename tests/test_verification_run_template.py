@@ -190,6 +190,51 @@ def test_the_build_step_writes_a_run_and_its_account(provider, repo, scratch):  
     assert "3 left out: no-result" in (scratch / summary).read_text(encoding="utf-8")
 
 
+SETTING = "GOVKIT_BASELINE_DIGEST_CONTRACT"
+
+
+@pytest.mark.parametrize("provider", PROVIDERS)
+@pytest.mark.parametrize(
+    "stated, built",
+    # The last is what Azure passes for a variable nobody defined.
+    [(None, 2), ("", 2), ("2", 2), ("1", 1), (f"$({SETTING})", 2)],
+)
+def test_the_baselines_digest_contract_is_a_setting_that_defaults_to_2(
+    provider,
+    repo,
+    scratch,
+    stated,
+    built,  # noqa: F811
+):
+    _results(repo)
+    variables = {} if stated is None else {SETTING: stated}
+    result = _run(provider, BUILD, repo, scratch, **variables)
+    assert result.returncode == 0, result.stdout + result.stderr
+    document = json.loads((scratch / "verification-run.json").read_text(encoding="utf-8"))
+    assert document["revision_digest_contract_version"] == built
+
+
+@pytest.mark.parametrize("provider", PROVIDERS)
+@pytest.mark.parametrize("stated", ["3", "two", "1 2"])
+def test_a_digest_contract_that_does_not_exist_fails_the_build_step(
+    provider,
+    repo,
+    scratch,
+    stated,  # noqa: F811
+):
+    _results(repo)
+    result = _run(provider, BUILD, repo, scratch, **{SETTING: stated})
+    assert result.returncode == 2 and "--digest-contract" in result.stdout
+    assert not (scratch / "verification-run.json").exists()
+
+
+@pytest.mark.parametrize("provider", PROVIDERS)
+def test_the_setup_names_the_digest_contract_setting(provider):
+    text = _path(provider).read_text(encoding="utf-8")
+    assert text.count(SETTING) >= 3 and "before 2026-12-04" not in text
+    assert "indexed under version 1" in text
+
+
 @pytest.mark.parametrize("provider", PROVIDERS)
 def test_nothing_to_send_passes_with_a_notice_and_posts_nothing(provider, repo, scratch):  # noqa: F811
     # No result files: the placeholder test step has not been replaced.
