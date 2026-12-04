@@ -47,8 +47,8 @@ The maintainer decided on 2026-12-04:
 - A saved evidence report from an earlier GovKit has version 1 digests and no field to say so. `govkit telemetry build` exports what the report holds.
 - A project whose baseline was indexed before the engine's change must set version 1 until its next baseline.
 - The setting can be wrong, and the graph refuses the run only where the wrong version changes a digest that is sent.
-  - Where the baseline's file has a `Background` above a scenario in the run, the run is refused and nothing is recorded.
-  - Where it has none, both versions give the same digests and the graph cannot tell. Version 1 stated for a version 2 baseline then does not see a `Background` added since the baseline, and the result is recorded for a scenario that version 2 holds as changed.
+  - Where a `Background` in the baseline's file governs a scenario in the run (the feature's own, or the one in that scenario's `Rule`), the run is refused and nothing is recorded.
+  - A scenario that no `Background` governs has the same digest under both versions, and for a run of such scenarios the graph cannot tell. Version 1 stated for a version 2 baseline then does not see a governing `Background` added since the baseline, and the result is recorded for a scenario that version 2 holds as changed.
   - Version 2 stated for a version 1 baseline has no such case.
 
 ## Not verified
