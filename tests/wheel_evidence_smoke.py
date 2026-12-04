@@ -282,6 +282,17 @@ def verification_run(workspace: Path, example: dict) -> None:
     for identifier, result in sent.items():
         assert result["revision_digest"] == reported[identifier]["revision_digest"]
         assert result["result"] == reported[identifier]["outcome"]
+        # An evaluation carries its one measured score, and nothing else from the results file.
+        measured = reported[identifier].get("measurements") or []
+        if result["kind"] == "evaluation":
+            (only,) = measured
+            assert result["measurement"] == {
+                key: only[key] for key in ("metric", "value", "unit", "n")
+            }, result
+        else:
+            assert "measurement" not in result, result
+    assert document["contract_version"] == 2, document["contract_version"]
+    assert document["summary"]["scores"]["sent"] == 2 and document["scores_left_out"] == []
     assert json.loads(govkit(*build)) == document, "a second build differs"
 
     # Publication refuses a path through a link, and a temporary folder may be one.
@@ -319,7 +330,7 @@ def verification_run(workspace: Path, example: dict) -> None:
     }
     govkit(*push, output, expected=2, environment=environment)  # not https: nothing is sent
     print(
-        "  verification run: built, replayed, published, left out by revision; "
+        "  verification run: built with scores, replayed, published, left out by revision; "
         "push refuses to start without its settings [real Git, no graph]"
     )
 

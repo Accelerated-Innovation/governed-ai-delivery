@@ -136,6 +136,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   - GovKit's tests require every expectation of the engine's published
     fixture set, under both versions.
   - See [docs/VERIFICATION_RUN.md](docs/VERIFICATION_RUN.md) and ADR 0034.
+- **Scores in the verification run (#299).** An evaluation result now carries
+  its measured score to the Product Definition Graph.
+  - `govkit verification-run build` adds the metric, the value, the unit and
+    the sample size to an evaluation result that passed or failed and has
+    exactly one measurement the graph accepts.
+  - Any other score travels as an outcome only. The document lists it in
+    `scores_left_out` with a reason code.
+  - The document's `contract_version` is 2 when a result carries a score,
+    otherwise 1.
+  - `govkit verification-run push` reads the graph's `/health`, without the
+    token, before it posts a request that carries a score. A graph on
+    verification run contract version 1 gets the request without its scores.
+    No usable answer from `/health` posts nothing and exits 3.
+  - The metric name and the value leave the repository when the run is
+    posted. A score in the `currency` unit is not sent.
+  - See [docs/VERIFICATION_RUN.md](docs/VERIFICATION_RUN.md) and ADR 0035.
 - **Telemetry export (#293).** `govkit telemetry build` writes saved
   `govkit evidence --feature NAME --json` reports as two OpenTelemetry files
   in the OTLP JSON Lines format.

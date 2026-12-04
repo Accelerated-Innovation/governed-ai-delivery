@@ -191,16 +191,19 @@ A change is rarely one file. Changing a schema means updating starter templates 
 `verification_run.py` builds the `govkit.verification-run` document for `govkit verification-run build`: the request the Product Definition Graph accepts for one build's results, with what was left out and why. See ADR 0031 and `docs/VERIFICATION_RUN.md`.
 
 - **Offline.** Nothing in `verification_run.py` opens a connection. Posting lives in `verification_push.py`; do not merge the two.
-- **The request is an allowlist.** Exactly the keys the engine accepts: identifiers, digests, kinds, outcomes and the run's facts. Never a title, path, message or score. The engine refuses unknown keys.
-- **Copied rules.** The patterns and limits come from `discovery-engine` (`src/engine/domain/verification.py`), contract version 1. Do not loosen them, and do not add measurements until the engine reports version 2.
+- **The request is an allowlist.** Exactly the keys the engine accepts: identifiers, digests, kinds, outcomes, the run's facts and an evaluation's one measurement (metric, value, unit, sample size). Never a title, path, message or the file a score came from. The engine refuses unknown keys.
+- **Copied rules.** The patterns and limits come from `discovery-engine` (`src/engine/domain/verification.py` and `findings.py`), contract version 2. Do not loosen them.
+- **Scores (ADR 0035).** Only an evaluation result that passed or failed, with exactly one measurement inside the engine's bounds, carries it. Any other score travels as an outcome only and is listed in `scores_left_out`; never leave the result out for its score, and never choose among several. `SCORE_CODES` is a public contract. No currency code is sent: do not add one without the field in the results file.
+- **`contract_version` is the lowest version that accepts the request,** 2 only when a result carries a measurement. `build` never asks the engine which it accepts.
 - **The baseline is the tag.** `tree_identity.tag_commit` reads only `refs/tags/`; `file_at` refuses links, directories and large files. A result the tag does not hold at that revision is left out, never sent.
 - **What counts.** Only results whose record is current and whose recorded tree was clean. The commit and `executed_at` come from the record, so a rebuilt run is identical. Do not use the clock.
 - **Public contract.** `CODES`, the document kind, the option names and the exit codes (0, 1, 2): add, never rename.
-- **Keep aligned.** The schema and `CODES` (a test keeps them equal), the bundled example (it must equal the real output for its inputs), `tests/test_verification_run.py` and `verification_run` in `tests/wheel_evidence_smoke.py`.
+- **Keep aligned.** The schema, `CODES` and `SCORE_CODES` (a test keeps them equal), the bundled example (it must equal the real output for its inputs), `tests/test_verification_run.py` and `verification_run` in `tests/wheel_evidence_smoke.py`.
 
 `verification_push.py` backs `govkit verification-run push` (ADR 0032): the one write GovKit makes to the graph.
 
 - **Explicit and separate.** It posts the `request` of a built document and nothing else. `build` never posts, and `pdg_client.py` stays read-only.
+- **It asks `/health` only for a request that carries a score,** without the token. An engine on version 1, or one whose body states no version, gets the request without its measurements; removing them is the only change `push` makes to a request. No answer there is exit 3 with nothing posted.
 - **Environment only.** `GOVKIT_PDG_URL` and `GOVKIT_PDG_SERVICE_TOKEN`. Never add an option or a repository file for either, and never use the read-only `GOVKIT_PDG_TOKEN` here.
 - **Refused versus unanswered.** A 4xx is a refusal (exit 1). A 5xx, a timeout, a redirect or a success that is not the stored run is no answer (exit 3). Do not follow redirects or add retries.
 - **Response text is data.** Print only the status, a reason code and named identifiers or keys, through `_plain`. Never print a response body or the token.

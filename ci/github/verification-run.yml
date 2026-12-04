@@ -55,8 +55,9 @@
 #   For each scenario and criterion: its identifier, its revision digest,
 #   whether it is a test or an evaluation, and passed, failed, skipped or
 #   error. With them: the repository, the baseline tag, the commit, the time
-#   the results were recorded and the address of this run. No scenario title,
-#   file path, failure message or score is sent.
+#   the results were recorded and the address of this run. For an evaluation
+#   with one measured score: the metric's name, the value, the unit and the
+#   sample size. No scenario title, file path or failure message is sent.
 #
 # WHAT IS LEFT OUT:
 #   A scenario or criterion that is new or edited since the baseline, or has

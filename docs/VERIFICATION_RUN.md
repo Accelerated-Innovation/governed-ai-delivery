@@ -2,7 +2,7 @@
 
 `govkit verification-run build` turns a build's recorded results into a verification run for the Product Definition Graph. It writes one document and sends nothing. `govkit verification-run push` is the separate step that posts that document to the graph.
 
-A verification run tells the graph what one build's tests and evaluations found. Each result names a scenario or a criterion and the exact revision that ran.
+A verification run tells the graph what one build's tests and evaluations found. Each result names a scenario or a criterion and the exact revision that ran. An evaluation result also carries its measured score.
 
 ```bash
 pytest --junitxml=junit.xml
@@ -21,6 +21,7 @@ Verification run: 3 result(s) to send from 1 feature(s); 5 left out.
   1 left out: not-in-baseline
   1 left out: revision-changed
   3 left out: no-result
+  2 score(s) to send; 0 sent as an outcome only.
 ```
 
 The command reads every feature under `features/`, apart from starter features. It needs the target to be inside a Git repository that holds the baseline tag. It opens no connection and writes nothing in the target.
@@ -67,12 +68,39 @@ The document states the version it was built under as `revision_digest_contract_
 
 The document is `govkit.verification-run` (`governance/schemas/verification-run.schema.json`).
 
-- **`request`** is the body the graph accepts, and the only part that may be sent. It holds the facts above and, for each result, the identifier, the revision digest, the kind (`test` or `evaluation`) and the outcome (`passed`, `failed`, `skipped` or `error`). It is null when no result can be sent.
+- **`request`** is the body the graph accepts, and the only part that may be sent. It holds the facts above and, for each result, the identifier, the revision digest, the kind (`test` or `evaluation`) and the outcome (`passed`, `failed`, `skipped` or `error`). An evaluation result may also hold a `measurement`: see [Scores](#scores). The request is null when no result can be sent.
+- **`contract_version`** is the lowest verification run contract version of the graph that accepts the request: 2 when a result holds a measurement, otherwise 1.
 - **`left_out`** lists what is not in the request, with a reason. An entry without an identifier covers a whole feature.
+- **`scores_left_out`** lists results that are in the request with an outcome and no score, with a reason.
 - **`features`** lists every feature that was read, with how many of its results are sent and left out.
-- **`summary`** counts results and reasons.
+- **`summary`** counts results, scores and reasons.
 
-The request holds no scenario title, file path, failure message or score. A failure's detail stays at the artifact link.
+The request holds no scenario title, file path or failure message. A failure's detail stays at the artifact link.
+
+## Scores
+
+The graph accepts one measurement on a result: a metric, a value, a unit and, when known, a sample size. Where the criterion declares a target, the graph compares the value itself and refuses the whole run if the outcome disagrees.
+
+GovKit sends the measurement of an evaluation result when all of these hold:
+
+- The outcome is `passed` or `failed`. The graph takes no measurement with `skipped` or `error`.
+- The evaluation results files hold exactly one measurement for the criterion.
+- The measurement is inside the graph's bounds, as the table below lists them.
+
+Any other score is not sent. The result still travels with its outcome, and the document lists it in `scores_left_out`.
+
+| Reason | Meaning | What to do |
+|---|---|---|
+| `several-measurements` | The results files hold more than one measurement for the criterion. The graph takes one, and GovKit does not choose | Write one measurement for each criterion |
+| `metric-or-unit-not-stated` | The measurement states no `metric` or no `unit` | State both in the results file |
+| `metric-not-accepted` | The metric is not a lowercase name of 3 to 64 letters, digits and underscores that starts with a letter | Rename the metric, in the target as well if the criterion declares one |
+| `currency-not-stated` | The unit is `currency`. The graph requires a currency code with it, and the results file has no field for one | None yet. The score is not sent |
+| `value-not-accepted` | A duration or a count below zero, a count that is not a whole number, or a value too large to be a number | Check the evaluation's output |
+
+- **The outcome is GovKit's and the comparison is the graph's.** GovKit compares a value with a target by the graph's rule, so the two agree. If they do not, the graph answers `VERIFICATION_OUTCOME_CONTRADICTS_TARGET` and records nothing.
+- **A criterion without a target can still send a score.** The graph stores it and compares it with nothing.
+- **A test result carries no score.**
+- **A score is the project's data.** The metric name and the value leave the repository when the run is posted. Nothing else from the results file does.
 
 ## Why a result is left out
 
@@ -115,17 +143,25 @@ The graph recorded run github:1234567890-1 with 3 result(s).
 
 The command validates the document again and posts its `request`, and nothing else, to `/v1/verification-runs` under the graph's address.
 
+A request that holds a score needs a graph on verification run contract version 2. So for such a request the command first reads the graph's `/health`, which needs no token and is sent none.
+
+- **Version 2 or later:** the request is posted as built.
+- **Version 1, or a body that states no version:** the request is posted without its measurements, and the command says so. A graph on version 1 refuses a whole run that holds one.
+- **No usable answer:** nothing is posted and the status is 3.
+
+A request with no score is posted without that read.
+
 - **The address and the token come from the environment.** Neither is read from the repository or an option. An address from the repository, with a token from the environment, would let a change send the token anywhere.
 - **The token is a service token.** The graph accepts a run only from the `service` role. `GOVKIT_PDG_SERVICE_TOKEN` is separate from `GOVKIT_PDG_TOKEN`, the read-only credential of the authority gate, so a pull request job never holds a credential that can write.
 - **The address must be plain `https://`.** A redirect is not followed.
-- **A run is immutable in the graph.** Decide before you post.
+- **A run is immutable in the graph.** Decide before you post. A run posted without its scores cannot gain them later under the same run reference.
 
 | Status | Meaning |
 |---|---|
 | 0 | The graph recorded the run, already held the same run, or there was nothing to send |
 | 1 | The graph refused the run. Nothing was recorded |
 | 2 | The push could not start: the file is not a verification-run document, or the address or token is missing or unusable. Nothing was sent |
-| 3 | The graph gave no usable answer: an outage, a timeout, a redirect, or a body that is not its published answer. Whether the run was recorded is not known; posting the same run again is safe |
+| 3 | The graph gave no usable answer: an outage, a timeout, a redirect, or a body that is not its published answer. When the post itself went unanswered, whether the run was recorded is not known; posting the same run again is safe. When `/health` went unanswered, nothing was posted |
 
 A document with nothing to send passes without an address or a token, because nothing is sent.
 
@@ -137,6 +173,8 @@ When the graph refuses a run, the command prints the status, the graph's reason 
 | `VERIFICATION_REVISION_MISMATCH` | The graph holds it at another revision. The command also names the digest contract version the run was built under: check it against the baseline's |
 | `VERIFICATION_RUN_CONFLICT` | A different run is stored under this run reference. A correction needs a new reference |
 | `VERIFICATION_INVALID`, `REQUEST_INVALID` | The graph's rules for the request differ from the copy GovKit holds |
+| `VERIFICATION_MEASUREMENT_MISMATCH` | A score's metric or unit is not the one the graph holds as the criterion's target |
+| `VERIFICATION_OUTCOME_CONTRADICTS_TARGET` | A passed or failed outcome disagrees with the graph's own comparison of the score and the target |
 | `PAYLOAD_TOO_LARGE` | Over the graph's limit of results |
 | `INVALID_TOKEN`, `INSUFFICIENT_SCOPE` | The token is not valid, or does not have the `service` role |
 
@@ -171,7 +209,8 @@ Two builds from the same record give the same document, because the commit and t
 - **It is not proof that tests ran.** The request is a projection of result files that an evidence record ties to a commit. See [feature evidence report](EVIDENCE_REPORT.md).
 - **The graph still decides.** GovKit reads the baseline from the tag in your checkout. What the graph indexed is its own record, and it may refuse the run.
 - **The baseline's digest contract version is stated, not read.** GovKit does not ask the graph for it.
-- **Scores are not sent.** The graph's verification run contract version 1 holds outcomes only. A criterion is sent as passed or failed, without its measured value.
+- **Not every score is sent.** See [Scores](#scores). A score in the `currency` unit is never sent, and a test result carries none.
+- **A sent score is not authenticated.** It is the value a results file states. The graph checks it against the target, not where it came from.
 - **Data-form criteria are not sent.** They are not compared, as in the evidence report.
 - **The limits are the graph's.** A run holds at most 5,000 results, and a commit must be a 40-character SHA-1 name. A run over either limit is refused with status 2.
 
@@ -179,4 +218,4 @@ The rules for the request are copied from `discovery-engine`. There is no publis
 
 - **No run against a real graph is part of GovKit's tests.** The post is tested against a stand-in. The templates have not run on GitHub Actions or Azure Pipelines.
 
-See [ADR 0031](../plans/decisions/0031-verification-run-document.md), [ADR 0032](../plans/decisions/0032-verification-run-push.md) and [ADR 0034](../plans/decisions/0034-revision-digest-contract-versions.md).
+See [ADR 0031](../plans/decisions/0031-verification-run-document.md), [ADR 0032](../plans/decisions/0032-verification-run-push.md), [ADR 0034](../plans/decisions/0034-revision-digest-contract-versions.md) and [ADR 0035](../plans/decisions/0035-verification-run-measurements.md).

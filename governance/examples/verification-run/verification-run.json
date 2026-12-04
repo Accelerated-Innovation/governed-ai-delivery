@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "kind": "govkit.verification-run",
-  "contract_version": 1,
+  "contract_version": 2,
   "revision_digest_contract_version": 2,
   "request": {
     "run_reference": "github:1234567890-1",
@@ -18,13 +18,25 @@
         "requirement_id": "07_invoice_approval#evaluation:routing-explanation-faithfulness",
         "revision_digest": "1a088ca5280c95b59582de241a1f1d54aee4c02094155c8abde084f399fc1452",
         "kind": "evaluation",
-        "result": "passed"
+        "result": "passed",
+        "measurement": {
+          "metric": "faithfulness",
+          "value": 0.91,
+          "unit": "ratio",
+          "n": 50
+        }
       },
       {
         "requirement_id": "07_invoice_approval#evaluation:routing-p95-latency",
         "revision_digest": "1a088ca5280c95b59582de241a1f1d54aee4c02094155c8abde084f399fc1452",
         "kind": "evaluation",
-        "result": "failed"
+        "result": "failed",
+        "measurement": {
+          "metric": "p95_latency",
+          "value": 0.24,
+          "unit": "seconds",
+          "n": 100
+        }
       },
       {
         "requirement_id": "07_invoice_approval#scenario:approval-routing-by-amount",
@@ -74,6 +86,7 @@
       "reason": "revision-changed"
     }
   ],
+  "scores_left_out": [],
   "summary": {
     "features": 1,
     "sent": 3,
@@ -87,12 +100,24 @@
       "feature-unreadable": 0,
       "baseline-unreadable": 0,
       "skips-unmarked": 0
+    },
+    "scores": {
+      "sent": 2,
+      "left_out": 0,
+      "reasons": {
+        "several-measurements": 0,
+        "metric-or-unit-not-stated": 0,
+        "metric-not-accepted": 0,
+        "currency-not-stated": 0,
+        "value-not-accepted": 0
+      }
     }
   },
   "limitations": [
     "The request is a projection of local result files. It is not proof that tests ran.",
     "The baseline was read from the tag in this checkout. The graph decides what it indexed and may still refuse the run.",
     "The baseline's revision digest contract version was stated by the caller, not read from the graph. A wrong one is refused only where it changes a digest that is sent.",
-    "Scores are not included. The verification run contract version 1 holds outcomes only."
+    "A score is included only for an evaluation result with exactly one measurement the graph accepts. A score that is left out is listed, and its outcome is still sent.",
+    "A graph that reports verification run contract version 1 accepts no score. Whether this one does is asked when the run is posted, not here."
   ]
 }
