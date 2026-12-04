@@ -398,8 +398,16 @@ def _measurement(result: Mapping) -> tuple[dict | None, str | None]:
     ):
         return None, VALUE_NOT_ACCEPTED
     measurement = {"metric": metric, "value": float(value), "unit": unit}
-    if type(n) is int and n >= 1:
-        measurement["n"] = n
+    # A JSON `50.0` is an integer to the results schema and a float here. The
+    # graph takes a strict integer, so a whole number is sent as one.
+    if (
+        not isinstance(n, bool)
+        and isinstance(n, int | float)
+        and math.isfinite(n)
+        and float(n).is_integer()
+        and n >= 1
+    ):
+        measurement["n"] = int(n)
     return measurement, None
 
 

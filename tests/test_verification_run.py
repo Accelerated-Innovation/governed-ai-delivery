@@ -567,6 +567,23 @@ class TestScores:
             "metric": "faithfulness", "value": 0.9, "unit": "ratio",
         }  # fmt: skip
 
+    @pytest.mark.parametrize("stated", [50, 50.0])
+    def test_a_whole_sample_size_is_sent_as_an_integer(self, repo, stated):
+        # A JSON `50.0` is an integer to the results schema and a float to Python.
+        # The graph takes a strict integer.
+        one = {"requirement_id": FAITHFUL, "value": 0.9, "unit": "ratio", "metric": "faithfulness"}
+        _evaluations(repo, [{**one, "n": stated}])
+        sent = _scores(_build(repo))[FAITHFUL]["n"]
+        assert sent == 50 and type(sent) is int
+
+    @pytest.mark.parametrize("stated", [True, 2.5, 0, -3, float("inf"), "50"])
+    def test_a_sample_size_the_graph_would_refuse_is_not_sent(self, stated):
+        measured = {"metric": "drift", "unit": "ratio", "value": 0.5, "n": stated}
+        document = self._projected([measured])
+        assert document["request"]["results"][0]["measurement"] == {
+            "metric": "drift", "value": 0.5, "unit": "ratio",
+        }  # fmt: skip
+
     def test_several_measurements_for_one_criterion_send_the_outcome_only(self, repo):
         one = {"requirement_id": FAITHFUL, "unit": "ratio", "metric": "faithfulness"}
         _evaluations(repo, [{**one, "value": 0.9}, {**one, "value": 0.95}])
