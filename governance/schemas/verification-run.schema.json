@@ -23,8 +23,11 @@
       "const": "govkit.verification-run"
     },
     "contract_version": {
-      "description": "The graph's verification run contract the request follows. Version 1 holds outcomes only.",
-      "const": 1
+      "description": "The lowest verification run contract version of the graph that accepts the request: 2 when a result carries a measurement, otherwise 1.",
+      "enum": [
+        1,
+        2
+      ]
     },
     "revision_digest_contract_version": {
       "enum": [
@@ -121,6 +124,31 @@
         }
       }
     },
+    "scores_left_out": {
+      "description": "Results that are in the request with an outcome and no measurement, though the results files hold a score, in feature then identifier order. Absent in a document written before scores were sent.",
+      "type": "array",
+      "maxItems": 5000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "feature",
+          "requirement_id",
+          "reason"
+        ],
+        "properties": {
+          "feature": {
+            "$ref": "#/$defs/feature"
+          },
+          "requirement_id": {
+            "$ref": "#/$defs/identifier"
+          },
+          "reason": {
+            "$ref": "#/$defs/score_reason"
+          }
+        }
+      }
+    },
     "summary": {
       "type": "object",
       "additionalProperties": false,
@@ -184,6 +212,52 @@
               "$ref": "#/$defs/count"
             }
           }
+        },
+        "scores": {
+          "description": "How many results carry a measurement, and how many were sent without the score the results files hold. Absent in a document written before scores were sent.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sent",
+            "left_out",
+            "reasons"
+          ],
+          "properties": {
+            "sent": {
+              "$ref": "#/$defs/count"
+            },
+            "left_out": {
+              "$ref": "#/$defs/count"
+            },
+            "reasons": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "several-measurements",
+                "metric-or-unit-not-stated",
+                "metric-not-accepted",
+                "currency-not-stated",
+                "value-not-accepted"
+              ],
+              "properties": {
+                "several-measurements": {
+                  "$ref": "#/$defs/count"
+                },
+                "metric-or-unit-not-stated": {
+                  "$ref": "#/$defs/count"
+                },
+                "metric-not-accepted": {
+                  "$ref": "#/$defs/count"
+                },
+                "currency-not-stated": {
+                  "$ref": "#/$defs/count"
+                },
+                "value-not-accepted": {
+                  "$ref": "#/$defs/count"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -227,6 +301,50 @@
         "baseline-unreadable",
         "skips-unmarked"
       ]
+    },
+    "score_reason": {
+      "description": "Why a result is sent without its score. A public contract: values are added, never renamed.",
+      "enum": [
+        "several-measurements",
+        "metric-or-unit-not-stated",
+        "metric-not-accepted",
+        "currency-not-stated",
+        "value-not-accepted"
+      ]
+    },
+    "measurement": {
+      "description": "What the build measured for one evaluation result. Exactly the keys the graph accepts; GovKit sends no currency code.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "metric",
+        "value",
+        "unit"
+      ],
+      "properties": {
+        "metric": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{2,63}$"
+        },
+        "value": {
+          "type": "number"
+        },
+        "unit": {
+          "enum": [
+            "seconds",
+            "minutes",
+            "hours",
+            "days",
+            "percent",
+            "ratio",
+            "count"
+          ]
+        },
+        "n": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
     },
     "request": {
       "description": "Exactly the keys the graph accepts. It refuses any other.",
@@ -318,6 +436,9 @@
                   "skipped",
                   "error"
                 ]
+              },
+              "measurement": {
+                "$ref": "#/$defs/measurement"
               }
             }
           }

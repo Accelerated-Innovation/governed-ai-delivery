@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from cli import evidence_record, paths, scenario_identity, tree_identity
+from cli import criterion_identity, evidence_record, paths, scenario_identity, tree_identity
 from cli import verification_run as vr
 from cli.schema_validation import validate_document
 
@@ -139,14 +139,14 @@ class TestRequest:
             "executed_at", "artifact_reference", "results",
         }  # fmt: skip
         assert {key for result in request["results"] for key in result} == {
-            "requirement_id", "revision_digest", "kind", "result",
+            "requirement_id", "revision_digest", "kind", "result", "measurement",
         }  # fmt: skip
         assert [r["requirement_id"] for r in request["results"]] == sorted(SENT)
 
     def test_nothing_from_the_feature_text_or_the_results_is_in_the_request(self, repo):
         _results(repo)
         sent = json.dumps(_build(repo)["request"])
-        for private in ("Invoice amount decides", "junit.xml", "0.91", "deepeval", "ratio"):
+        for private in ("Invoice amount decides", "junit.xml", "deepeval", "govkit-eval-results"):
             assert private not in sent
 
     def test_the_document_validates(self, repo):
@@ -168,6 +168,7 @@ class TestLeftOut:
             "sent": 5,
             "left_out": 3,
             "reasons": {**{code: 0 for code in vr.CODES}, vr.NO_RESULT: 3},
+            "scores": {"sent": 2, "left_out": 0, "reasons": {code: 0 for code in vr.SCORE_CODES}},
         }
         assert document["features"] == [
             {"name": FEATURE, "evidence": "current", "sent": 5, "left_out": 3}
@@ -478,11 +479,231 @@ class TestProjection:
         assert tuple(reasons["required"]) == tuple(reasons["properties"]) == vr.CODES
         states = schema["properties"]["features"]["items"]["properties"]["evidence"]["enum"]
         assert tuple(states) == evidence_record.STATES
+        assert tuple(schema["$defs"]["score_reason"]["enum"]) == vr.SCORE_CODES
+        scores = schema["properties"]["summary"]["properties"]["scores"]["properties"]["reasons"]
+        assert tuple(scores["required"]) == tuple(scores["properties"]) == vr.SCORE_CODES
+        measurement = schema["$defs"]["measurement"]["properties"]
+        assert measurement["metric"]["pattern"] == f"^{vr.METRIC.pattern}$"
+        # Every unit a criterion may state, less the one that needs a currency code.
+        assert measurement["unit"]["enum"] == [
+            unit for unit in criterion_identity.UNITS if unit != "currency"
+        ]
+        assert schema["properties"]["contract_version"]["enum"] == list(
+            range(1, vr.CONTRACT_VERSION + 1)
+        )
         request = schema["$defs"]["request"]["properties"]
         assert tuple(request["results"]["items"]["properties"]["result"]["enum"]) == vr.OUTCOMES
         assert request["results"]["maxItems"] == vr.RESULT_BUDGET
         assert request["run_reference"]["pattern"] == f"^{vr.RUN_REFERENCE.pattern}$"
         assert request["build"]["properties"]["commit"]["pattern"] == f"^{vr.COMMIT.pattern}$"
+
+
+def _scores(document: dict) -> dict:
+    return {
+        r["requirement_id"]: r.get("measurement")
+        for r in (document["request"] or {"results": []})["results"]
+    }
+
+
+def _not_scored(document: dict) -> dict:
+    return {e["requirement_id"]: e["reason"] for e in document["scores_left_out"]}
+
+
+def _evaluations(repo: Path, results: list) -> None:
+    """The test results, these evaluation results, and the record written after them."""
+    document = {"schema_version": 1, "kind": "govkit.evaluation-results", "results": results}
+    (repo / "govkit-eval-results.json").write_text(json.dumps(document), encoding="utf-8")
+    shutil.copy(EXAMPLE / "test-run.xml", repo / "junit.xml")
+    evidence_record.write_record(repo)
+
+
+class TestScores:
+    """The graph accepts one measurement on a result, and refuses a whole run for a bad one."""
+
+    def test_a_measured_criterion_carries_its_score(self, repo):
+        _results(repo)
+        document = _build(repo)
+        scores = _scores(document)
+        assert scores[FAITHFUL] == {
+            "metric": "faithfulness", "value": 0.91, "unit": "ratio", "n": 50,
+        }  # fmt: skip
+        assert scores[LATENCY] == {
+            "metric": "p95_latency", "value": 0.24, "unit": "seconds", "n": 100,
+        }  # fmt: skip
+        assert document["scores_left_out"] == []
+
+    def test_a_failed_result_carries_its_score_too(self, repo):
+        # The graph refuses a run whose outcome contradicts the target, so the
+        # failing value is sent with the failure.
+        _results(repo)
+        sent = {r["requirement_id"]: r for r in _build(repo)["request"]["results"]}
+        assert sent[LATENCY]["result"] == "failed" and sent[LATENCY]["measurement"]["value"] == 0.24
+
+    def test_a_test_result_carries_none(self, repo):
+        _results(repo)
+        scores = _scores(_build(repo))
+        assert scores[BY_AMOUNT] is None and scores[P95] is None and scores[ABSENT] is None
+
+    def test_a_request_with_a_score_needs_contract_version_2(self, repo):
+        _results(repo)
+        assert _build(repo)["contract_version"] == 2
+
+    def test_a_request_without_one_follows_version_1(self, repo):
+        shutil.copy(EXAMPLE / "test-run.xml", repo / "junit.xml")
+        evidence_record.write_record(repo)
+        document = _build(repo)
+        assert document["request"]["results"] and document["contract_version"] == 1
+        assert document["summary"]["scores"]["sent"] == 0
+
+    def test_nothing_to_send_follows_version_1(self, repo):
+        assert _build(repo)["contract_version"] == 1
+
+    def test_a_sample_size_that_was_not_stated_is_not_sent(self, repo):
+        _evaluations(
+            repo,
+            [{"requirement_id": FAITHFUL, "value": 0.9, "unit": "ratio", "metric": "faithfulness"}],
+        )
+        assert _scores(_build(repo))[FAITHFUL] == {
+            "metric": "faithfulness", "value": 0.9, "unit": "ratio",
+        }  # fmt: skip
+
+    @pytest.mark.parametrize("stated", [50, 50.0])
+    def test_a_whole_sample_size_is_sent_as_an_integer(self, repo, stated):
+        # A JSON `50.0` is an integer to the results schema and a float to Python.
+        # The graph takes a strict integer.
+        one = {"requirement_id": FAITHFUL, "value": 0.9, "unit": "ratio", "metric": "faithfulness"}
+        _evaluations(repo, [{**one, "n": stated}])
+        sent = _scores(_build(repo))[FAITHFUL]["n"]
+        assert sent == 50 and type(sent) is int
+
+    def test_a_sample_size_no_float_can_hold_does_not_stop_the_build(self, repo):
+        one = {"requirement_id": FAITHFUL, "value": 0.9, "unit": "ratio", "metric": "faithfulness"}
+        _evaluations(repo, [{**one, "n": 10**400}])
+        assert _scores(_build(repo))[FAITHFUL]["n"] == 10**400
+
+    @pytest.mark.parametrize("stated", [True, 2.5, 0, -3, float("inf"), "50"])
+    def test_a_sample_size_the_graph_would_refuse_is_not_sent(self, stated):
+        measured = {"metric": "drift", "unit": "ratio", "value": 0.5, "n": stated}
+        document = self._projected([measured])
+        assert document["request"]["results"][0]["measurement"] == {
+            "metric": "drift", "value": 0.5, "unit": "ratio",
+        }  # fmt: skip
+
+    def test_several_measurements_for_one_criterion_send_the_outcome_only(self, repo):
+        one = {"requirement_id": FAITHFUL, "unit": "ratio", "metric": "faithfulness"}
+        _evaluations(repo, [{**one, "value": 0.9}, {**one, "value": 0.95}])
+        document = _build(repo)
+        sent = {r["requirement_id"]: r for r in document["request"]["results"]}
+        assert sent[FAITHFUL]["result"] == "passed" and "measurement" not in sent[FAITHFUL]
+        assert _not_scored(document) == {FAITHFUL: vr.SEVERAL_MEASUREMENTS}
+        assert document["scores_left_out"][0]["feature"] == FEATURE
+        assert document["summary"]["scores"] == {
+            "sent": 0,
+            "left_out": 1,
+            "reasons": {**{code: 0 for code in vr.SCORE_CODES}, vr.SEVERAL_MEASUREMENTS: 1},
+        }
+        assert document["contract_version"] == 1
+
+    def test_a_score_for_a_criterion_without_a_target_is_sent(self, repo):
+        # The graph stores it and compares it with nothing.
+        safety = f"{FEATURE}#evaluation:refusal-safety"
+        _evaluations(
+            repo,
+            [{"requirement_id": safety, "value": 0.995, "unit": "ratio", "metric": "safety"}],
+        )
+        assert _scores(_build(repo))[safety] == {
+            "metric": "safety", "value": 0.995, "unit": "ratio",
+        }  # fmt: skip
+
+    def test_a_score_with_no_metric_or_unit_sends_the_outcome_only(self, repo):
+        safety = f"{FEATURE}#evaluation:refusal-safety"
+        _evaluations(repo, [{"requirement_id": safety, "value": 0.995}])
+        document = _build(repo)
+        assert _scores(document)[safety] is None
+        assert _not_scored(document) == {safety: vr.METRIC_OR_UNIT_NOT_STATED}
+
+    def test_an_evaluation_that_produced_no_value_has_no_score_to_leave_out(self, repo):
+        _evaluations(repo, [{"requirement_id": FAITHFUL, "error": "the judge timed out"}])
+        document = _build(repo)
+        sent = {r["requirement_id"]: r for r in document["request"]["results"]}
+        assert sent[FAITHFUL]["result"] == "error" and "measurement" not in sent[FAITHFUL]
+        assert document["scores_left_out"] == []
+
+    def _projected(self, measurements, outcome="passed", kind="evaluation"):
+        result = {
+            "requirement_id": "f#evaluation:x",
+            "revision_digest": "a" * 64,
+            "kind": kind,
+            "outcome": outcome,
+            "measurements": measurements,
+        }
+        report = {
+            "feature": {"name": "f"},
+            "outcome": "PASS",
+            "sources": [],
+            "results": [result],
+            "provenance": {"state": "current"},
+        }
+        document = vr.project(
+            [report], {"f": {"f#evaluation:x": (kind, "a" * 64)}},
+            vr.check_facts(**FACTS), TestProjection.RECORD,
+        )  # fmt: skip
+        return document
+
+    @pytest.mark.parametrize(
+        "measured, reason",
+        [
+            ({"metric": "Faithfulness", "unit": "ratio", "value": 0.9}, vr.METRIC_NOT_ACCEPTED),
+            ({"metric": "ab", "unit": "ratio", "value": 0.9}, vr.METRIC_NOT_ACCEPTED),
+            ({"metric": "p95 latency", "unit": "seconds", "value": 0.2}, vr.METRIC_NOT_ACCEPTED),
+            ({"metric": "x" * 65, "unit": "ratio", "value": 0.9}, vr.METRIC_NOT_ACCEPTED),
+            ({"metric": "cost", "unit": "currency", "value": 3.5}, vr.CURRENCY_NOT_STATED),
+            ({"metric": "latency", "unit": "seconds", "value": -1.0}, vr.VALUE_NOT_ACCEPTED),
+            ({"metric": "retries", "unit": "count", "value": 1.5}, vr.VALUE_NOT_ACCEPTED),
+            ({"metric": "retries", "unit": "count", "value": -2.0}, vr.VALUE_NOT_ACCEPTED),
+            ({"metric": "drift", "unit": "ratio", "value": float("inf")}, vr.VALUE_NOT_ACCEPTED),
+            ({"metric": "drift", "unit": "ratio", "value": None}, vr.VALUE_NOT_ACCEPTED),
+            ({"metric": None, "unit": "ratio", "value": 0.9}, vr.METRIC_OR_UNIT_NOT_STATED),
+            ({"metric": "drift", "unit": None, "value": 0.9}, vr.METRIC_OR_UNIT_NOT_STATED),
+        ],
+    )
+    def test_a_score_the_graph_would_refuse_sends_the_outcome_only(self, measured, reason):
+        document = self._projected([{**measured, "n": None, "met": None, "source": "r.json"}])
+        (sent,) = document["request"]["results"]
+        assert sent["result"] == "passed" and "measurement" not in sent
+        assert _not_scored(document) == {"f#evaluation:x": reason}
+
+    @pytest.mark.parametrize(
+        "measured",
+        [
+            {"metric": "drift", "unit": "ratio", "value": -0.5},
+            {"metric": "gain", "unit": "percent", "value": -12.5},
+            {"metric": "retries", "unit": "count", "value": 3.0},
+            {"metric": "wait", "unit": "days", "value": 0.0},
+        ],
+    )
+    def test_a_score_inside_the_graphs_bounds_is_sent(self, measured):
+        document = self._projected([{**measured, "n": 7, "met": None, "source": "r.json"}])
+        assert document["request"]["results"][0]["measurement"] == {**measured, "n": 7}
+
+    @pytest.mark.parametrize("outcome", ["skipped", "error"])
+    def test_an_outcome_the_graph_takes_no_measurement_with_carries_none(self, outcome):
+        measured = {"metric": "drift", "unit": "ratio", "value": 0.5, "n": None}
+        document = self._projected([measured], outcome=outcome)
+        assert "measurement" not in document["request"]["results"][0]
+        assert document["scores_left_out"] == []
+
+    def test_no_source_path_or_comparison_travels_with_a_score(self):
+        measured = {"metric": "drift", "unit": "ratio", "value": 0.5, "n": 3}
+        document = self._projected([{**measured, "met": True, "source": "private/r.json"}])
+        assert set(document["request"]["results"][0]["measurement"]) == {
+            "metric", "value", "unit", "n",
+        }  # fmt: skip
+        assert "private" not in json.dumps(document)
+
+    def test_the_account_counts_the_scores(self, repo):
+        _results(repo)
+        assert "2 score(s) to send; 0 sent as an outcome only." in vr.render(_build(repo))
 
 
 class TestBundledExample:

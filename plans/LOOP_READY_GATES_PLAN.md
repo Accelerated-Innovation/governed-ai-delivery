@@ -151,7 +151,7 @@ Each increment is independently demonstrable and is tried in the pilot repositor
 | L08b | The generated pipeline judges every feature a change touches | pipeline | L08a | #277 |
 | L09a | Build a verification run for the Product Definition Graph, offline | `verification-run` | L08 | #279 |
 | L09b | Post the verification run from CI | `verification-run`, payload | L09a | #281 |
-| L09c | Scores in the verification run | `verification-run` | L09b, E1, E2 | not opened |
+| L09c | Scores in the verification run | `verification-run` | L09b, E1, E2 | #299 |
 | L09d | Revision digests under the baseline's contract version | `scenario_identity`, `verification-run`, payload | L09b, E3b | #295 |
 | L11a | The `loop-engineering` pack, its feature loop skill and Claude Code guidance | pack | L07 | #283 |
 | L11b | A skill that writes the goal prompt from a feature's artifacts, and the pilot's corrections | pack | L11a | #285 |
@@ -275,12 +275,18 @@ GovKit stores no credential. The address and the token come from the environment
 
 L09c: with E1, the request also carries measurements. It omits them when the engine does not report contract version 2 (E2). E1 and E2 are in production since 2026-12-02, so L09c is no longer blocked.
 
+Maintainer decisions for L09c, 2026-12-04:
+
+- **`push` asks the graph's `/health`.** `build` stays offline and there is no setting. A graph on version 1 gets the outcomes without the scores.
+- **Several measurements for one criterion send the outcome only.** GovKit does not choose one.
+- **A score the graph would not accept sends the outcome only, with a reason.** A currency code in the results file waits for a criterion that needs it.
+
 L09d: the engine put revision digest contract version 2 into production on 2026-12-04 (E3b). A scenario's digest now covers its governing `Background`, and a baseline keeps the version it was indexed under.
 
 Maintainer decisions, 2026-12-04:
 
 - **Version 2 everywhere locally.** The evidence report states the version.
-- **The baseline's version is a stated setting, default 2.** `--digest-contract` and `GOVKIT_BASELINE_DIGEST_CONTRACT`. The service token cannot read it, and the engine's reads are not opened to that token. A narrow engine read of that one number is proposed as E5; GovKit uses it in a later increment.
+- **The baseline's version is a stated setting, default 2.** `--digest-contract` and `GOVKIT_BASELINE_DIGEST_CONTRACT`. The service token cannot read it, and the engine's reads are not opened to that token. A narrow engine read of that one number is proposed as E5 (discovery-engine#332); GovKit uses it in a later increment.
 - **`change:definition` stays as it is.**
 - **Proof is the engine's fixture set at a pinned commit.** A first real push is a separate, authorized step.
 
@@ -368,7 +374,7 @@ A report also carries the repository, the feature, the build commit, the executi
 
 ## 7. Changes needed in other repositories
 
-Nothing in `discovery-engine` or `aipos-plugins` has been changed. These are proposals, raised as issues on 2026-11-23: E1 and E2 as discovery-engine#303, E3a as aipos-plugins#108 and E3b as discovery-engine#302. E4 is not yet raised. As of 2026-12-04, E1 and E2 (the engine's feature 32) and E3b (its feature 33) are implemented and in production, and both issues are closed. E3a is open. E5 is drafted and not raised.
+Nothing in `discovery-engine` or `aipos-plugins` has been changed. These are proposals, raised as issues on 2026-11-23: E1 and E2 as discovery-engine#303, E3a as aipos-plugins#108 and E3b as discovery-engine#302. E4 is not yet raised. As of 2026-12-04, E1 and E2 (the engine's feature 32) and E3b (its feature 33) are implemented and in production, and both issues are closed. E3a is open. E5 was raised on 2026-12-04 as discovery-engine#332.
 
 | Id | Repository | Change | Needed by | Without it |
 |---|---|---|---|---|
@@ -525,3 +531,5 @@ Version 0.1 planned L02 to L06 as additions to `govkit validate`, with a new fil
 | 2026-12-01 | L10 | Delivered in #294. The review fixes: no report summary line in an event, lines under 512 KiB, a batch refused before it is read, no file deleted by name. Sending with the SDK is not decided | L09c waits for discovery-engine#303 |
 | 2026-12-04 | L09d | #295: `scenario_identity` computes the engine's revision digest contract versions 1 and 2, `verification-run build --digest-contract`, the `GOVKIT_BASELINE_DIGEST_CONTRACT` template setting, ADR 0034. The engine's 59-file fixture set is copied at `d77776a`; GovKit equals every expectation under both versions. Before the change it equalled 24 of 24 feature files under version 1 and 14 of 24 under version 2. Not run against a real graph or on either provider | Raise E5 when the maintainer has reviewed it; open L09c |
 | 2026-12-04 | L09d | Delivered in #297. A review found that a wrong version is not always refused: version 1 stated for a version 2 baseline does not see a `Background` added since the baseline. The correction to the guide, ADR 0034, the option's help, both templates and the document's limitations was pushed a minute after the merge and is in #298 | Raise E5 when the maintainer has reviewed it; open L09c |
+| 2026-12-04 | L09d | The correction was delivered in #298. E5 was raised as discovery-engine#332; it states both results of a wrong setting, the refused run and the accepted one | Open L09c |
+| 2026-12-04 | L09c | #299: an evaluation result carries its one measurement in the verification run, `scores_left_out` and `SCORE_CODES`, `contract_version` 1 or 2, a `/health` read in `push` before a request with a score, ADR 0035. Maintainer decisions: `push` asks `/health`; several measurements send the outcome only; an unsendable score sends the outcome only with a reason. The engine's bounds were copied by reading its source; it publishes no fixture set for measurements. Tested against a stand-in; not run against a real graph or on either provider | A first real push, when authorized; decide whether to send telemetry with the SDK |

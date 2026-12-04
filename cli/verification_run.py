@@ -8,8 +8,9 @@ the same identifiers, digests and outcomes. This module projects those reports
 into the request the graph accepts, and says what it left out and why.
 
 Nothing here sends anything. The document's `request` is the only part that a
-later step may send, and it holds identifiers, digests, kinds, outcomes and
-the run's facts. It holds no title, path, message or score.
+later step may send, and it holds identifiers, digests, kinds, outcomes, the
+run's facts and, for an evaluation, the one measured score. It holds no title,
+path or message.
 
 The graph refuses a whole run when one result names a requirement its tagged
 baseline does not hold, or holds at another revision. So each result is
@@ -21,14 +22,23 @@ A baseline keeps the revision digest contract version it was indexed under, so
 the caller states it and every digest, the working tree's and the tag's, is
 computed under that version. GovKit cannot observe it: only the graph knows.
 
+An evaluation result that passed or failed carries its measurement when the
+results files hold exactly one for it and the graph's bounds accept it. Any
+other score travels as an outcome only and is listed with a reason: the graph
+refuses a whole run for one measurement it does not accept, and accepts a
+result without one.
+
 The constants below are copied from `discovery-engine`
-(`src/engine/domain/verification.py`). `CONTRACT_VERSION` is the verification
-run contract this module follows, version 1: outcomes only. It is a different
-number from the revision digest contract version.
+(`src/engine/domain/verification.py` and `findings.py`). `CONTRACT_VERSION` is
+the highest verification run contract this module follows: version 1 holds
+outcomes only and version 2 accepts a measurement. A document states the
+lowest version that accepts its request. It is a different number from the
+revision digest contract version.
 """
 
 from __future__ import annotations
 
+import math
 import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
@@ -41,7 +51,8 @@ from .schema_validation import validate_document
 
 KIND = "govkit.verification-run"
 SCHEMA = "verification-run"
-CONTRACT_VERSION = 1
+CONTRACT_VERSION = 2
+MEASUREMENT_VERSION = 2  # the first contract version that accepts a measurement
 RESULT_BUDGET = 5000
 ARTIFACT_REFERENCE_MAX = 2048
 BUILD_REFERENCE_MAX = 2048
@@ -51,6 +62,10 @@ COMMIT = re.compile(r"[0-9a-f]{40}")
 REPOSITORY = re.compile(r"[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}")
 OUTCOMES = ("passed", "failed", "skipped", "error")
 KINDS = ("test", "evaluation")
+METRIC = re.compile(r"[a-z][a-z0-9_]{2,63}")
+# Units whose value the graph refuses below zero. A count must also be whole.
+NON_NEGATIVE_UNITS = ("seconds", "minutes", "hours", "days", "count")
+MEASURED_OUTCOMES = ("passed", "failed")
 
 NOT_IN_BASELINE = "not-in-baseline"
 REVISION_CHANGED = "revision-changed"
@@ -71,6 +86,19 @@ CODES = (
     BASELINE_UNREADABLE,
     SKIPS_UNMARKED,
 )
+SEVERAL_MEASUREMENTS = "several-measurements"
+METRIC_OR_UNIT_NOT_STATED = "metric-or-unit-not-stated"
+METRIC_NOT_ACCEPTED = "metric-not-accepted"
+CURRENCY_NOT_STATED = "currency-not-stated"
+VALUE_NOT_ACCEPTED = "value-not-accepted"
+# Why a result is sent without its score. A public contract: add, never rename.
+SCORE_CODES = (
+    SEVERAL_MEASUREMENTS,
+    METRIC_OR_UNIT_NOT_STATED,
+    METRIC_NOT_ACCEPTED,
+    CURRENCY_NOT_STATED,
+    VALUE_NOT_ACCEPTED,
+)
 EXIT_BUILT, EXIT_NOTHING, EXIT_REFUSED = 0, 1, 2
 
 LIMITATIONS = (
@@ -79,7 +107,10 @@ LIMITATIONS = (
     "indexed and may still refuse the run.",
     "The baseline's revision digest contract version was stated by the caller, not read "
     "from the graph. A wrong one is refused only where it changes a digest that is sent.",
-    "Scores are not included. The verification run contract version 1 holds outcomes only.",
+    "A score is included only for an evaluation result with exactly one measurement the "
+    "graph accepts. A score that is left out is listed, and its outcome is still sent.",
+    "A graph that reports verification run contract version 1 accepts no score. Whether "
+    "this one does is asked when the run is posted, not here.",
 )
 
 
@@ -196,6 +227,7 @@ def project(
     """
     results: list[dict] = []
     left_out: list[dict] = []
+    scores_left_out: list[dict] = []
     features: list[dict] = []
 
     def leave(feature: str, reason: str, result: Mapping | None = None) -> None:
@@ -224,14 +256,24 @@ def project(
             for result in report["results"]:
                 found = _judge(result, report, baselines.get(name, {}))
                 if found is None:
-                    results.append(
-                        {
-                            "requirement_id": result["requirement_id"],
-                            "revision_digest": result["revision_digest"],
-                            "kind": result["kind"],
-                            "result": result["outcome"],
-                        }
-                    )
+                    sent = {
+                        "requirement_id": result["requirement_id"],
+                        "revision_digest": result["revision_digest"],
+                        "kind": result["kind"],
+                        "result": result["outcome"],
+                    }
+                    measurement, why = _measurement(result)
+                    if measurement is not None:
+                        sent["measurement"] = measurement
+                    elif why is not None:
+                        scores_left_out.append(
+                            {
+                                "feature": name,
+                                "requirement_id": result["requirement_id"],
+                                "reason": why,
+                            }
+                        )
+                    results.append(sent)
                 else:
                     leave(name, found, result)
         features.append(
@@ -267,19 +309,30 @@ def project(
         }
     left_out.sort(key=lambda entry: (entry["feature"], entry["requirement_id"] or ""))
     reasons = {code: sum(1 for entry in left_out if entry["reason"] == code) for code in CODES}
+    scores_left_out.sort(key=lambda entry: (entry["feature"], entry["requirement_id"]))
+    scored = sum(1 for result in results if "measurement" in result)
     document = {
         "schema_version": 1,
         "kind": KIND,
-        "contract_version": CONTRACT_VERSION,
+        "contract_version": MEASUREMENT_VERSION if scored else 1,
         "revision_digest_contract_version": facts.digest_version,
         "request": request,
         "features": features,
         "left_out": left_out,
+        "scores_left_out": scores_left_out,
         "summary": {
             "features": len(features),
             "sent": len(results),
             "left_out": len(left_out),
             "reasons": reasons,
+            "scores": {
+                "sent": scored,
+                "left_out": len(scores_left_out),
+                "reasons": {
+                    code: sum(1 for entry in scores_left_out if entry["reason"] == code)
+                    for code in SCORE_CODES
+                },
+            },
         },
         "limitations": list(LIMITATIONS),
     }
@@ -309,6 +362,50 @@ def _judge(result: Mapping, report: Mapping, baseline: dict | None) -> str | Non
     if held[1] != result["revision_digest"]:
         return REVISION_CHANGED
     return None
+
+
+def _measurement(result: Mapping) -> tuple[dict | None, str | None]:
+    """The score one sent result carries, or why it carries none.
+
+    (None, None) when there is no score to speak of: a test, an outcome the
+    graph takes no measurement with, or no measurement at all. The bounds are
+    the graph's (`measurement_violation`), so a score sent here is one it
+    accepts, and the outcome already agrees with a declared target because
+    the evidence report compared the same value the same way.
+    """
+    if result["kind"] != "evaluation" or result["outcome"] not in MEASURED_OUTCOMES:
+        return None, None
+    listed = result.get("measurements") or []
+    if not listed:
+        return None, None
+    if len(listed) > 1:
+        return None, SEVERAL_MEASUREMENTS
+    (measured,) = listed
+    metric, unit, value, n = (measured.get(key) for key in ("metric", "unit", "value", "n"))
+    if not isinstance(metric, str) or not isinstance(unit, str):
+        return None, METRIC_OR_UNIT_NOT_STATED
+    if not METRIC.fullmatch(metric):
+        return None, METRIC_NOT_ACCEPTED
+    if unit == "currency":
+        # The graph requires a currency code with this unit, and a results file states none.
+        return None, CURRENCY_NOT_STATED
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, int | float)
+        or not math.isfinite(value)
+        or (unit in NON_NEGATIVE_UNITS and value < 0)
+        or (unit == "count" and not float(value).is_integer())
+    ):
+        return None, VALUE_NOT_ACCEPTED
+    measurement = {"metric": metric, "value": float(value), "unit": unit}
+    # A JSON `50.0` is an integer to the results schema and a float here. The
+    # graph takes a strict integer, so a whole number is sent as one.
+    # An integer is never turned into a float: one too large for a float would raise.
+    if isinstance(n, float) and math.isfinite(n) and n.is_integer():
+        n = int(n)
+    if type(n) is int and n >= 1:
+        measurement["n"] = n
+    return measurement, None
 
 
 def exit_code(document: Mapping) -> int:
@@ -374,6 +471,16 @@ def render(document: Mapping) -> str:
         f"{summary['features']} feature(s); {summary['left_out']} left out."
     ]
     lines += [f"  {count} left out: {code}" for code, count in summary["reasons"].items() if count]
+    scores = summary.get("scores")
+    if scores and (scores["sent"] or scores["left_out"]):
+        lines.append(
+            f"  {scores['sent']} score(s) to send; {scores['left_out']} sent as an outcome only."
+        )
+        lines += [
+            f"  {count} without a score: {code}"
+            for code, count in scores["reasons"].items()
+            if count
+        ]
     if document["request"] is None:
         lines.append("  Nothing can be sent.")
     return "\n".join(lines)

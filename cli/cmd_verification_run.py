@@ -77,6 +77,27 @@ def cmd_push(args: argparse.Namespace) -> None:
         )
     reference, count = request["run_reference"], len(request["results"])
     try:
+        verification_push.check_token(token)
+        if any("measurement" in result for result in request["results"]):
+            # Asked only for a request that carries a score, whatever version the
+            # document states. The read holds no token.
+            accepted = verification_push.accepted_version(base_url)
+            if accepted < verification_run.MEASUREMENT_VERSION:
+                request = verification_push.without_measurements(request)
+                print(
+                    f"The graph reports verification run contract version {accepted}, "
+                    "which accepts no score. The outcomes are sent without the scores."
+                )
+    except verification_push.PushError as exc:
+        _refuse(str(exc))
+    except verification_push.Unanswered as silent:
+        print(
+            f"No usable answer about what the graph accepts: {silent}. "
+            f"Run {reference} was not sent.",
+            file=sys.stderr,
+        )
+        sys.exit(verification_push.EXIT_UNANSWERED)
+    try:
         created = verification_push.post(base_url, request, token=token)
     except verification_push.PushError as exc:
         _refuse(str(exc))
@@ -186,7 +207,9 @@ def register(subparsers) -> None:
         "push",
         help=(
             "Post the request of a built run to the graph. The address and the service "
-            "token come from the environment. Exits 0 when the run is recorded, already "
+            "token come from the environment. A run that carries scores first asks the "
+            "graph's /health what it accepts, and goes without them to a graph that "
+            "accepts none. Exits 0 when the run is recorded, already "
             "recorded or there is nothing to send, 1 when the graph refused it, 3 when "
             "it gave no usable answer and 2 when the push could not start."
         ),

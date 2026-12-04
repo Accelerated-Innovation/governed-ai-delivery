@@ -49,10 +49,28 @@ class _Truncated(_Response):
 class _Graph:
     """Stands in for the graph: records the call and answers as told."""
 
-    def __init__(self, status=201, body=None, raises=None) -> None:
+    def __init__(self, status=201, body=None, raises=None, version=2, health=None) -> None:
         self.status, self.body, self.raises, self.calls = status, body, raises, []
+        # `version` is what /health reports (None leaves the field out, as an
+        # older graph does); `health` replaces that answer altogether.
+        self.version, self.health, self.reads = version, health, []
+
+    def _health(self, request):
+        self.reads.append(request)
+        if isinstance(self.health, Exception):
+            raise self.health
+        if isinstance(self.health, int):
+            raise urllib.error.HTTPError(request.full_url, self.health, "no", {}, io.BytesIO(b""))
+        if self.health is not None:
+            return _Response(200, self.health)
+        data = {"status": "ok"}
+        if self.version is not None:
+            data["verification_run_contract_version"] = self.version
+        return _Response(200, {"data": data})
 
     def __call__(self, request, timeout):
+        if request.get_method() == "GET":
+            return self._health(request)
         self.calls.append(request)
         if self.raises is not None:
             raise self.raises
@@ -243,6 +261,62 @@ class TestPost:
         )
 
 
+class TestAcceptedVersion:
+    def test_the_graph_is_asked_on_its_health_route_without_the_token(self):
+        graph = _Graph(version=2)
+        assert vp.accepted_version(URL + "/", opener=graph) == 2
+        (read,) = graph.reads
+        assert read.full_url == URL + "/health" and read.get_method() == "GET"
+        assert read.get_header("Authorization") is None and read.data is None
+        assert graph.calls == []
+
+    def test_a_body_without_the_field_means_version_1(self):
+        assert vp.accepted_version(URL, opener=_Graph(version=None)) == 1
+
+    def test_a_later_version_is_reported_as_it_is(self):
+        assert vp.accepted_version(URL, opener=_Graph(version=3)) == 3
+
+    @pytest.mark.parametrize(
+        "health",
+        [
+            503, 404, 302,
+            urllib.error.URLError("unreachable"), TimeoutError(),
+            b"<html>proxy</html>", {"status": "ok"}, {"data": "ok"}, {"data": None}, [1],
+            {"data": {"verification_run_contract_version": "2"}},
+            {"data": {"verification_run_contract_version": True}},
+            {"data": {"verification_run_contract_version": 0}},
+            {"data": {"verification_run_contract_version": 2.0}},
+        ],
+    )  # fmt: skip
+    def test_anything_else_is_no_answer(self, health):
+        with pytest.raises(vp.Unanswered):
+            vp.accepted_version(URL, opener=_Graph(health=health))
+
+    def test_an_address_that_is_not_plain_https_is_not_asked(self):
+        graph = _Graph()
+        with pytest.raises(vp.PushError):
+            vp.accepted_version("http://graph.example.invalid", opener=graph)
+        assert graph.reads == []
+
+
+class TestWithoutMeasurements:
+    def test_every_measurement_is_removed_and_nothing_else(self):
+        request = _document()["request"]
+        assert any("measurement" in result for result in request["results"])
+        plain = vp.without_measurements(request)
+        assert all("measurement" not in result for result in plain["results"])
+        for sent, built in zip(plain["results"], request["results"], strict=True):
+            assert sent == {k: v for k, v in built.items() if k != "measurement"}
+        assert {k: v for k, v in plain.items() if k != "results"} == {
+            k: v for k, v in request.items() if k != "results"
+        }
+
+    def test_the_built_request_is_not_changed(self):
+        request = _document()["request"]
+        vp.without_measurements(request)
+        assert request == _document()["request"]
+
+
 class TestReadRun:
     def test_the_bundled_example_is_read(self, tmp_path):
         path = tmp_path / "run.json"
@@ -312,6 +386,64 @@ class TestCommand:
     def test_a_run_already_held_exits_0(self, run, monkeypatch, capsys):
         code, out, _, _ = _run(monkeypatch, capsys, run, _Graph(status=200))
         assert code == 0 and "already held" in out
+
+    def test_a_run_with_scores_asks_what_the_graph_accepts_first(self, run, monkeypatch, capsys):
+        code, out, _, graph = _run(monkeypatch, capsys, run, _Graph(version=2))
+        assert code == 0 and len(graph.reads) == 1
+        assert json.loads(graph.calls[0].data) == _document()["request"]
+        assert "accepts no score" not in out
+
+    @pytest.mark.parametrize("version", [1, None])
+    def test_a_graph_that_accepts_no_score_gets_the_outcomes_only(
+        self, run, monkeypatch, capsys, version
+    ):
+        code, out, _, graph = _run(monkeypatch, capsys, run, _Graph(version=version))
+        assert code == 0
+        sent = json.loads(graph.calls[0].data)
+        assert sent == vp.without_measurements(_document()["request"])
+        assert "measurement" not in graph.calls[0].data.decode()
+        assert "contract version 1, which accepts no score" in out
+        assert "recorded run github:1234567890-1 with 3 result(s)" in out
+
+    def test_a_run_without_scores_does_not_ask(self, run, monkeypatch, capsys):
+        document = _document()
+        document["request"] = vp.without_measurements(document["request"])
+        document["contract_version"] = 1
+        run.write_text(json.dumps(document), encoding="utf-8")
+        code, _, _, graph = _run(monkeypatch, capsys, run, _Graph(health=503))
+        assert code == 0 and graph.reads == [] and len(graph.calls) == 1
+
+    def test_the_request_decides_and_not_the_version_the_document_states(
+        self, run, monkeypatch, capsys
+    ):
+        document = _document()
+        document["contract_version"] = 1
+        run.write_text(json.dumps(document), encoding="utf-8")
+        code, out, _, graph = _run(monkeypatch, capsys, run, _Graph(version=1))
+        assert code == 0 and len(graph.reads) == 1
+        assert "measurement" not in graph.calls[0].data.decode()
+
+    def test_a_run_built_before_scores_were_sent_is_still_posted(self, run, monkeypatch, capsys):
+        document = _document()
+        document["request"] = vp.without_measurements(document["request"])
+        document["contract_version"] = 1
+        del document["scores_left_out"], document["summary"]["scores"]
+        del document["revision_digest_contract_version"]
+        run.write_text(json.dumps(document), encoding="utf-8")
+        code, _, _, graph = _run(monkeypatch, capsys, run)
+        assert code == 0 and graph.reads == [] and len(graph.calls) == 1
+
+    @pytest.mark.parametrize("health", [503, urllib.error.URLError("unreachable"), b"<html>"])
+    def test_no_answer_about_what_the_graph_accepts_sends_nothing(
+        self, run, monkeypatch, capsys, health
+    ):
+        code, out, err, graph = _run(monkeypatch, capsys, run, _Graph(health=health))
+        assert code == 3 and graph.calls == [] and out == ""
+        assert "was not sent" in err and TOKEN not in err
+
+    def test_a_token_that_is_not_one_asks_nothing(self, run, monkeypatch, capsys):
+        code, _, _, graph = _run(monkeypatch, capsys, run, token="two words")
+        assert code == 2 and graph.reads == [] and graph.calls == []
 
     def test_only_the_request_is_sent(self, run, monkeypatch, capsys):
         _, _, _, graph = _run(monkeypatch, capsys, run)

@@ -3,7 +3,9 @@
 """Post a built verification run to the Product Definition Graph.
 
 This is the one place GovKit writes to the graph. It sends the `request` of a
-`govkit.verification-run` document, as built, and nothing else.
+`govkit.verification-run` document, as built, and nothing else. The one
+exception removes: a graph that reports verification run contract version 1
+accepts no measurement, so the request goes without them.
 
 - **The address and the token come from the environment.** An address read
   from the repository, with a credential from the environment, would let a
@@ -16,6 +18,9 @@ This is the one place GovKit writes to the graph. It sends the `request` of a
   envelope is no verdict at all.
 - **Nothing from a response is trusted as text.** A reason code and the
   identifiers a refusal names are reduced to plain, bounded strings.
+
+- **The graph says what it accepts.** Its unauthenticated `/health` reports
+  the verification run contract version. That read carries no token.
 
 Standard-library `urllib`, as in `pdg_client`: most adopters have no graph.
 """
@@ -40,6 +45,8 @@ from .schema_validation import DocumentError, validate_document
 URL_ENV = "GOVKIT_PDG_URL"
 TOKEN_ENV = "GOVKIT_PDG_SERVICE_TOKEN"
 ROUTE = "/v1/verification-runs"
+HEALTH_ROUTE = "/health"
+VERSION_KEY = "verification_run_contract_version"
 TIMEOUT_SECONDS = 30
 MAX_DOCUMENT_BYTES = 5 * 1024 * 1024
 MAX_RESPONSE_BYTES = 1024 * 1024
@@ -97,7 +104,7 @@ def read_run(path: Path) -> dict:
     return document
 
 
-def endpoint(base_url: str) -> str:
+def endpoint(base_url: str, route: str = ROUTE) -> str:
     """The route under the graph's address. Raises `PushError` unless it is plain https."""
     try:
         parsed = urllib.parse.urlsplit(base_url or "")
@@ -110,7 +117,62 @@ def endpoint(base_url: str) -> str:
         raise PushError(f"{URL_ENV} must hold no credential, query or fragment")
     if any(c.isspace() or ord(c) < 32 for c in base_url):
         raise PushError(f"{URL_ENV} is not an address")
-    return base_url.rstrip("/") + ROUTE
+    return base_url.rstrip("/") + route
+
+
+def check_token(token: str | None) -> None:
+    """Raises `PushError` for a token that could not be a header value."""
+    if not token or any(c.isspace() or not 32 < ord(c) < 127 for c in token):
+        raise PushError(f"{TOKEN_ENV} is not a token")
+
+
+def accepted_version(
+    base_url: str,
+    *,
+    timeout: float = TIMEOUT_SECONDS,
+    opener: Callable[..., Any] | None = None,
+) -> int:
+    """The verification run contract version the graph reports on `/health`.
+
+    A body without the field means version 1, as the graph publishes. The read
+    carries no token. Raises `PushError` before anything is sent and
+    `Unanswered` for anything that is not the published body: nothing has been
+    posted at that point.
+    """
+    call = urllib.request.Request(  # noqa: S310 - scheme checked in endpoint()
+        endpoint(base_url, HEALTH_ROUTE),
+        method="GET",
+        headers={"Accept": "application/json", "User-Agent": "govkit-verification-run"},
+    )
+    try:
+        with (opener or _open)(call, timeout=timeout) as response:
+            status = response.status
+            raw = response.read(MAX_RESPONSE_BYTES + 1)
+    except urllib.error.HTTPError as answered:
+        raise Unanswered(f"the graph answered {answered.code} on its health route") from None
+    except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException) as silent:
+        raise Unanswered(f"the graph could not be reached: {type(silent).__name__}") from None
+    if status != 200 or len(raw) > MAX_RESPONSE_BYTES:
+        raise Unanswered(f"the graph answered {status} on its health route")
+    try:
+        data = json.loads(raw)["data"]
+        if not isinstance(data, dict):
+            raise TypeError
+    except (ValueError, KeyError, TypeError, RecursionError):
+        raise Unanswered("the graph's health answer is not the published envelope") from None
+    version = data.get(VERSION_KEY, 1)
+    if type(version) is not int or version < 1:
+        raise Unanswered("the graph's health answer states no usable contract version")
+    return version
+
+
+def without_measurements(request: dict) -> dict:
+    """The same request with no measurement on any result. The input is not changed."""
+    results = [
+        {key: value for key, value in result.items() if key != "measurement"}
+        for result in request["results"]
+    ]
+    return {**request, "results": results}
 
 
 # What an identifier, a key or a reason code is made of. Nothing else is printed:
@@ -162,8 +224,7 @@ def post(
     seam the tests drive.
     """
     url = endpoint(base_url)
-    if not token or any(c.isspace() or not 32 < ord(c) < 127 for c in token):
-        raise PushError(f"{TOKEN_ENV} is not a token")
+    check_token(token)
     call = urllib.request.Request(  # noqa: S310 - scheme checked in endpoint()
         url,
         data=json.dumps(request).encode("utf-8"),
