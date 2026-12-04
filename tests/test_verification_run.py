@@ -576,6 +576,11 @@ class TestScores:
         sent = _scores(_build(repo))[FAITHFUL]["n"]
         assert sent == 50 and type(sent) is int
 
+    def test_a_sample_size_no_float_can_hold_does_not_stop_the_build(self, repo):
+        one = {"requirement_id": FAITHFUL, "value": 0.9, "unit": "ratio", "metric": "faithfulness"}
+        _evaluations(repo, [{**one, "n": 10**400}])
+        assert _scores(_build(repo))[FAITHFUL]["n"] == 10**400
+
     @pytest.mark.parametrize("stated", [True, 2.5, 0, -3, float("inf"), "50"])
     def test_a_sample_size_the_graph_would_refuse_is_not_sent(self, stated):
         measured = {"metric": "drift", "unit": "ratio", "value": 0.5, "n": stated}
