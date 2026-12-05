@@ -1,7 +1,7 @@
 id: loop-engineering
 name: Loop Engineering
-version: 1.4.1
-govkit_min_version: 0.23.0
+version: 1.4.2
+govkit_min_version: 0.24.0
 extension_type: skills
 contract_sets: []
 skills:

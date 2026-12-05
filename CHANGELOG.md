@@ -257,6 +257,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   - Without `--feature`, output and exit status are unchanged.
   - See [docs/EVIDENCE_REPORT.md](docs/EVIDENCE_REPORT.md) and ADR 0022.
 
+### Changed
+
+- **The source version is 0.24.0.** It is not published: no tag or release
+  exists for it yet.
+  - The gate templates in `ci/github/` and `ci/azure/` install
+    `govkit~=0.24.0`. Until 0.24.0 is published, a pipeline that uses them
+    must install GovKit from a built wheel or from Git.
+  - The `loop-engineering` pack is version 1.4.2 and needs GovKit 0.24.0 or
+    later. Its skills use `govkit conform --feature`, which 0.23.0 does not
+    have.
+
 ### Fixed
 
 - **The headless command in the `loop-engineering` pack is single-quoted.**

@@ -111,7 +111,7 @@ stages:
               versionSpec: '3.12'
             displayName: Set up Python
 
-          - script: pip install govkit~=0.23.0
+          - script: pip install govkit~=0.24.0
             displayName: Install GovKit
 
           # CONFIGURE THIS — replace with your own test command.
