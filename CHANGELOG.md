@@ -8,6 +8,40 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.24.0] — 2026-12-06
+
+A feature now gets one measured answer: which of its scenarios have a passing
+test, and which of its criteria have a measured score that meets the target.
+- **Feature evidence.** `govkit evidence --feature` reports each scenario and
+  criterion of one feature, and `--changed-since` reports every feature a change
+  touches. `--record` ties the result files to the commit and working tree, so
+  stale results do not count.
+- **Change conformance.** `govkit conform --feature` gives one answer per
+  feature, and checks protected tests and files and the feature's definition.
+- **Loop engineering.** The opt-in `loop-engineering` pack (1.4.2) adds skills
+  for a goal prompt, a pull request loop, run records and a maintenance pass.
+- **Verification runs.** A verification run for the Product Definition Graph
+  is built offline, carries measured scores and can be posted from CI.
+  `govkit telemetry build` exports saved results.
+
+### Scope of this release
+
+This is another interim release before 1.0.0. The exclusions recorded for
+0.22.0 still apply:
+
+- **Protected enforcement is not verified** (#147).
+- **No consenting-team pilot observations have been collected** (#142).
+
+Also note:
+
+- **A local evidence record is not proof.** It is written by whoever ran the
+  tests and can be rewritten without running them again. The run that counts is
+  CI on a clean checkout.
+- **Scenario binding is verified with pytest-bdd only.**
+- **Pin updates.** The `loop-engineering` pack requires GovKit 0.24.0.
+- **CI templates.** The fourteen shipped CI gates that install GovKit pin
+  `govkit~=0.24.0`.
+
 ### Added
 
 - **Feature-scoped `govkit validate` (#248).** `--feature <name>` (repeatable)
@@ -259,11 +293,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
-- **The source version is 0.24.0.** It is not published: no tag or release
-  exists for it yet.
+- **The version is 0.24.0.**
   - The gate templates in `ci/github/` and `ci/azure/` install
-    `govkit~=0.24.0`. Until 0.24.0 is published, a pipeline that uses them
-    must install GovKit from a built wheel or from Git.
+    `govkit~=0.24.0`.
   - The `loop-engineering` pack is version 1.4.2 and needs GovKit 0.24.0 or
     later. Its skills use `govkit conform --feature`, which 0.23.0 does not
     have.
