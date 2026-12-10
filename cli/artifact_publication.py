@@ -14,9 +14,30 @@ def publish_assessment(document, target, output):
     publish_lines((document,), target, output)
 
 
+def _stated(output) -> Path:
+    """The absolute path a person named, with each `..` read as text.
+
+    `../run.json` is the usual way to name a file beside the target. A `..` is
+    accepted only where reading it as text and following it on disk name the
+    same directory. Where they differ the path passes through a link, and
+    nothing is written to either place.
+    """
+    output = Path(output).absolute()
+    if ".." not in output.parts:
+        return output
+    plain = Path(os.path.normpath(output))
+    try:
+        same = plain.parent.resolve(strict=True) == output.parent.resolve(strict=True)
+    except OSError:
+        same = False
+    if not same:
+        raise DocumentError("Assessment output must not reach its directory through a link")
+    return plain
+
+
 def publish_lines(documents, target, output):
     """The same, with one JSON document on each line (JSON Lines)."""
-    target, output = Path(target).resolve(), Path(output).absolute()
+    target, output = Path(target).resolve(), _stated(output)
     if output.resolve().is_relative_to(target):
         raise DocumentError("Assessment output must be outside the assessed repository")
     data = "".join(canonical_json(document) + "\n" for document in documents).encode()

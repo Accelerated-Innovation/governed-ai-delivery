@@ -247,7 +247,7 @@ Three engine packages already merged (the engine's pull request 335) are in step
 - What the engine's confirmation step protects inside its commitment service was not traced. Engine package 41 (#340) depends on it.
 - What the deployed identity provider supports for engine package 40 (#339) was not checked.
 - What a read returns today for a feature identifier two repositories share was not traced.
-- #317 was reported from a recording run and was not reproduced while this plan was written.
+- #317 was reported from a recording run and was not reproduced while this plan was written. It was reproduced on 2026-12-10: any `..` in an output path was refused.
 
 ## 9. Ledger
 
@@ -267,4 +267,5 @@ Three engine packages already merged (the engine's pull request 335) are in step
 | B8 | #315 | open | |
 | B9 | #316 | open | |
 | B10 | #322 | in review (pull request 329), not merged | Pack 2.0.0 names `claude-code` alone. Refinement answers: the existing `agents` manifest field is used; refused at resolution; an earlier Codex or Copilot install keeps its files and a later apply is refused; the skill sources are unchanged |
-| — | #317, #318, #319, #320 | open | |
+| — | #317 | in review, not merged | Reproduced: the bound output directory refused any `..`. A `..` is now accepted where it names the same directory read as text and followed on disk |
+| — | #318, #319, #320 | open | |
