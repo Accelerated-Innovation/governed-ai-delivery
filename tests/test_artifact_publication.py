@@ -83,3 +83,10 @@ def test_a_link_that_a_parent_segment_cancels_is_refused(target):
     with pytest.raises(DocumentError, match="link"):
         publish_assessment({"a": 1}, target, "../linked/../run.json")
     assert not (target.parent / "run.json").exists()
+
+
+def test_a_missing_directory_is_not_called_a_link(target):
+    with pytest.raises(DocumentError) as refused:
+        publish_assessment({"a": 1}, target, "../missing/../gone/run.json")
+    assert "link" not in str(refused.value)
+    assert "does not exist" in str(refused.value)

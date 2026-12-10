@@ -38,8 +38,12 @@ def _stated(output) -> Path:
                 same = False
             elif len(kept) > 1:
                 kept.pop()
-    except OSError:
-        same = False
+    except FileNotFoundError:
+        raise DocumentError("Assessment output directory does not exist") from None
+    except OSError as exc:
+        raise DocumentError(
+            f"Assessment output directory cannot be read: {type(exc).__name__}"
+        ) from None
     if not same:
         raise DocumentError("Assessment output must not reach its directory through a link")
     return plain
