@@ -220,7 +220,18 @@ def test_a_different_profile_file_is_refused_with_the_supported_step(tmp_path):
     # The step names the target that was refused, not the current directory.
     assert f"govkit profile preview --target {target}" in message
     assert f"govkit profile apply --target {target}" in message
+    assert f"edit {target / '.govkit/profile.yaml'} itself" in message
     assert snapshot(target) == before
+
+
+def test_the_supported_step_quotes_a_target_with_a_space(tmp_path):
+    source, _ = setup(tmp_path)
+    target = tmp_path / "my repo"
+    target.mkdir()
+    apply_profile(preview_materialization(source, target))
+    with pytest.raises(ProfileError) as refusal:
+        apply_profile(preview_materialization(_other_profile(tmp_path), target))
+    assert f"govkit profile apply --target '{target}'" in str(refusal.value)
 
 
 def test_the_supported_step_changes_an_accepted_profile(tmp_path):

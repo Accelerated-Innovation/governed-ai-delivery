@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import os
+import shlex
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -132,11 +133,12 @@ def _refusal(preview: ProfilePreview) -> str:
     protected = [op.path for op in preview.operations if op.action == "protected"]
     message = "Profile metadata is protected: " + ", ".join(protected) + "."
     if _PROFILE in protected:
+        target = shlex.quote(str(preview.target))
         message += (
             f" {_PROFILE} holds a different profile and is never overwritten from another"
-            f" file. To change the accepted profile, edit {_PROFILE} itself, then run"
-            f" `govkit profile preview --target {preview.target}` and"
-            f" `govkit profile apply --target {preview.target}` without --profile."
+            f" file. To change the accepted profile, edit {preview.target / _PROFILE} itself,"
+            f" then run `govkit profile preview --target {target}` and"
+            f" `govkit profile apply --target {target}` without --profile."
         )
     if _RESOLUTION in protected:
         message += (
