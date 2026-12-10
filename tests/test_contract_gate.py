@@ -438,6 +438,30 @@ def test_deleting_a_commitment_that_still_authorizes_is_refused(project):
     assert any("support-response-approval" in p for p in report.problems)
 
 
+def test_deleting_a_commitment_held_under_the_old_file_name_is_refused(project):
+    """Before #310 the file was `baseline.json`. The base of a pull request
+    that renames the files still holds that name, so a package deleted in the
+    same pull request must still be asked about."""
+    import shutil
+
+    fetch = remembering_fetcher(project, authorizes=True)
+    package = project / "commitments" / "support-response-approval"
+    (package / "contract.json").rename(package / "baseline.json")
+    _git(project, "add", "-A")
+    _git(project, "commit", "-m", "commitment under the old file name")
+    base = subprocess.run(
+        ["git", "-C", str(project), "rev-parse", "HEAD"],
+        check=True, capture_output=True, text=True,
+    ).stdout.strip()
+    assert contract_gate.discover_at(project, base) == ["support-response-approval"]
+    shutil.rmtree(package)
+
+    report = contract_gate.run(project, fetch=fetch, base_ref=base)
+
+    assert not report.ok
+    assert any("support-response-approval" in p for p in report.problems)
+
+
 def test_a_commitment_the_pdg_no_longer_authorizes_may_be_removed(project):
     """Retirement has a designed path: invalidate it in the graph, then the
     file can go. Refusing that too would make the repository a place

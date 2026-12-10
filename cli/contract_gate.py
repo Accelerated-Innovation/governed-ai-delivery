@@ -46,6 +46,9 @@ CONTRACT_FILE = "contract.json"
 #: The contract's file name before #310. Nothing reads it; a package that still
 #: holds only this file is reported, so it does not go unchecked in silence.
 OLD_CONTRACT_FILE = "baseline.json"
+#: A base revision from before the rename holds the old name. Only the key is
+#: taken from it, so a package deleted with the rename is still asked about.
+_AT_BASE = frozenset({CONTRACT_FILE, OLD_CONTRACT_FILE})
 #: The id the decision service assigned, recorded beside the contract rather
 #: than inside it. Inside, it would change the digest — and the digest is what
 #: the approval binds, so recording the id an approval returned would break
@@ -188,7 +191,7 @@ def discover_at(target: Path, ref: str) -> list[str]:
     keys = set()
     for line in listing.splitlines():
         parts = line.strip().split("/")
-        if len(parts) == 3 and parts[0] == COMMITMENTS_DIR and parts[2] == CONTRACT_FILE:
+        if len(parts) == 3 and parts[0] == COMMITMENTS_DIR and parts[2] in _AT_BASE:
             keys.add(parts[1])
     return sorted(keys)
 

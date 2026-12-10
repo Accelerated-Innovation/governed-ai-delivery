@@ -75,7 +75,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   - Option: `--baseline <path>` is `--contract <path>` on
     `govkit validate-contract` and `govkit verify-authority`. The `--baseline`
     option of `govkit baseline check`, `govkit verification-run build`,
-    `govkit conform` and `govkit maintain` is a different option and is
+    `govkit discover` and `govkit maintain` is a different option and is
     unchanged.
   - File: `commitments/<key>/baseline.json` is
     `commitments/<key>/contract.json`. Rename the file in each package.

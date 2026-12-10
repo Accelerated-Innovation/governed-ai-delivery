@@ -226,7 +226,7 @@ A change is rarely one file. Changing a schema means updating starter templates 
 
 `baseline_tag.py` finds a repository's current baseline, `baseline_drift.py` compares a feature's definition with it, `baseline_tree.py` reads both sides, and `cmd_baseline.py` backs `govkit baseline check`. See ADR 0037 and `docs/BASELINE_CHECK.md`.
 
-- **"Baseline" means the `baseline/*` Git tag.** The commitment side is the "contract": `behavior_contract.py`, `contract_check.py`, `govkit validate-contract` and `commitments/<key>/contract.json` (#310, no compatibility layer). Do not call it a baseline, and do not mix the two. `contract_gate.renamed` reports a package left under `baseline.json`; it does not read one.
+- **"Baseline" means the `baseline/*` Git tag.** The commitment side is the "contract": `behavior_contract.py`, `contract_check.py`, `govkit validate-contract` and `commitments/<key>/contract.json` (#310, no compatibility layer). Do not call it a baseline, and do not mix the two. `contract_gate.renamed` reports a package left under `baseline.json`; it does not read one. `discover_at` takes a package's key from either file name at the base revision, so a package deleted with the rename is still asked about.
 - **The baseline is derived from Git:** the nearest `baseline/*` tag the judged commit descends from, by ancestry, read from `refs/tags/` only. Never order tags by name or date, and never choose between several: that is an error that names them. No tag is an error, never an empty answer.
 - **GovKit creates no tag.** A new baseline is a person's step.
 - **No graph.** Nothing here opens a connection, and no message, rule or skill text for it may name the Product Definition Graph as a requirement.
