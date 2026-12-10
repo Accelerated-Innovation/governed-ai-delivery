@@ -235,6 +235,11 @@ class TestTheAnswerIsNotTrusted:
         )
         assert report.failures == 3
 
+    def test_a_reason_that_is_not_text_is_unspecified(self):
+        failed = [{"package": ["x"], "path": "p", "reason": ["parse_error"]}, {}]
+        report = _publish(_Graph(failed=failed))
+        assert report.failed == (("(unnamed)", "unspecified"), ("(unnamed)", "unspecified"))
+
     def test_only_the_first_failed_packages_are_kept_and_all_are_counted(self):
         failed = [{"package": f"p{n}", "path": "p", "reason": "parse_error"} for n in range(30)]
         report = _publish(_Graph(failed=failed))

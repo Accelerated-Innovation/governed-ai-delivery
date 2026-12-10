@@ -164,6 +164,11 @@ def _refusal(status: int, raw: bytes) -> Refused:
     return Refused(status, code or "UNSPECIFIED")
 
 
+def _reason(value: object) -> str:
+    """One of the graph's published reasons, or `unspecified`."""
+    return value if isinstance(value, str) and value in REASONS else "unspecified"
+
+
 def _report(data: object, sent: dict) -> Report:
     """The published report in `data`. Raises `Unanswered` for anything else."""
     unusable = Unanswered("the graph's answer is not the published report")
@@ -189,7 +194,7 @@ def _report(data: object, sent: dict) -> Report:
     failed = tuple(
         (
             pdg_transport.plain(entry.get("package")) or "(unnamed)",
-            entry["reason"] if entry.get("reason") in REASONS else "unspecified",
+            _reason(entry.get("reason")),
         )
         for entry in listed[:NAMED]
     )
