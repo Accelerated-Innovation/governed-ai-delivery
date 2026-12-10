@@ -11,11 +11,12 @@ Before generating any code or detailed plan, produce an Architecture Preflight R
 
 ## Behavior contract (skip unless this project has one)
 
-Read `authority` in `.govkit/skill_context.yaml` before anything else. If
-`source` is `none` — the default, and where most projects are — **skip this
-section entirely**: nothing in it applies, and you should not mention it.
+Read `authority.source` in `.govkit/marker.json` before anything else. If it
+is `none`, or the file is missing or has no `authority` block — the default,
+and where most projects are — **skip this section entirely**: nothing in it
+applies, and you should not mention it.
 
-If `source` is `pdg`, this feature's behavior is a **versioned commitment**.
+If it is `pdg`, this feature's behavior is a **versioned commitment**.
 An approved baseline binds its Rules and scenarios to an exact revision, and
 what somebody approved is that revision — not the working tree in front of
 you, and not your reading of it. The governing rule is the one govkit

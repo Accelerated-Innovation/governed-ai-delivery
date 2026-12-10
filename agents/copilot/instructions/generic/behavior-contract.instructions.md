@@ -6,10 +6,11 @@ applyTo: "*"
 
 These instructions apply to all files in the project, **conditionally**.
 
-> **This applies only if `.govkit/skill_context.yaml` records
-> `authority.source: pdg`.** If it records `none` — the default, and where
-> most projects using GovKit are — **this rule does not apply**, nothing
-> below changes how you work, and you should not mention it.
+> **This applies only if `.govkit/marker.json` records `authority.source`
+> as `pdg`.** If it records `none`, or the file is missing or has no
+> `authority` block — the default, and where most projects using GovKit
+> are — **this rule does not apply**, nothing below changes how you work,
+> and you should not mention it.
 
 ---
 
