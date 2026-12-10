@@ -176,6 +176,22 @@ class TestDiscovery:
             "https://id.example.invalid/.well-known/oauth-authorization-server/realms/acme"
         )
 
+    def test_an_issuer_the_graph_wrote_with_a_trailing_slash_is_the_same_issuer(self):
+        """A URL type adds the slash to an issuer that has no path. The issuer
+        itself publishes its name without one."""
+        bare = "https://id.example.invalid"
+
+        def world(request, timeout):
+            url = request.full_url
+            if url == GRAPH + signin.METADATA_ROUTE:
+                return _Response(200, {"authorization_servers": [bare + "/"]})
+            if url == bare + "/.well-known/openid-configuration":
+                return _Response(200, {"issuer": bare, "token_endpoint": bare + "/token"})
+            assert url == bare + "/token", url
+            return _Response(200, {"access_token": ISSUED, "token_type": "Bearer"})
+
+        assert signin.token(GRAPH, NAMES, _environment(), opener=world) == ISSUED
+
     def test_a_graph_that_publishes_no_metadata_is_a_setting_error(self):
         """The graph runs without an identity provider. Nothing is signed in to."""
         world = _World(metadata=404)

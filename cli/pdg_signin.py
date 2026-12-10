@@ -237,7 +237,9 @@ def _discover(base_url: str, timeout: float, opener: Callable[..., Any] | None) 
             "the issuer the graph names publishes no metadata. "
             f"Set {TOKEN_URL_ENV} to its token address."
         )
-    if metadata.get("issuer") != issuer:
+    named = metadata.get("issuer")
+    # A URL type adds a trailing slash to an issuer with no path. Nothing else may differ.
+    if not isinstance(named, str) or named.rstrip("/") != issuer.rstrip("/"):
         raise pdg_transport.Unanswered("the issuer's metadata names another issuer")
     where = metadata.get("token_endpoint")
     try:
