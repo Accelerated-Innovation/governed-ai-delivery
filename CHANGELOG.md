@@ -27,6 +27,28 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   The next `govkit upgrade` to a newer version rewrites the copy;
   `govkit upgrade --force` rewrites it now, and also replaces edited governed
   documents.
+- **`govkit verification-run push` signs in** (#308). Set
+  `GOVKIT_PDG_SERVICE_CLIENT_ID` and `GOVKIT_PDG_SERVICE_CLIENT_SECRET`, and
+  each run exchanges them for a fresh token by the OAuth 2.0 client
+  credentials grant. The token address is found from what the graph and its
+  issuer publish; `GOVKIT_PDG_TOKEN_URL` states it instead, and
+  `GOVKIT_PDG_SCOPE` asks for a scope. `GOVKIT_PDG_SERVICE_TOKEN` still
+  works. Setting both a token and a client is refused. A refused sign-in
+  exits 1, and no answer from the identity provider exits 3. See ADR 0036
+  and `docs/VERIFICATION_RUN.md`. No identity provider was tried.
+
+### Changed
+
+- **`ci/{github,azure}/verification-run.yml` take a client identifier and
+  secret, and no stored token** (#308). Replace the
+  `GOVKIT_PDG_SERVICE_TOKEN` secret with `GOVKIT_PDG_SERVICE_CLIENT_ID` and
+  `GOVKIT_PDG_SERVICE_CLIENT_SECRET` when you copy the new template.
+- **`verify-authority` and `verify-contract` no longer follow a redirect**
+  (#308). They report the graph as unreachable. Following one sent the
+  read-only token to the address it named. An address in `GOVKIT_PDG_URL`
+  that holds a credential, a query or a fragment is refused.
+- **One transport for every call to the graph** (#308). No message or exit
+  status of `verification-run push` changed.
 
 ## [0.24.0] — 2026-12-06
 

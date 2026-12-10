@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from cli import paths, verification_push
+from cli import paths, pdg_signin, verification_push
 from cli.schema_validation import validate_document
 from tests.test_verification_run import TAG, _git, _results, repo  # noqa: F401
 
@@ -130,19 +130,83 @@ def test_the_clone_holds_the_tags_and_keeps_no_credential(provider):
         assert checkout["persistCredentials"] is False
 
 
+SIGN_IN = [
+    pdg_signin.SERVICE.client_id,
+    pdg_signin.SERVICE.client_secret,
+    pdg_signin.TOKEN_URL_ENV,
+    pdg_signin.SCOPE_ENV,
+]
+
+
 @pytest.mark.parametrize("provider", PROVIDERS)
-def test_only_the_post_step_receives_the_service_token(provider):
+def test_only_the_post_step_receives_the_client_credentials(provider):
     text = _path(provider).read_text(encoding="utf-8")
     body = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#"))
-    assert body.count(verification_push.TOKEN_ENV) == 2  # one mapping: name and value
-    assert verification_push.TOKEN_ENV in _named(provider, POST)["env"]
-    assert verification_push.URL_ENV in _named(provider, POST)["env"]
     post = _named(provider, POST)
     others = [step for step in _steps(provider) if step != post]
     assert len(others) == len(_steps(provider)) - 1
-    assert verification_push.TOKEN_ENV not in json.dumps(others)
+    for name in [verification_push.URL_ENV, *SIGN_IN]:
+        assert name in post["env"], name
+        assert name not in json.dumps(others), name
     # The read-only credential of the authority gate is not used here.
-    assert "GOVKIT_PDG_TOKEN" not in body.replace(verification_push.TOKEN_ENV, "")
+    assert "GOVKIT_PDG_TOKEN:" not in body and "GOVKIT_PDG_CLIENT" not in body
+
+
+@pytest.mark.parametrize("provider", PROVIDERS)
+def test_no_stored_token_is_taken(provider):
+    """A stored token is dead by the next build (B2, #308). The job signs in."""
+    text = _path(provider).read_text(encoding="utf-8")
+    body = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#"))
+    assert verification_push.TOKEN_ENV not in body
+    assert verification_push.TOKEN_ENV not in _named(provider, POST)["env"]
+
+
+@pytest.mark.parametrize("provider", PROVIDERS)
+def test_the_setup_names_every_sign_in_setting(provider):
+    text = _path(provider).read_text(encoding="utf-8")
+    comments = "\n".join(line for line in text.splitlines() if line.lstrip().startswith("#"))
+    for name in SIGN_IN:
+        assert name in comments, name
+
+
+@pytest.mark.parametrize("provider", PROVIDERS)
+def test_a_setting_azure_left_unexpanded_is_read_as_not_set(provider, repo, scratch):  # noqa: F811
+    """Azure passes `$(NAME)` for a variable that is not defined. Sent as a
+    client identifier it would be a refused sign-in, and as an address a
+    request to nowhere. Both templates run the same script."""
+    _results(repo)
+    assert _run(provider, BUILD, repo, scratch).returncode == 0
+    unexpanded = {name: f"$({name})" for name in [verification_push.URL_ENV, *SIGN_IN]}
+    posted = _run(provider, POST, repo, scratch, **unexpanded)
+    assert posted.returncode == 2
+    assert verification_push.URL_ENV in posted.stderr
+
+
+@pytest.mark.parametrize("provider", PROVIDERS)
+def test_the_post_step_hands_govkit_only_the_settings_that_are_set(provider, tmp_path):
+    """Run with a stand-in `govkit` that prints the settings it was given."""
+    stand_in = tmp_path / "bin" / "govkit"
+    stand_in.parent.mkdir()
+    stand_in.write_text("#!/bin/sh\nenv | grep '^GOVKIT_PDG_' | sort\n", encoding="utf-8")
+    stand_in.chmod(0o755)
+    (tmp_path / "verification-run.json").write_text("{}", encoding="utf-8")
+    posted = _run(
+        provider, POST, tmp_path, tmp_path,
+        **{
+            "PATH": f"{stand_in.parent}{os.pathsep}{os.environ['PATH']}",
+            verification_push.URL_ENV: "https://graph.example.invalid",
+            pdg_signin.SERVICE.client_id: "pipeline",
+            pdg_signin.SERVICE.client_secret: "$(a-secret-may-start-like-this",
+            pdg_signin.TOKEN_URL_ENV: f"$({pdg_signin.TOKEN_URL_ENV})",
+            pdg_signin.SCOPE_ENV: "",
+        },
+    )  # fmt: skip
+    assert posted.returncode == 0, posted.stderr
+    assert posted.stdout.splitlines() == [
+        "GOVKIT_PDG_SERVICE_CLIENT_ID=pipeline",
+        "GOVKIT_PDG_SERVICE_CLIENT_SECRET=$(a-secret-may-start-like-this",
+        "GOVKIT_PDG_URL=https://graph.example.invalid",
+    ]
 
 
 @pytest.mark.parametrize("provider", PROVIDERS)

@@ -126,7 +126,7 @@ Each needs its ADR and the matching CLAUDE.md edit in the same pull request.
 | `push` is the one write GovKit makes to the graph | `baseline publish` is a second | B4 |
 | The baseline tag is never guessed from the tags in Git | It is derived from Git, and the pipeline ensures it is indexed | B3, B5 |
 | `build` exits 0 when anything was built | It exits non-zero when a feature drifted | #306 |
-| The service token is read from the environment as given | It may be obtained by sign-in | B2 |
+| The service token is read from the environment as given | It may be obtained by sign-in (ADR 0036) | B2 |
 | The `verification-run.yml` job fails when the graph gives no answer | It passes with a warning; a refusal still fails it | B5 |
 
 ### 5.6 All three agents
@@ -253,8 +253,8 @@ Three engine packages already merged (the engine's pull request 335) are in step
 
 | ID | Issue | State | Evidence |
 |---|---|---|---|
-| B1 | #296 | in review (pull request 325), not merged | The rule, the six planning skills and the eleven Codex `AGENTS.md` files read `authority.source` from `.govkit/marker.json`, identically for all three agents. `govkit doctor` D021 warns when the copy in `skill_context.yaml` differs. `tests/test_behavior_contract_rule.py`, `tests/test_planning_skills_contract.py`, `tests/test_doctor.py` (D021) and `tests/wheel_authority_source_smoke.py` (six installs, three agents, from a clean wheel). Not tried with a running agent |
-| B2 | #308 | open | |
+| B1 | #296 | merged (pull request 325) | The rule, the six planning skills and the eleven Codex `AGENTS.md` files read `authority.source` from `.govkit/marker.json`, identically for all three agents. `govkit doctor` D021 warns when the copy in `skill_context.yaml` differs. `tests/test_behavior_contract_rule.py`, `tests/test_planning_skills_contract.py`, `tests/test_doctor.py` (D021) and `tests/wheel_authority_source_smoke.py` (six installs, three agents, from a clean wheel). Not tried with a running agent |
+| B2 | #308 | in review (pull request 326), not merged | `cli/pdg_transport.py` carries every call; `pdg_client.py` and `verification_push.py` use it and keep their messages and exit statuses. `cli/pdg_signin.py` exchanges client credentials for a token; `verification-run push` uses it. Both templates take the client identifier and secret and no stored token. ADR 0036. `tests/test_pdg_transport.py`, `tests/test_pdg_signin.py`, `tests/test_verification_push.py`, `tests/test_verification_run_template.py`, `verification_run` in `tests/wheel_evidence_smoke.py`. No identity provider and no graph was reached. Open in ADR 0036: the setting names, sign-in for the read credential, the `resource` check |
 | B3 | #309 | open | |
 | B3a | #306 | open | |
 | B3b | #307 | open | |

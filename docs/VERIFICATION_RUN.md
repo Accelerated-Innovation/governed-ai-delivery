@@ -133,7 +133,8 @@ In the graph, a scenario that was left out shows as `unverified`, or as `stale` 
 
 ```bash
 export GOVKIT_PDG_URL=https://graph.example.invalid
-export GOVKIT_PDG_SERVICE_TOKEN=...
+export GOVKIT_PDG_SERVICE_CLIENT_ID=...
+export GOVKIT_PDG_SERVICE_CLIENT_SECRET=...
 govkit verification-run push --run ../run.json
 ```
 
@@ -151,19 +152,41 @@ A request that holds a score needs a graph on verification run contract version 
 
 A request with no score is posted without that read.
 
-- **The address and the token come from the environment.** Neither is read from the repository or an option. An address from the repository, with a token from the environment, would let a change send the token anywhere.
-- **The token is a service token.** The graph accepts a run only from the `service` role. `GOVKIT_PDG_SERVICE_TOKEN` is separate from `GOVKIT_PDG_TOKEN`, the read-only credential of the authority gate, so a pull request job never holds a credential that can write.
+- **The address and the credential come from the environment.** Neither is read from the repository or an option. An address from the repository, with a credential from the environment, would let a change send the credential anywhere.
+- **The credential is for the `service` role.** The graph accepts a run only from that role. These settings are separate from `GOVKIT_PDG_TOKEN`, the read-only credential of the authority gate, so a pull request job never holds a credential that can write.
 - **The address must be plain `https://`.** A redirect is not followed.
 - **A run is immutable in the graph.** Decide before you post. A run posted without its scores cannot gain them later under the same run reference.
 
 | Status | Meaning |
 |---|---|
 | 0 | The graph recorded the run, already held the same run, or there was nothing to send |
-| 1 | The graph refused the run. Nothing was recorded |
-| 2 | The push could not start: the file is not a verification-run document, or the address or token is missing or unusable. Nothing was sent |
-| 3 | The graph gave no usable answer: an outage, a timeout, a redirect, or a body that is not its published answer. When the post itself went unanswered, whether the run was recorded is not known; posting the same run again is safe. When `/health` went unanswered, nothing was posted |
+| 1 | The graph refused the run, or the identity provider refused the sign-in. Nothing was recorded |
+| 2 | The push could not start: the file is not a verification-run document, or the address or a credential setting is missing or unusable. Nothing was sent |
+| 3 | The graph or the identity provider gave no usable answer: an outage, a timeout, a redirect, or a body that is not its published answer. When the post itself went unanswered, whether the run was recorded is not known; posting the same run again is safe. When `/health` or the sign-in went unanswered, nothing was posted |
 
-A document with nothing to send passes without an address or a token, because nothing is sent.
+A document with nothing to send passes without an address or a credential, because nothing is sent.
+
+### Signing in
+
+A graph behind an identity provider accepts tokens that live an hour at most, so a token stored with a pipeline is dead by the next build. Give the command a client identifier and secret instead, and each run exchanges them for a fresh token. The exchange is the OAuth 2.0 client credentials grant. Nothing is specific to one identity provider.
+
+| Setting | Meaning |
+|---|---|
+| `GOVKIT_PDG_SERVICE_CLIENT_ID` | The identifier of a client your identity provider gives the `service` role |
+| `GOVKIT_PDG_SERVICE_CLIENT_SECRET` | That client's secret |
+| `GOVKIT_PDG_TOKEN_URL` | Optional. The identity provider's token address, `https://` only. The secret is sent there without the issuer check |
+| `GOVKIT_PDG_SCOPE` | Optional. A scope to ask for, when your identity provider requires one |
+| `GOVKIT_PDG_SERVICE_TOKEN` | A token to use as given, in place of the client identifier and secret |
+
+- **The token address is found, not configured.** The graph publishes its issuer at `/.well-known/oauth-protected-resource/mcp`, and the issuer publishes its token address. Neither read is sent a credential.
+- **A discovered token address must be the issuer's.** A discovered token address that is not `https://`, or not on the issuer's own origin, is not used and nothing is sent.
+- **Set `GOVKIT_PDG_TOKEN_URL` when discovery cannot work:** the issuer publishes no metadata, its token address is on another origin, or the graph names several issuers.
+- **A stated token address is trusted as you state it.** With `GOVKIT_PDG_TOKEN_URL` set, nothing is discovered and the issuer-origin check does not run: the client secret is sent to that `https://` address, exactly as written. Set it only to an address you trust.
+- **A stated token address gets HTTP Basic.** The client is sent in the `Authorization` header (`client_secret_basic`). An identity provider that accepts the client only in the request body (`client_secret_post`) refuses it; use discovery for that provider, or give a token directly.
+- **Set a token or the client, not both.** With both set, the command stops with status 2.
+- **The sign-in happens just before the post,** after `/health` when that is read. The token is kept in memory for the run and written nowhere.
+- **A refused sign-in prints the status and a standard error code,** such as `401 invalid_client`, and nothing else from the answer.
+- **A graph with no identity provider publishes no metadata.** The command stops with status 2. Give a token directly.
 
 When the graph refuses a run, the command prints the status, the graph's reason code and the identifiers or keys the graph named. It prints no other text from the response. A code or a name that holds anything but letters, digits and `_ . # : / -`, or that could start a CI log command, is not printed.
 
@@ -186,9 +209,9 @@ When the graph refuses a run, the command prints the status, the graph's reason 
 - If your default branch is not `main`, replace `main` in the file with its name before you enable the job.
 - A build that is not a push to that branch is skipped. On Azure this includes a pull request build started by a branch policy, and a manual run. On GitHub the job also checks that the branch is the repository's default.
 - It is skipped until `GOVKIT_BASELINE_TAG` is set.
-- Only the last step receives the service token.
+- Only the last step receives the client identifier and secret. No token is stored.
 - Failing tests do not stop the run: a failed result is still a result.
-- Nothing to send passes with a notice. A refusal, or no answer, fails the job.
+- Nothing to send passes with a notice. A refusal, a refused sign-in, or no answer, fails the job.
 
 | Setting | Kind | Meaning |
 |---|---|---|
@@ -196,7 +219,10 @@ When the graph refuses a run, the command prints the status, the graph's reason 
 | `GOVKIT_BASELINE_DIGEST_CONTRACT` | variable | Optional. `1` when the graph reports the baseline as indexed under version 1 of its revision digest contract. Not set means 2. Check it whenever the baseline tag changes |
 | `GOVKIT_GRAPH_REPOSITORY` | variable | The repository as the graph knows it. Optional on GitHub, where the repository's own name is the default; required on Azure |
 | `GOVKIT_PDG_URL` | secret | The graph's address |
-| `GOVKIT_PDG_SERVICE_TOKEN` | secret | A token with the `service` role |
+| `GOVKIT_PDG_SERVICE_CLIENT_ID` | secret | The identifier of a client with the `service` role |
+| `GOVKIT_PDG_SERVICE_CLIENT_SECRET` | secret | That client's secret |
+| `GOVKIT_PDG_TOKEN_URL` | variable | Optional. The identity provider's token address |
+| `GOVKIT_PDG_SCOPE` | variable | Optional. A scope to ask for |
 
 The run reference is the provider's run identifier and attempt, such as `github:1234567890-1`. Re-running the same attempt posts the same run. A new attempt after a new test run posts a new one.
 
@@ -218,4 +244,4 @@ The rules for the request are copied from `discovery-engine`. There is no publis
 
 - **No run against a real graph is part of GovKit's tests.** The post is tested against a stand-in. The templates have not run on GitHub Actions or Azure Pipelines.
 
-See [ADR 0031](../plans/decisions/0031-verification-run-document.md), [ADR 0032](../plans/decisions/0032-verification-run-push.md), [ADR 0034](../plans/decisions/0034-revision-digest-contract-versions.md) and [ADR 0035](../plans/decisions/0035-verification-run-measurements.md).
+See [ADR 0031](../plans/decisions/0031-verification-run-document.md), [ADR 0032](../plans/decisions/0032-verification-run-push.md), [ADR 0034](../plans/decisions/0034-revision-digest-contract-versions.md), [ADR 0035](../plans/decisions/0035-verification-run-measurements.md) and [ADR 0036](../plans/decisions/0036-graph-transport-and-sign-in.md).

@@ -38,11 +38,27 @@
 #                                             baseline: a wrong 1 can hide a
 #                                             Background added since then.
 #        GOVKIT_PDG_URL             secret    The graph's https:// address.
-#        GOVKIT_PDG_SERVICE_TOKEN   secret    A token with the service role.
-#                                             Only the last step receives it.
-#                                             It is not GOVKIT_PDG_TOKEN, the
-#                                             read-only credential of
-#                                             pdg-authority-gate.
+#        GOVKIT_PDG_SERVICE_CLIENT_ID
+#                                   secret    The identifier of a client your
+#                                             identity provider gives the
+#                                             service role.
+#        GOVKIT_PDG_SERVICE_CLIENT_SECRET
+#                                   secret    That client's secret. Each run
+#                                             exchanges the two for a fresh
+#                                             token (OAuth 2.0 client
+#                                             credentials). No token is
+#                                             stored: one would be dead by
+#                                             the next build. Only the last
+#                                             step receives these. They are
+#                                             not the read-only credential
+#                                             of pdg-authority-gate.
+#        GOVKIT_PDG_TOKEN_URL       variable  Optional. The identity
+#                                             provider's token address. Not
+#                                             set, it is found from what the
+#                                             graph and its issuer publish.
+#        GOVKIT_PDG_SCOPE           variable  Optional. A scope to ask for,
+#                                             when your identity provider
+#                                             requires one.
 #
 # WHEN IT RUNS:
 #   On pushes to the default branch only. A pull request build would record
@@ -66,7 +82,8 @@
 #   with a notice: the default branch is often ahead of the baseline.
 #
 # WHEN IT FAILS:
-#   The graph refused the run, gave no usable answer, or a setting is wrong.
+#   The graph refused the run, the sign-in was refused, there was no usable
+#   answer, or a setting is wrong.
 #   Failing tests do not stop the run: a failed result is still a result.
 #   This shows that result files existed for the commit. It is not proof that
 #   the tests ran. See docs/VERIFICATION_RUN.md.
@@ -155,12 +172,15 @@ jobs:
           fi
           exit "$status"
 
-      # The only step that receives the service token.
+      # The only step that receives the client identifier and secret.
       - name: Post the verification run
         if: ${{ !cancelled() }}
         env:
           GOVKIT_PDG_URL: ${{ secrets.GOVKIT_PDG_URL }}
-          GOVKIT_PDG_SERVICE_TOKEN: ${{ secrets.GOVKIT_PDG_SERVICE_TOKEN }}
+          GOVKIT_PDG_SERVICE_CLIENT_ID: ${{ secrets.GOVKIT_PDG_SERVICE_CLIENT_ID }}
+          GOVKIT_PDG_SERVICE_CLIENT_SECRET: ${{ secrets.GOVKIT_PDG_SERVICE_CLIENT_SECRET }}
+          GOVKIT_PDG_TOKEN_URL: ${{ vars.GOVKIT_PDG_TOKEN_URL }}
+          GOVKIT_PDG_SCOPE: ${{ vars.GOVKIT_PDG_SCOPE }}
           OUTPUT_DIRECTORY: ${{ runner.temp }}
         run: |
           run="${OUTPUT_DIRECTORY}/verification-run.json"
@@ -168,4 +188,13 @@ jobs:
             echo "No verification run was built, so nothing is posted."
             exit 1
           fi
+          # A setting that is not defined arrives empty on GitHub and as its own
+          # unexpanded name on Azure. Either way it is not set.
+          for name in GOVKIT_PDG_URL GOVKIT_PDG_SERVICE_CLIENT_ID \
+            GOVKIT_PDG_SERVICE_CLIENT_SECRET GOVKIT_PDG_TOKEN_URL GOVKIT_PDG_SCOPE; do
+            value="${!name:-}"
+            if [ -z "$value" ] || [ "$value" = "\$(${name})" ]; then
+              unset "$name"
+            fi
+          done
           govkit verification-run push --run "$run"
