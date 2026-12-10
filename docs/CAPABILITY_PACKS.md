@@ -69,7 +69,7 @@ capability_pack:
     - {id: quality, path: checks/quality.py, required: true}
 ```
 
-The `skills` section and `checks` contribution are independently optional. Dependencies name `capability`, `version`, and a nonempty `reason`. Optional `agents` narrows supported integrations. Root `supported_project_types` constrains applicability. Resource kinds are `advisory`, `contract`, `defaults`, `example`, and `reference`; copying a resource never promotes it to accepted project policy. Declare every non-skill resource a pack needs. Skill directories include all their files, including references. Entry points must be standalone Python scripts; additional resources must be declared explicitly.
+The `skills` section and `checks` contribution are independently optional. Dependencies name `capability`, `version`, and a nonempty `reason`. Optional `agents` narrows supported integrations; a profile for another agent is refused with a reason that names the pack, the agents it supports and the profile's agent. Root `supported_project_types` constrains applicability. Resource kinds are `advisory`, `contract`, `defaults`, `example`, and `reference`; copying a resource never promotes it to accepted project policy. Declare every non-skill resource a pack needs. Skill directories include all their files, including references. Entry points must be standalone Python scripts; additional resources must be declared explicitly.
 
 Legacy manifests are normalized from their contract capabilities, skill declarations, implementation profiles, templates and licenses. References to another `extensions/<id>/...` contract add an explicit dependency with its reference as the reason. `supported_levels` survives only as legacy provenance. New resolution does not infer a level or enable Gherkin from an LLM capability. Legacy installation commands retain their level semantics and original layouts. Legacy contract prose may still refer to that layout; the new path pins these documents as reference material rather than rewriting or accepting them as project architecture.
 
@@ -136,7 +136,12 @@ Missing or modified pinned resources invalidate the lock; restore the committed 
 
 `loop-engineering` is an opt-in pack of guidance for an agent that works in rounds, on one feature or on a pull request. Select it by adding the `loop-engineering` capability to the accepted profile, then preview and apply as above.
 
-It installs four skills for every supported agent. `govkit-loop-engineering-feature` is the loop. A round is a change, a test run, `govkit evidence --record` and `govkit conform --feature`. The agent then acts on the answer described in [change conformance](CHANGE_CONFORMANCE.md#one-answer-for-a-feature-done-continue-or-escalate).
+It supports Claude Code only, from pack version 2.0.0 (maintainer decision of 2026-12-09): the guidance was written for Claude Code and tried only there. `govkit pack list` shows the agents each pack supports.
+
+- A profile whose agent is Codex or Copilot and that selects the pack is refused with `agent-integration`: `loop-engineering supports claude-code only; this profile's agent is codex`. Nothing is installed in part.
+- A Codex or Copilot project that installed an earlier version keeps its files. `pack verify` still passes, because it replays the pinned earlier manifest. A later `pack preview` reports the refusal, and `pack apply` is refused with the same reason and removes nothing. `maintain assess` reports nothing about it. A person decides: taking `loop-engineering` out of the profile lets the next `pack apply` remove the skills it installed.
+
+It installs four skills. `govkit-loop-engineering-feature` is the loop. A round is a change, a test run, `govkit evidence --record` and `govkit conform --feature`. The agent then acts on the answer described in [change conformance](CHANGE_CONFORMANCE.md#one-answer-for-a-feature-done-continue-or-escalate).
 
 The skill tells the agent to stop and hand over to a person when:
 
@@ -226,7 +231,7 @@ These are ten runs of one agent on one small feature. They do not show how often
 - for the run record, a second round, a run that is cut off, a path inside the tree or the pull request loop's record;
 - for the maintenance pass, the other two finish lines, the skill writing the prompt with a person, more than one feature, or any trigger: `/loop`, `/schedule` and the desktop app's scheduled tasks were read about in Claude Code's documentation and not tried.
 
-Each skill holds a reference for Claude Code. It is the only agent-specific part, and it states what was checked or run and when. The other agents have no such reference yet.
+Each skill holds a reference for Claude Code, which states what was checked or run and when. No other agent is supported.
 
 ## Native skill namespace updates
 

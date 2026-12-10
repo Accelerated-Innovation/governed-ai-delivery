@@ -11,7 +11,14 @@ GovKit does not run the loop. It does not start, schedule or re-prompt an agent.
 - `govkit-loop-engineering-pull-request`: the pull request loop. A round reads the project's GovKit check, reproduces a failure with the feature loop's commands, commits, confirms and pushes. The agent acts on no other check and on no review comment, and it pushes only when the person said it may. It stops when the check passes, when a feature needs a person, on no progress, when the local run and CI disagree, or after a stated number of pushes.
 - `govkit-loop-engineering-maintenance`: one maintenance pass, and the prompt for it. A pass runs `govkit maintain assess` and `govkit evidence --feature` for each feature, reports what GovKit printed and ends with one line. It changes no file, runs no test and pushes nothing. The person owns the trigger that runs it again.
 - A run record: a small JSON file the agent writes about its own run, when the person gives a path for it outside the working tree. It holds codes and counts only. `schemas/run-record.schema.json` is its schema, and `examples/` holds one record for each loop.
-- Inside each skill, `references/claude-code.md`: how to drive the loop in Claude Code. The skills themselves are the same for every agent.
+- Inside each skill, `references/claude-code.md`: how to drive the loop in Claude Code.
+
+## Which agent it supports
+
+Claude Code only, from version 2.0.0. The guidance was written for Claude Code and tried only there, and the goal skill writes a prompt for Claude Code's `/goal`.
+
+- A profile whose agent is Codex or Copilot and that selects `loop-engineering` is refused: `loop-engineering supports claude-code only; this profile's agent is codex`. Nothing is installed.
+- A Codex or Copilot project that installed an earlier version keeps its files. `govkit pack verify` still passes for them, and a later `govkit pack apply` is refused with the reason above and removes nothing. To stop the refusal, take `loop-engineering` out of the profile; the next `pack apply` then removes the skills it installed.
 
 ## What it needs
 

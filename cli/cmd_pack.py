@@ -45,13 +45,15 @@ def cmd_pack(args: argparse.Namespace) -> None:
             return
         catalog = bundled_catalog() + tuple(load_pack(Path(source)) for source in args.source)
         if args.pack_command == "list":
-            summaries = [pack.summary() for pack in catalog]
+            # The agents are shown here only; a pack's summary is also its lock record.
+            summaries = [{**pack.summary(), "agents": sorted(pack.agents)} for pack in catalog]
             if args.json:
                 print(canonical_json({"available": summaries}))
             else:
                 for pack in summaries:
                     print(
-                        f"{pack['id']} {pack['version']} ({pack['source']}) sha256:{pack['digest']}"
+                        f"{pack['id']} {pack['version']} ({pack['source']}) "
+                        f"sha256:{pack['digest']} agents: {', '.join(pack['agents'])}"
                     )
             return
         target = Path(args.target).absolute()

@@ -160,15 +160,23 @@ def resolve_packs(
             return fail(
                 "project-type", f"{capability} requires an explicitly supported project type"
             )
+        considered = candidates
         candidates = [
             p
             for p in candidates
             if (not p.skills and context.agent is None) or context.agent in p.agents
         ]
         if not candidates:
+            asked = (
+                f"this profile's agent is {context.agent}"
+                if context.agent
+                else "this profile names no agent"
+            )
+            supported = sorted({(p.id, ", ".join(sorted(p.agents))) for p in considered})
             return fail(
                 "agent-integration",
-                f"{capability} requires an explicitly supported agent integration",
+                "; ".join(f"{name} supports {agents} only" for name, agents in supported)
+                + f"; {asked}",
             )
         if len({p.id for p in candidates}) > 1:
             return fail(

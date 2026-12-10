@@ -72,3 +72,14 @@ def test_check_cli_forwards_arguments_and_exit_status(monkeypatch, tmp_path, cap
         == 1
     )
     assert json.loads(capsys.readouterr().out)["failed"] == ["test"]
+
+
+def test_list_shows_the_agents_each_pack_supports(monkeypatch, capsys):
+    assert invoke(monkeypatch, ["list", "--json"]) == 0
+    available = {p["id"]: p for p in json.loads(capsys.readouterr().out)["available"]}
+    assert available["loop-engineering"]["agents"] == ["claude-code"]
+    assert available["gherkin-delivery"]["agents"] == ["claude-code", "codex", "copilot"]
+    assert invoke(monkeypatch, ["list"]) == 0
+    lines = {line.split()[0]: line for line in capsys.readouterr().out.splitlines()}
+    assert lines["loop-engineering"].endswith("agents: claude-code")
+    assert lines["gherkin-delivery"].endswith("agents: claude-code, codex, copilot")

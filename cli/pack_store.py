@@ -289,7 +289,13 @@ def apply_install(preview: PackPreview) -> None:
         if current != preview:
             raise PackError("Stale pack preview: inputs or destinations changed; preview again")
         if not current.resolution.ready:
-            raise PackError("Pack requirements are unresolved; reconcile them before applying")
+            reasons = "; ".join(
+                f"[{decision.code}] {decision.message}" for decision in current.resolution.decisions
+            )
+            raise PackError(
+                "Pack requirements are unresolved; reconcile them before applying"
+                + (f": {reasons}" if reasons else "")
+            )
         if any(op.action == "protected" for op in current.operations):
             raise PackError("Pack resources are protected; reconcile user edits explicitly")
         _accepted(current)

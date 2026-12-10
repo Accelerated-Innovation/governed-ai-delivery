@@ -1,6 +1,6 @@
 id: loop-engineering
 name: Loop Engineering
-version: 1.4.2
+version: 2.0.0
 govkit_min_version: 0.24.0
 extension_type: skills
 contract_sets: []
@@ -19,6 +19,8 @@ capability_pack:
   - loop-engineering
   requires: []
   conflicts: []
+  agents:
+  - claude-code
   resources:
   - path: README.md
     kind: advisory

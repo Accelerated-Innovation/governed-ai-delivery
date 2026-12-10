@@ -31,7 +31,14 @@ assert {p.id for p in catalog} == {
 }
 command = [sys.executable, "-I", "-m", "cli.govkit", "pack"]
 listed = subprocess.run(command + ["list", "--json"], check=True, capture_output=True, text=True)
-assert len(json.loads(listed.stdout)["available"]) == len(catalog)
+available = {p["id"]: p for p in json.loads(listed.stdout)["available"]}
+assert len(available) == len(catalog)
+assert available["loop-engineering"]["agents"] == ["claude-code"]
+assert all(
+    p["agents"] == ["claude-code", "codex", "copilot"]
+    for name, p in available.items()
+    if name != "loop-engineering"
+)
 examples = sorted((paths.GOVERNANCE_DIR / "examples/packs").glob("*.yaml"))
 assert len(examples) == 2
 for example in examples:
@@ -40,7 +47,7 @@ for example in examples:
     assert not {"gherkin-delivery", "llm-evaluation"} <= {p.id for p in resolution.packs}
 
 frontmatter = {}
-installs = 0
+installs = refusals = 0
 for agent, layout in AGENT_LAYOUTS.items():
     for pack in catalog:
         with tempfile.TemporaryDirectory() as directory:
@@ -58,6 +65,20 @@ for agent, layout in AGENT_LAYOUTS.items():
             )
             (target / ".govkit/profile.yaml").write_text(json.dumps(profile.document))
             options = ["--target", str(target), "--json"]
+            if agent not in pack.agents:
+                # A pack that does not support the profile's agent is refused
+                # with a reason that names both, and nothing is installed.
+                assert pack.id == "loop-engineering" and pack.agents == ("claude-code",)
+                refused = subprocess.run(
+                    command + ["apply", "--target", str(target)], capture_output=True, text=True
+                )
+                assert refused.returncode == 1, refused
+                assert f"{pack.id} supports claude-code only" in refused.stderr, refused.stderr
+                assert f"this profile's agent is {agent}" in refused.stderr, refused.stderr
+                assert not (target / ".govkit/pack-lock.json").exists()
+                assert not (target / layout.skills_dir).exists()
+                refusals += 1
+                continue
             result = subprocess.run(
                 command + ["preview"] + options, check=True, capture_output=True, text=True
             )
@@ -173,5 +194,5 @@ for agent, layout in AGENT_LAYOUTS.items():
                 subprocess.run(check, check=True, capture_output=True, text=True)
             installs += 1
 print(
-    f"Pack wheel smoke passed: {len(catalog)} packs, {installs} installs across 3 agents, 2 profiles, portable references and independent checks"
+    f"Pack wheel smoke passed: {len(catalog)} packs, {installs} installs across 3 agents, {refusals} refusals for an unsupported agent, 2 profiles, portable references and independent checks"
 )
