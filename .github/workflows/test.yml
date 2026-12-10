@@ -283,7 +283,7 @@ jobs:
             echo "$out" | grep -q "$expected" || { echo "MISSING: $expected"; exit 1; }
           done
 
-      - name: Behavioral-baseline contract resolves from the wheel layout
+      - name: Behavior contract resolves from the wheel layout
         # The baseline schema and its conformance fixtures are a *shared*
         # contract: govkit-plugins and the Opportunity Engine conform against
         # these exact bytes and must not need a checkout of this repo beside
@@ -300,9 +300,9 @@ jobs:
           import json, sys
           from cli import paths, baseline
 
-          fixtures = paths.GOVERNANCE_DIR / "fixtures" / "behavioral-baseline"
-          schema = paths.GOVERNANCE_DIR / "schemas" / "behavioral_baseline.schema.json"
-          valid = fixtures / "valid" / "support-response.baseline.json"
+          fixtures = paths.GOVERNANCE_DIR / "fixtures" / "behavior-contract"
+          schema = paths.GOVERNANCE_DIR / "schemas" / "behavior_contract.schema.json"
+          valid = fixtures / "valid" / "support-response.contract.json"
 
           for required in (schema, valid):
               if not required.is_file():

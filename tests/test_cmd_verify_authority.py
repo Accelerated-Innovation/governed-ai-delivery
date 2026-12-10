@@ -30,7 +30,7 @@ def project(tmp_path):
         "version": "0.20.0", "level": "4", "agent": "claude-code",
         "options": {"type": "api", "ci": "github", "stack": "python-fastapi"},
     }), encoding="utf-8")
-    (tmp_path / "baseline.json").write_text(json.dumps({
+    (tmp_path / "contract.json").write_text(json.dumps({
         "version": 1,
         "commitment_key": "k",
         "opportunity": {"opportunity_ref": "PDG-OPP-4471"},
@@ -74,7 +74,7 @@ def run(project, enforce=False, commitment=None, monkeypatch=None, status=None,
         monkeypatch.setattr(cmd_verify_authority.pdg_client, "fetch_status", fake)
 
     args = argparse.Namespace(
-        target=str(project), baseline=str(project / "baseline.json"),
+        target=str(project), contract=str(project / "contract.json"),
         enforce=enforce, commitment=commitment, require_authority=require_authority,
     )
     out = io.StringIO()
@@ -121,11 +121,11 @@ def test_no_pdg_is_distinguishable_from_an_unreachable_pdg(project, monkeypatch)
 # --- with a PDG configured ----------------------------------------------------
 
 def _authorizing(project=None):
-    from cli.baseline import compute_digest
+    from cli.behavior_contract import compute_digest
 
     digest = DIGEST
     if project is not None:
-        digest = compute_digest(json.loads((project / "baseline.json").read_text()))
+        digest = compute_digest(json.loads((project / "contract.json").read_text()))
     return {"commitment_id": "cmt-1", "opportunity_ref": "PDG-OPP-4471",
             "baseline_digest": digest, "source_scope": "app",
             "source_revision": "1" * 40, "consequence_class": "standard",
@@ -190,7 +190,7 @@ def test_the_token_comes_from_the_environment_and_is_never_printed(project, monk
 
 def test_a_missing_token_is_undetermined_rather_than_unauthorized(project, monkeypatch):
     """No credential means the question could not be asked. Reporting it as
-    rejection would send someone to re-approve a baseline that is fine."""
+    rejection would send someone to re-approve a contract that is fine."""
     enable_pdg(project)
 
     code, output = run(project, enforce=True, commitment="cmt-1",
@@ -223,7 +223,7 @@ def test_the_endpoint_never_comes_from_the_repository(project, monkeypatch):
     monkeypatch.setenv(cmd_verify_authority.TOKEN_ENV, "s3cret")
     monkeypatch.setenv(cmd_verify_authority.URL_ENV, "https://pdg.example.internal")
 
-    args = argparse.Namespace(target=str(project), baseline=str(project / "baseline.json"),
+    args = argparse.Namespace(target=str(project), contract=str(project / "contract.json"),
                               enforce=True, commitment="cmt-1", require_authority=False)
     with contextlib.suppress(SystemExit), contextlib.redirect_stdout(io.StringIO()):
         cmd_verify_authority.cmd_verify_authority(args)
@@ -255,11 +255,11 @@ def test_an_unparsable_marker_does_not_silently_disable_the_check(project, monke
     assert "marker" in output.lower()
 
 
-def test_a_baseline_missing_its_binding_cannot_borrow_an_approval(project, monkeypatch):
+def test_a_contract_missing_its_binding_cannot_borrow_an_approval(project, monkeypatch):
     """Absent fields were treated as nothing to compare, so a near-empty
     document plus any real commitment id passed as authorized."""
     enable_pdg(project)
-    (project / "baseline.json").write_text(json.dumps({"version": 1, "commitment_key": "k"}),
+    (project / "contract.json").write_text(json.dumps({"version": 1, "commitment_key": "k"}),
                                            encoding="utf-8")
 
     code, output = run(project, enforce=True, commitment="cmt-1",
@@ -272,13 +272,13 @@ def test_a_baseline_missing_its_binding_cannot_borrow_an_approval(project, monke
     assert "nothing to verify it against" in output
 
 
-def test_broken_baseline_json_is_a_controlled_failure(project, monkeypatch):
+def test_broken_contract_json_is_a_controlled_failure(project, monkeypatch):
     enable_pdg(project)
     # Built before the file is corrupted: `_authorizing(project)` reads it,
     # so composing the fixture afterwards fails in the helper rather than in
     # the command under test.
     status = _authorizing(project)
-    (project / "baseline.json").write_text("{ not json", encoding="utf-8")
+    (project / "contract.json").write_text("{ not json", encoding="utf-8")
 
     code, output = run(project, enforce=True, commitment="cmt-1",
                        monkeypatch=monkeypatch, status=status)

@@ -1,8 +1,8 @@
-"""Converting an existing feature package into a baseline draft — 15.
+"""Converting an existing feature package into a contract draft — 15.
 
 The plan asks for "an explicit conversion/inspection path for existing
 packages: preserve IDs where authored; flag derived identities; retain
-history and require a real decision for the new baseline", and, in the
+history and require a real decision for the new contract", and, in the
 same breath, "never convert an old 'Committed' label into a new approval
 automatically".
 
@@ -11,7 +11,7 @@ lands as something stronger and simpler: **the conversion path must be
 incapable of producing an approval.** A draft it emits is a proposal that
 does not validate until a person supplies the parts only a person can.
 
-The interesting constraint is one increment 01 already set: a baseline
+The interesting constraint is one increment 01 already set: a contract
 *rejects* `id_source: derived`, because a slug taken from an element's
 name changes when the name does and cannot bind an approval. So untagged
 elements cannot be converted at all — and the useful thing this can do is
@@ -106,7 +106,7 @@ def test_authored_identities_become_references(package):
 
 
 def test_every_converted_reference_is_tagged_not_derived(package):
-    """A baseline refuses `id_source: derived`, so emitting one would
+    """A contract refuses `id_source: derived`, so emitting one would
     produce a draft that cannot ever be approved."""
     target, key = package()
 
@@ -177,7 +177,7 @@ def _keys(node):
 
 
 def test_the_draft_carries_no_approval_field(package):
-    """Increment 01 made this structurally true of baselines; the
+    """Increment 01 made this structurally true of contracts; the
     conversion path must not be the thing that reintroduces it.
 
     Asserted over **keys**, not over the serialized document. The first
@@ -200,9 +200,9 @@ def test_the_draft_is_incomplete_against_the_published_schema(package):
     """The revision is a fact and can be read. The opportunity is a
     decision and cannot, so the draft omits it and is incomplete by
     design — `opportunity` is required at the top level of
-    `behavioral_baseline.schema.json`.
+    `behavior_contract.schema.json`.
 
-    (`validate_baseline` is the cross-field checker and passes this
+    (`validate_contract` is the cross-field checker and passes this
     document; the schema is the thing that requires the field. Worth
     naming, because I first asserted the wrong one.)
     """
@@ -213,7 +213,7 @@ def test_the_draft_is_incomplete_against_the_published_schema(package):
 
     schema = json.loads(
         (pathlib.Path(__file__).resolve().parents[1]
-         / "governance" / "schemas" / "behavioral_baseline.schema.json")
+         / "governance" / "schemas" / "behavior_contract.schema.json")
         .read_text(encoding="utf-8")
     )
 
@@ -358,7 +358,7 @@ def test_every_selected_entry_carries_a_content_digest(package):
     """`selectedBehaviorRef` requires it. Without it the draft stays
     schema-invalid even after a person supplies the opportunity, scope and
     exclusions the report asks for — so the "starting point" never becomes
-    a usable baseline."""
+    a usable contract."""
     target, key = package()
 
     report = inspect_package.inspect(target, key, source_key="app")
@@ -457,8 +457,8 @@ def test_a_checkout_with_no_origin_names_that_as_still_required(package):
 
 def test_the_command_module_follows_the_repository_convention():
     """`cmd_*.py` registers, the domain module holds the logic — the split
-    every sibling command uses (`cmd_validate_baseline.py` beside
-    `baseline_check.py`)."""
+    every sibling command uses (`cmd_validate_contract.py` beside
+    `contract_check.py`)."""
     import importlib
 
     module = importlib.import_module("cli.cmd_inspect_package")

@@ -156,7 +156,7 @@ def manifest_text(request) -> str:
 def test_every_variant_that_governs_features_also_installs_this_rule(manifest_text):
     """`spec-compliance` is the existing project-wide rule about feature
     artifacts, and it installs at L4 and L5 and never at L3 — which is the
-    correct set here too, because a baseline binds scenarios and L3 has no
+    correct set here too, because a contract binds scenarios and L3 has no
     `features/` at all.
 
     Tying the counts together rather than hard-coding eleven means a new
@@ -247,7 +247,7 @@ def test_codex_points_at_the_rule_from_a_file_it_actually_loads():
 
 
 def test_the_rule_shows_each_command_with_the_arguments_it_requires(rule):
-    """Both commands take `--target` and `--baseline`, and neither has a
+    """Both commands take `--target` and `--contract`, and neither has a
     default. A rule that names a command bare reads as runnable and exits in
     argument parsing — the mandatory pre-planning step then checks nothing.
     """
@@ -255,11 +255,11 @@ def test_the_rule_shows_each_command_with_the_arguments_it_requires(rule):
 
     for line in text.splitlines():
         stripped = line.strip().lstrip("`$ ")
-        if stripped.startswith("govkit validate-baseline") or stripped.startswith(
+        if stripped.startswith("govkit validate-contract") or stripped.startswith(
             "govkit verify-authority"
         ):
             assert "--target" in line, line
-            assert "--baseline" in line, line
+            assert "--contract" in line, line
 
 
 def test_the_rule_supplies_the_commitment_id(rule):
@@ -318,10 +318,10 @@ def test_the_other_two_agents_need_no_pointer_because_of_where_it_lands(agent):
             )
 
 
-def test_the_rule_covers_a_baseline_that_spans_more_than_one_repository(rule):
-    """`--source <source_key>=<path>` is required once a baseline lists more
+def test_the_rule_covers_a_contract_that_spans_more_than_one_repository(rule):
+    """`--source <source_key>=<path>` is required once a contract lists more
     than one source, and defaults to `--target` only for a single one. A
-    cross-repository baseline checked with the two-argument form does not
+    cross-repository contract checked with the two-argument form does not
     fail loudly with a better command — every source is simply missing a
     checkout, and the result is refusals rather than a verdict on the
     contract.

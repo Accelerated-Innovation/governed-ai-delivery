@@ -150,10 +150,10 @@ def test_detect_dry_run_without_legacy_inputs_stays_quiet(tmp_path, monkeypatch,
 @pytest.mark.parametrize("command", ["verify-authority", "verify-contract"])
 def test_authority_checks_reading_the_marker_warn(tmp_path, monkeypatch, capsys, command):
     target = legacy(tmp_path)
-    baseline = tmp_path / "baseline.json"
-    baseline.write_text("{}", encoding="utf-8")
+    contract = tmp_path / "contract.json"
+    contract.write_text("{}", encoding="utf-8")
 
-    extra = ["--baseline", str(baseline)] if command == "verify-authority" else []
+    extra = ["--contract", str(contract)] if command == "verify-authority" else []
     run(monkeypatch, command, "--target", str(target), *extra)
 
     assert deprecations(capsys.readouterr().err) == 1
@@ -162,11 +162,11 @@ def test_authority_checks_reading_the_marker_warn(tmp_path, monkeypatch, capsys,
 def test_authority_checks_without_a_marker_stay_quiet(tmp_path, monkeypatch, capsys):
     target = tmp_path / "project"
     target.mkdir()
-    baseline = tmp_path / "baseline.json"
-    baseline.write_text("{}", encoding="utf-8")
+    contract = tmp_path / "contract.json"
+    contract.write_text("{}", encoding="utf-8")
 
     assert run(monkeypatch, "verify-authority", "--target", str(target),
-               "--baseline", str(baseline)) == 0
+               "--contract", str(contract)) == 0
 
     assert deprecations(capsys.readouterr().err) == 0
 

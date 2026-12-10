@@ -128,7 +128,7 @@ def test_the_precondition_names_the_rule_without_hard_coding_a_path(agent, area,
 
 @pytest.mark.parametrize(
     "flag",
-    ["--target", "--baseline", "--commitment", "--source"],
+    ["--target", "--contract", "--commitment", "--source"],
 )
 @pytest.mark.parametrize("agent,area,skill", CASES)
 def test_the_block_names_every_argument_the_checks_depend_on(agent, area, skill, flag):
@@ -141,8 +141,8 @@ def test_the_block_names_every_argument_the_checks_depend_on(agent, area, skill,
     with the suite still green.
 
     Each flag is load-bearing in a different way: `--target` and
-    `--baseline` are required and undefaulted; `--commitment` is optional to
-    argparse and decides the answer; `--source` is what a baseline spanning
+    `--contract` are required and undefaulted; `--commitment` is optional to
+    argparse and decides the answer; `--source` is what a contract spanning
     more than one repository cannot be checked without.
     """
     assert flag in _skill(agent, area, skill).read_text(encoding="utf-8")
@@ -154,9 +154,9 @@ def test_no_bare_invocation_creeps_in_later(agent, area, skill):
     later pastes one in, it must carry the arguments that make it work."""
     for line in _skill(agent, area, skill).read_text(encoding="utf-8").splitlines():
         stripped = line.strip().lstrip("`$ ")
-        if stripped.startswith(("govkit validate-baseline", "govkit verify-authority")):
+        if stripped.startswith(("govkit validate-contract", "govkit verify-authority")):
             assert "--target" in line, line
-            assert "--baseline" in line, line
+            assert "--contract" in line, line
 
 
 @pytest.mark.parametrize("agent,area,skill", CASES)

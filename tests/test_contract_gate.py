@@ -1,9 +1,9 @@
 """One check, every commitment — increment 13A.
 
 The gate shipped in #165 asks one question about one hand-configured
-baseline. Three things are wrong with that at a protected boundary:
+contract. Three things are wrong with that at a protected boundary:
 
-- **It checks whatever `BASELINE:` was set to**, which is a `CHANGE_ME`
+- **It checks whatever `CONTRACT:` was set to**, which is a `CHANGE_ME`
   placeholder in the template and a single path afterwards. A repository
   with four commitments gates one of them.
 - **It never checks drift.** Authority is about the approval; the working
@@ -13,7 +13,7 @@ baseline. Three things are wrong with that at a protected boundary:
   equivalence between two copies of a shell snippet is a hope, not a fact.
 
 So the checking moves into one command both providers call. Discovery is
-`commitments/<key>/baseline.json`, the layout the baseline schema already
+`commitments/<key>/contract.json`, the layout the contract schema already
 defines, which also means a code change whose contract files were untouched
 is still checked against every commitment in the repository — the plan is
 explicit that a PR author's declaration that a change is internal is not
@@ -72,7 +72,7 @@ def project(tmp_path):
 def _add_commitment(repo, key: str, revision: str) -> None:
     package = repo / "commitments" / key
     package.mkdir(parents=True, exist_ok=True)
-    (package / "baseline.json").write_text(json.dumps({
+    (package / "contract.json").write_text(json.dumps({
         "version": 1,
         "commitment_key": key,
         "opportunity": {
@@ -99,27 +99,27 @@ def _add_commitment(repo, key: str, revision: str) -> None:
     )
 
 
-def authorizing(baseline: dict) -> dict:
+def authorizing(contract: dict) -> dict:
     """What the PDG answers for a commitment that currently authorizes work."""
-    from cli.baseline import compute_digest
+    from cli.behavior_contract import compute_digest
 
-    source = baseline["sources"][0]
+    source = contract["sources"][0]
     return {
         "schema_version": 1,
-        "commitment_id": baseline["commitment_key"],
+        "commitment_id": contract["commitment_key"],
         "authorizes_work": True,
-        "baseline_digest": compute_digest(baseline),
-        "opportunity_ref": baseline["opportunity"]["opportunity_ref"],
+        "baseline_digest": compute_digest(contract),
+        "opportunity_ref": contract["opportunity"]["opportunity_ref"],
         "source_scope": source["source_key"],
         "source_revision": source["revision"],
     }
 
 
 def fetcher(project, *, authorizes=True):
-    """A PDG that answers about whatever baseline the gate found."""
+    """A PDG that answers about whatever contract the gate found."""
     def fetch(commitment_id: str) -> dict:
         key = commitment_id.removeprefix("cmt-")
-        path = project / "commitments" / key / "baseline.json"
+        path = project / "commitments" / key / "contract.json"
         status = authorizing(json.loads(path.read_text(encoding="utf-8")))
         status["commitment_id"] = commitment_id
         status["authorizes_work"] = authorizes
@@ -136,10 +136,10 @@ def remembering_fetcher(project, *, authorizes):
     """
     remembered = {
         f"cmt-{package.name}": authorizing(
-            json.loads((package / "baseline.json").read_text(encoding="utf-8"))
+            json.loads((package / "contract.json").read_text(encoding="utf-8"))
         )
         for package in (project / "commitments").iterdir()
-        if (package / "baseline.json").is_file()
+        if (package / "contract.json").is_file()
     }
 
     def fetch(commitment_id: str) -> dict:
@@ -191,7 +191,7 @@ def test_an_untouched_tree_with_a_current_approval_passes(project):
 def test_drift_fails_even_when_the_approval_is_current(project):
     """The two questions are independent and both are necessary. An approval
     that is live says nothing about whether the working tree still says what
-    was approved — which is the whole reason `validate-baseline` exists."""
+    was approved — which is the whole reason `validate-contract` exists."""
     feature = project / "features" / "response-approval.feature"
     feature.write_text(
         feature.read_text(encoding="utf-8").replace(
@@ -234,7 +234,7 @@ def test_one_failing_package_does_not_hide_the_others(project):
 def test_an_unreachable_pdg_is_not_a_rejection(project):
     """Undetermined stays undetermined all the way to the exit status. A
     gate that reports "not authorized" during an outage sends someone to
-    re-approve a baseline when the fix is a network."""
+    re-approve a contract when the fix is a network."""
     from cli.authority_check import PdgUnreachable
 
     def unreachable(commitment_id: str) -> dict:
@@ -249,6 +249,28 @@ def test_an_unreachable_pdg_is_not_a_rejection(project):
 
 
 # --- what a protected boundary must refuse -----------------------------------
+
+
+def test_a_package_left_under_the_old_file_name_is_a_problem(project):
+    """The file was `baseline.json` before #310. Nothing reads that name now,
+    so a package left under it would stop being checked without a word."""
+    package = project / "commitments" / "support-response-approval"
+    (package / "contract.json").rename(package / "baseline.json")
+
+    report = contract_gate.run(project, fetch=lambda _id: {}, require_commitments=False)
+
+    assert not report.ok
+    assert report.problems == [
+        "commitments/support-response-approval/baseline.json has the old file "
+        "name; rename it to contract.json"
+    ]
+
+
+def test_an_old_file_name_beside_the_contract_is_not_a_problem(project):
+    package = project / "commitments" / "support-response-approval"
+    (package / "baseline.json").write_text("{}", encoding="utf-8")
+
+    assert contract_gate.renamed(project) == []
 
 
 def test_a_project_claiming_a_pdg_with_no_commitments_is_refused(tmp_path):
@@ -270,11 +292,11 @@ def test_a_project_with_no_commitments_and_no_claim_is_not_failed(tmp_path):
     assert report.ok
 
 
-def test_a_malformed_baseline_is_a_refusal_not_a_pass(project):
-    """A package whose baseline cannot be read is the case where the check
+def test_a_malformed_contract_is_a_refusal_not_a_pass(project):
+    """A package whose contract cannot be read is the case where the check
     could not be performed. Skipping it would let a broken file buy a green
     gate."""
-    (project / "commitments" / "support-response-approval" / "baseline.json").write_text(
+    (project / "commitments" / "support-response-approval" / "contract.json").write_text(
         "{not json", encoding="utf-8"
     )
 
@@ -284,11 +306,11 @@ def test_a_malformed_baseline_is_a_refusal_not_a_pass(project):
     assert report.packages[0].error is not None
 
 
-def test_authority_is_not_claimed_when_the_baseline_could_not_be_read(project):
-    """With no baseline there is no digest to compare, so any answer about
+def test_authority_is_not_claimed_when_the_contract_could_not_be_read(project):
+    """With no contract there is no digest to compare, so any answer about
     authority would be about a commitment id and nothing else. Reporting it
     as authorized would be the forgery path increment 11 closed."""
-    (project / "commitments" / "support-response-approval" / "baseline.json").write_text(
+    (project / "commitments" / "support-response-approval" / "contract.json").write_text(
         "{not json", encoding="utf-8"
     )
 
@@ -327,7 +349,7 @@ def test_success_exits_zero_either_way(project):
 def _two_source_commitment(repo, key, revision):
     package = repo / "commitments" / key
     package.mkdir(parents=True, exist_ok=True)
-    (package / "baseline.json").write_text(json.dumps({
+    (package / "contract.json").write_text(json.dumps({
         "version": 1,
         "commitment_key": key,
         "opportunity": {"opportunity_ref": f"OPP-{key}", "outcome": "x"},
@@ -349,7 +371,7 @@ def _two_source_commitment(repo, key, revision):
 
 def test_a_contract_spanning_repositories_is_checkable_when_checkouts_are_given(project):
     """`--target` stands in for a single source and only a single source. A
-    schema-valid multi-source baseline with no way to supply the other
+    schema-valid multi-source contract with no way to supply the other
     checkouts could never pass an enforced gate — the gate would be
     rejecting valid contracts for want of an argument."""
     revision = subprocess.run(
@@ -384,7 +406,7 @@ def test_a_missing_checkout_is_refused_rather_than_skipped(project):
     assert cross.drift.refusals
 
 
-def test_a_single_source_baseline_still_needs_no_argument(project):
+def test_a_single_source_contract_still_needs_no_argument(project):
     """The common case stays a two-argument command."""
     report = contract_gate.run(project, fetch=fetcher(project))
 
@@ -408,7 +430,7 @@ def test_deleting_a_commitment_that_still_authorizes_is_refused(project):
         check=True, capture_output=True, text=True,
     ).stdout.strip()
     fetch = remembering_fetcher(project, authorizes=True)
-    (project / "commitments" / "support-response-approval" / "baseline.json").unlink()
+    (project / "commitments" / "support-response-approval" / "contract.json").unlink()
 
     report = contract_gate.run(project, fetch=fetch, base_ref=base)
 
@@ -427,7 +449,7 @@ def test_a_commitment_the_pdg_no_longer_authorizes_may_be_removed(project):
         check=True, capture_output=True, text=True,
     ).stdout.strip()
     fetch = remembering_fetcher(project, authorizes=False)
-    (project / "commitments" / "support-response-approval" / "baseline.json").unlink()
+    (project / "commitments" / "support-response-approval" / "contract.json").unlink()
 
     report = contract_gate.run(project, fetch=fetch, base_ref=base)
 
@@ -445,7 +467,7 @@ def test_a_removal_the_pdg_cannot_be_asked_about_is_refused(project):
         ["git", "-C", str(project), "rev-parse", "HEAD"],
         check=True, capture_output=True, text=True,
     ).stdout.strip()
-    (project / "commitments" / "support-response-approval" / "baseline.json").unlink()
+    (project / "commitments" / "support-response-approval" / "contract.json").unlink()
 
     def unreachable(commitment_id):
         raise PdgUnreachable("connection refused")
@@ -466,13 +488,13 @@ def test_without_a_base_reference_nothing_is_claimed_about_removals(project):
 # --- one bad package must not take the run down ------------------------------
 
 
-def test_a_structurally_invalid_baseline_is_contained(project):
+def test_a_structurally_invalid_contract_is_contained(project):
     """`_load` accepts any JSON object, and the drift checker assumes shapes
     below that. An entry that is a string rather than an object raised out of
     the whole run, so one malformed file meant every later package went
     unchecked and unreported."""
     _add_commitment(project, "aaa-broken", "HEAD")
-    path = project / "commitments" / "aaa-broken" / "baseline.json"
+    path = project / "commitments" / "aaa-broken" / "contract.json"
     broken = json.loads(path.read_text(encoding="utf-8"))
     broken["selected_behavior"] = ["not-an-object"]
     path.write_text(json.dumps(broken), encoding="utf-8")
@@ -517,7 +539,7 @@ def test_a_base_reference_that_cannot_be_read_is_refused_not_ignored(project):
 # --- the pointer that names the decision -------------------------------------
 #
 # Found by running the gate against a live discovery-engine (2026-09-19).
-# `contract_gate` looked the commitment up by `baseline.commitment_key`, and
+# `contract_gate` looked the commitment up by `contract.commitment_key`, and
 # the engine assigns its own id (`cmt-<uuid>`) at approval. Every real
 # commitment therefore 404s, which — correctly, per increment 11 — reports as
 # NOT AUTHORIZED. The gate would have failed every approved change.
@@ -525,7 +547,7 @@ def test_a_base_reference_that_cannot_be_read_is_refused_not_ignored(project):
 # The key cannot simply be renamed to the engine's id either: `commitment_key`
 # is inside the digested document, so changing it changes the digest and the
 # binding check fails instead. Increment 11 already said what the answer is —
-# "the baseline names no decision ... a local pointer names the commitment and
+# "the contract names no decision ... a local pointer names the commitment and
 # the PDG adjudicates it" — and the pointer is what was never built.
 
 
@@ -536,7 +558,7 @@ def _write_pointer(project, key, commitment_id):
 
 
 def test_the_pointer_names_the_commitment_the_pdg_adjudicates(project):
-    """The id the decision service assigned, recorded beside the baseline and
+    """The id the decision service assigned, recorded beside the contract and
     deliberately outside it: anything inside changes the digest, and the
     digest is what the approval binds."""
     _write_pointer(project, "support-response-approval", "cmt-1234")
@@ -545,7 +567,7 @@ def test_the_pointer_names_the_commitment_the_pdg_adjudicates(project):
     def fetch(commitment_id):
         seen["id"] = commitment_id
         status = authorizing(json.loads(
-            (project / "commitments" / "support-response-approval" / "baseline.json")
+            (project / "commitments" / "support-response-approval" / "contract.json")
             .read_text(encoding="utf-8")
         ))
         status["commitment_id"] = commitment_id
@@ -559,10 +581,10 @@ def test_the_pointer_names_the_commitment_the_pdg_adjudicates(project):
 def test_the_pointer_is_not_part_of_the_digest(project):
     """Adding it must not invalidate an approval that already exists. If the
     pointer changed the digest, recording the id the PDG returned would break
-    the binding to the baseline that id was issued for."""
-    from cli.baseline import compute_digest
+    the binding to the contract that id was issued for."""
+    from cli.behavior_contract import compute_digest
 
-    path = project / "commitments" / "support-response-approval" / "baseline.json"
+    path = project / "commitments" / "support-response-approval" / "contract.json"
     before = compute_digest(json.loads(path.read_text(encoding="utf-8")))
 
     _write_pointer(project, "support-response-approval", "cmt-1234")
@@ -573,7 +595,7 @@ def test_the_pointer_is_not_part_of_the_digest(project):
 
 def test_a_package_with_no_pointer_authorizes_nothing(project):
     """No pointer means no recorded decision. `verify` already says exactly
-    that, and it is a definite answer rather than an error: a baseline is a
+    that, and it is a definite answer rather than an error: a contract is a
     well-formed proposal until something authorizes it."""
     (project / "commitments" / "support-response-approval" / "commitment.json").unlink()
 

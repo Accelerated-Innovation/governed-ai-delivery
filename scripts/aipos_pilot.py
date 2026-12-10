@@ -188,7 +188,7 @@ class Pilot:
         self.git("commit", "-q", "-m", "the support-response application")
         return self.git("rev-parse", "HEAD")
 
-    def write_baseline(self, key: str, revision: str, *, opportunity: str,
+    def write_contract(self, key: str, revision: str, *, opportunity: str,
                        feature_text: str | None = None) -> dict:
         from cli import spec_closure
 
@@ -213,7 +213,7 @@ class Pilot:
                     spec_closure.closure(doc, element)
                 ),
             })
-        baseline = {
+        contract = {
             "version": 1,
             "commitment_key": key,
             "opportunity": {
@@ -231,31 +231,31 @@ class Pilot:
         }
         package = self.workspace / "commitments" / key
         package.mkdir(parents=True, exist_ok=True)
-        (package / "baseline.json").write_text(json.dumps(baseline, indent=2), encoding="utf-8")
-        return baseline
+        (package / "contract.json").write_text(json.dumps(contract, indent=2), encoding="utf-8")
+        return contract
 
     def point_at(self, key: str, commitment_id: str) -> None:
         (self.workspace / "commitments" / key / "commitment.json").write_text(
             json.dumps({"commitment_id": commitment_id}, indent=2), encoding="utf-8"
         )
 
-    def approve(self, baseline: dict, revision: str | None = None, *,
+    def approve(self, contract: dict, revision: str | None = None, *,
                 token: str | None = None,
                 opportunity: str | None = None) -> tuple[int, dict]:
-        from cli.baseline import compute_digest
+        from cli.behavior_contract import compute_digest
 
-        # Whatever the baseline itself declares. Passing a revision
+        # Whatever the contract itself declares. Passing a revision
         # separately is how the first run bound a commitment to a commit
         # the document had never heard of.
-        revision = revision or baseline["sources"][0]["revision"]
+        revision = revision or contract["sources"][0]["revision"]
         return self.api("POST", "/v1/commitments", {
             "problem_id": "PRB-PILOT",
             "thread_id": "THR-PILOT",
-            "opportunity_ref": opportunity or baseline["opportunity"]["opportunity_ref"],
-            "baseline_digest": compute_digest(baseline),
+            "opportunity_ref": opportunity or contract["opportunity"]["opportunity_ref"],
+            "baseline_digest": compute_digest(contract),
             "source_scope": "support-app",
             "source_revision": revision,
-            "selected_refs": [e["ref"] for e in baseline["selected_behavior"]],
+            "selected_refs": [e["ref"] for e in contract["selected_behavior"]],
             "rationale": RATIONALE,
         }, token=token)
 
@@ -268,14 +268,14 @@ class Pilot:
     def source_revision(self) -> str:
         """The revision the *selected source* lives at, not HEAD.
 
-        A baseline pins the revision its feature text is retrievable at.
-        Committing the baseline moves HEAD, so pinning HEAD and then
+        A contract pins the revision its feature text is retrievable at.
+        Committing the contract moves HEAD, so pinning HEAD and then
         approving against the new HEAD binds a revision one commit later
         than the document declares — and the binding check refuses it,
         correctly.
 
         The pilot found this on its first real run, and no unit test could
-        have: every one of them builds a baseline dict directly and never
+        have: every one of them builds a contract dict directly and never
         commits anything.
         """
         return self.git("log", "-1", "--format=%H", "--", "features")
@@ -285,18 +285,18 @@ class Pilot:
     def run(self) -> int:
         print("\nAIPOS integrated pilot — real CLI, real engine, disposable workspace\n")
         self.build_workspace()
-        # Pinned at the revision the feature text lives at. The baseline is
+        # Pinned at the revision the feature text lives at. The contract is
         # committed afterwards and HEAD moves; the pin must not.
-        baseline_a = self.write_baseline("response-approval-v1", self.source_revision(),
+        contract_a = self.write_contract("response-approval-v1", self.source_revision(),
                                          opportunity="OPP-PILOT-1")
-        self.commit_all("baseline A")
+        self.commit_all("contract A")
         revision = self.source_revision()
 
-        # 1. A human with approval authority approves baseline A.
-        code, body = self.approve(baseline_a)
+        # 1. A human with approval authority approves contract A.
+        code, body = self.approve(contract_a)
         commitment_a = (body.get("data") or {}).get("commitment_id", "")
         self.record(
-            "Human approves baseline A",
+            "Human approves contract A",
             "the decision binds exactly A and preserves rationale",
             code == 201 and bool(commitment_a),
             f"POST /v1/commitments -> {code}, id={commitment_a or body}",
@@ -314,7 +314,7 @@ class Pilot:
         # 2. An identity without approval authority is refused. `admin` is the
         #    interesting case: it is the most privileged role and deliberately
         #    does not hold product approval.
-        code, body = self.approve(baseline_a, token=self.admin_token)
+        code, body = self.approve(contract_a, token=self.admin_token)
         self.record(
             "Approval caller lacks product authority",
             "rejected; administrator does not inherit approval",
@@ -348,12 +348,12 @@ class Pilot:
         )
 
         # 5. A spoofed opportunity cannot borrow the approval.
-        self.write_baseline("spoofed", revision, opportunity="OPP-SOMEONE-ELSE")
+        self.write_contract("spoofed", revision, opportunity="OPP-SOMEONE-ELSE")
         self.point_at("spoofed", commitment_a)
         spoof = self.govkit("verify-contract", "--target", str(self.workspace),
                             "--require-authority", "--enforce")
         self.record(
-            "A baseline points at someone else's commitment",
+            "A contract points at someone else's commitment",
             "refused; the binding is compared, not just the status",
             spoof.returncode != 0 and "binds" in spoof.stdout.lower(),
             f"exit {spoof.returncode}: {[ln.strip() for ln in spoof.stdout.splitlines() if 'spoofed' in ln][:1]}",
@@ -427,15 +427,15 @@ class Pilot:
             f"invalidate -> {code}, then gate exit {after.returncode}",
         )
 
-        # 10. Baseline B replaces A, and A's history survives.
+        # 10. Contract B replaces A, and A's history survives.
         (self.workspace / "features" / "response-approval" / "acceptance.feature").write_text(
             FEATURE_AUTOSEND, encoding="utf-8"
         )
-        self.commit_all("baseline B: the changed behaviour, now proposed")
-        baseline_b = self.write_baseline("response-approval-v1", self.source_revision(),
+        self.commit_all("contract B: the changed behaviour, now proposed")
+        contract_b = self.write_contract("response-approval-v1", self.source_revision(),
                                          opportunity="OPP-PILOT-1")
-        self.commit_all("baseline B pinned")
-        code, body = self.approve(baseline_b)
+        self.commit_all("contract B pinned")
+        code, body = self.approve(contract_b)
         commitment_b = (body.get("data") or {}).get("commitment_id", "")
         if commitment_b:
             self.api("POST", f"/v1/commitments/{commitment_b}/confirmation", {})
@@ -444,7 +444,7 @@ class Pilot:
         renewed = self.govkit("verify-contract", "--target", str(self.workspace),
                               "--require-authority", "--enforce")
         self.record(
-            "Baseline B replaces A; execution readiness returns",
+            "Contract B replaces A; execution readiness returns",
             "new approval; the gate passes again",
             code == 201 and renewed.returncode == 0,
             f"approve B -> {code} ({commitment_b}), gate exit {renewed.returncode}",
@@ -486,7 +486,7 @@ class Pilot:
              "does not authorize work; success is positively confirmed"),
             ("Implementation satisfies A",
              "drift and current authority are both checked; gate passes"),
-            ("A baseline points at someone else's commitment",
+            ("A contract points at someone else's commitment",
              "refused; the binding is compared, not just the status"),
             ("AI adds auto-send behaviour", "changed scope cannot proceed under A"),
             ("Background wording changes",
@@ -495,7 +495,7 @@ class Pilot:
              "enforced does not pass; advisory continues, visibly unverified"),
             ("A is invalidated after a successful build",
              "a fresh check blocks; stale green is not perpetual authorization"),
-            ("Baseline B replaces A; execution readiness returns",
+            ("Contract B replaces A; execution readiness returns",
              "new approval; the gate passes again"),
             ("A's original decision and invalidation remain readable",
              "history is append-only and survives replacement"),
