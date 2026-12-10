@@ -55,7 +55,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   refuses with `agent-integration` and installs nothing. A Codex or Copilot
   project that installed an earlier version keeps its files; `pack verify`
   still passes, and a later `pack apply` is refused and removes nothing until
-  the pack is taken out of the profile.
+  the pack is taken out of the profile. A profile that pins the earlier
+  version is refused with `unavailable-pin`, whatever its agent.
 - **A refused pack names its reason.** The `agent-integration` reason now
   names the pack, the agents it supports and the profile's agent, and
   `govkit pack apply` prints the reasons for an unresolved profile.

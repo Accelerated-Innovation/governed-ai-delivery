@@ -18,7 +18,8 @@ GovKit does not run the loop. It does not start, schedule or re-prompt an agent.
 Claude Code only, from version 2.0.0. The guidance was written for Claude Code and tried only there, and the goal skill writes a prompt for Claude Code's `/goal`.
 
 - A profile whose agent is Codex or Copilot and that selects `loop-engineering` is refused: `loop-engineering supports claude-code only; this profile's agent is codex`. Nothing is installed.
-- A Codex or Copilot project that installed an earlier version keeps its files. `govkit pack verify` still passes for them, and a later `govkit pack apply` is refused with the reason above and removes nothing. To stop the refusal, take `loop-engineering` out of the profile; the next `pack apply` then removes the skills it installed.
+- A Codex or Copilot project that installed an earlier version keeps its files. `govkit pack verify` still passes for them, and a later `govkit pack apply` is refused with the reason above and removes nothing. To stop the refusal, take `loop-engineering` out of the profile; the next `pack apply` then removes the skills it installed. A skill you edited is reported as protected instead, and nothing is removed until you reconcile that file: GovKit does not overwrite or delete your edits.
+- A profile that pins an earlier version of the pack is refused with `unavailable-pin` instead, whatever its agent: the pin is checked first, and this release holds 2.0.0 only.
 
 ## What it needs
 

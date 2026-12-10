@@ -199,6 +199,30 @@ class TestPack:
         assert snapshot(target) == installed
         assert verify_lock(target).ready
 
+    @pytest.mark.parametrize("agent", sorted(AGENT_LAYOUTS))
+    def test_a_pin_on_the_earlier_version_is_refused_as_a_pin(self, tmp_path, agent):
+        # The pin is checked before the agent, so the reason is the pin's.
+        target = tmp_path / "consumer"
+        pin = {"id": PACK, "version": "1.4.2", "source": "bundled"}
+        source = write_profile(target, profile([PACK], agent=agent, pins=[pin]))
+        preview = preview_install(source, target, bundled_catalog(), govkit_version=GOVKIT_VERSION)
+        assert [d.code for d in preview.resolution.decisions] == ["unavailable-pin"]
+
+    def test_an_edited_skill_is_protected_when_the_pack_is_taken_out(self, tmp_path):
+        target = tmp_path / "consumer"
+        source = write_profile(target, profile([PACK], agent=SUPPORTED))
+        apply_install(
+            preview_install(source, target, bundled_catalog(), govkit_version=GOVKIT_VERSION)
+        )
+        skill = target / AGENT_LAYOUTS[SUPPORTED].skills_dir / SKILL / "SKILL.md"
+        skill.write_text(skill.read_text(encoding="utf-8") + "\nmine\n", encoding="utf-8")
+        source = write_profile(target, profile([], agent=SUPPORTED))
+        preview = preview_install(source, target, bundled_catalog(), govkit_version=GOVKIT_VERSION)
+        assert "protected" in {op.action for op in preview.operations}
+        with pytest.raises(PackError):
+            apply_install(preview)
+        assert skill.read_text(encoding="utf-8").endswith("mine\n")
+
     def test_every_reference_a_skill_links_exists(self):
         for name, references in REFERENCES.items():
             source = ROOT / "skills" / name
