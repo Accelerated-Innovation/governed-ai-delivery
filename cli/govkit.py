@@ -31,6 +31,7 @@ import argparse
 
 from .calibrate import register as _register_calibrate
 from .cmd_apply import register as _register_apply
+from .cmd_baseline import register as _register_baseline
 from .cmd_conform import register as _register_conform
 from .cmd_discover import register as _register_discover
 from .cmd_evidence import register as _register_evidence
@@ -78,6 +79,7 @@ _REGISTRARS = (
     _register_init,
     _register_fix,
     _register_evidence,
+    _register_baseline,
     _register_verification_run,
     _register_telemetry,
     _register_doctor,

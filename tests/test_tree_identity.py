@@ -311,3 +311,114 @@ class TestBaselineTag:
         for path, limit in (("link.py", 100), ("dir", 100), ("app.py", 3)):
             with pytest.raises(ti.Unavailable):
                 ti.file_at(repo, head, path, limit)
+
+
+def _commit(repo: Path, name: str) -> str:
+    (repo / name).write_text(name, encoding="utf-8")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", name)
+    return _git(repo, "rev-parse", "HEAD")
+
+
+class TestTagsReaching:
+    """The tags under a prefix whose commit the judged commit descends from (B3, #309)."""
+
+    def test_tags_on_ancestors_are_listed_by_their_short_name(self, repo):
+        first = _git(repo, "rev-parse", "HEAD")
+        _git(repo, "tag", "baseline/1")
+        second = _commit(repo, "b.txt")
+        _git(repo, "tag", "-a", "baseline/2", "-m", "annotated")
+        _commit(repo, "c.txt")
+        assert ti.tags_reaching(repo, "baseline/") == {"baseline/1": first, "baseline/2": second}
+
+    def test_a_tag_on_a_commit_that_is_not_an_ancestor_is_left_out(self, repo):
+        _git(repo, "tag", "baseline/1")
+        _git(repo, "checkout", "-q", "-b", "other")
+        _commit(repo, "other.txt")
+        _git(repo, "tag", "baseline/other")
+        _git(repo, "checkout", "-q", "main")
+        _commit(repo, "main.txt")
+        _git(repo, "tag", "baseline/ahead")
+        _git(repo, "checkout", "-q", "HEAD~1")
+        assert set(ti.tags_reaching(repo, "baseline/")) == {"baseline/1"}
+
+    def test_only_tags_under_the_prefix_count(self, repo):
+        _git(repo, "tag", "v1")
+        _git(repo, "tag", "baselines")
+        _git(repo, "tag", "release/baseline/1")
+        _git(repo, "branch", "baseline/branch")
+        assert ti.tags_reaching(repo, "baseline/") == {}
+
+    def test_a_tag_that_names_no_commit_is_left_out(self, repo):
+        tree = _git(repo, "rev-parse", "HEAD^{tree}")
+        _git(repo, "tag", "baseline/tree", tree)
+        assert ti.tags_reaching(repo, "baseline/") == {}
+
+    def test_a_stated_commit_is_judged_in_place_of_head(self, repo):
+        first = _git(repo, "rev-parse", "HEAD")
+        _commit(repo, "b.txt")
+        _git(repo, "tag", "baseline/2")
+        assert ti.tags_reaching(repo, "baseline/", first) == {}
+
+    @pytest.mark.parametrize("commit", ["", "-x", "no-such-branch", "HEAD~99"])
+    def test_a_commit_that_does_not_exist_is_unavailable(self, repo, commit):
+        with pytest.raises(ti.Unavailable):
+            ti.tags_reaching(repo, "baseline/", commit)
+
+    @pytest.mark.parametrize("prefix", ["", "baseline", "-b/", "a b/", "a*/", "../"])
+    def test_a_prefix_that_is_not_a_plain_folder_is_unavailable(self, repo, prefix):
+        with pytest.raises(ti.Unavailable):
+            ti.tags_reaching(repo, prefix)
+
+    def test_a_directory_that_is_not_a_repository_is_unavailable(self, tmp_path):
+        with pytest.raises(ti.Unavailable):
+            ti.tags_reaching(tmp_path, "baseline/")
+
+
+class TestNearest:
+    def test_of_a_line_of_commits_the_last_is_nearest(self, repo):
+        first = _git(repo, "rev-parse", "HEAD")
+        second = _commit(repo, "b.txt")
+        third = _commit(repo, "c.txt")
+        assert ti.nearest(repo, [first, third, second]) == [third]
+
+    def test_one_commit_is_its_own_nearest(self, repo):
+        head = _git(repo, "rev-parse", "HEAD")
+        assert ti.nearest(repo, [head, head]) == [head]
+
+    def test_commits_on_two_sides_of_a_merge_are_both_nearest(self, repo):
+        _git(repo, "checkout", "-q", "-b", "side")
+        side = _commit(repo, "side.txt")
+        _git(repo, "checkout", "-q", "main")
+        main = _commit(repo, "main.txt")
+        _git(repo, "merge", "-q", "--no-ff", "-m", "merge", "side")
+        assert sorted(ti.nearest(repo, [side, main])) == sorted([side, main])
+
+    def test_no_commit_has_no_nearest(self, repo):
+        assert ti.nearest(repo, []) == []
+
+    def test_something_that_is_not_a_commit_hash_is_unavailable(self, repo):
+        with pytest.raises(ti.Unavailable):
+            ti.nearest(repo, ["HEAD", "--all"])
+
+
+class TestDirectoriesAt:
+    def test_the_directories_a_commit_holds_under_a_path(self, repo):
+        for name in ("features/b_two/acceptance.feature", "features/a_one/nfrs.md"):
+            (repo / name).parent.mkdir(parents=True)
+            (repo / name).write_text("x", encoding="utf-8")
+        (repo / "features" / "README.md").write_text("x", encoding="utf-8")
+        head = _commit(repo, "marker.txt")
+        (repo / "features" / "c_untracked").mkdir()
+        assert ti.directories_at(repo, head, "features") == ["a_one", "b_two"]
+
+    def test_a_commit_without_the_path_holds_none(self, repo):
+        head = _git(repo, "rev-parse", "HEAD")
+        assert ti.directories_at(repo, head, "features") == []
+
+    def test_a_target_below_the_root_reads_its_own_path(self, repo):
+        (repo / "svc" / "features" / "one").mkdir(parents=True)
+        (repo / "svc" / "features" / "one" / "a.txt").write_text("x", encoding="utf-8")
+        head = _commit(repo, "marker.txt")
+        assert ti.directories_at(repo / "svc", head, "features") == ["one"]
+        assert ti.directories_at(repo, head, "features") == []

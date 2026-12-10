@@ -1,0 +1,104 @@
+"""Every agent is told the same three things about a baseline tag (#309).
+
+The guidance is one block, byte-identical wherever it appears: the
+behavior-contract rule, the spec-planning and implementation-plan skills
+(backend and UI) and the level 4 and 5 entry instructions, for Claude Code,
+Codex and Copilot. It applies only to a project that has a `baseline/*` tag,
+and it names no service outside the repository.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parent.parent
+AGENTS = ("claude-code", "codex", "copilot")
+HEADING = "## Baseline tag (skip unless this project has one)"
+
+RULES = {
+    "claude-code": "rules/generic/behavior-contract.md",
+    "codex": "rules/generic/behavior-contract.md",
+    "copilot": "instructions/generic/behavior-contract.instructions.md",
+}
+SKILLS = (
+    "backend/govkit-spec-planning",
+    "backend/govkit-implementation-plan",
+    "ui/govkit-ui-spec-planning",
+    "ui/govkit-ui-implementation-plan",
+)
+ENTRY = {
+    "claude-code": "claude-md",
+    "codex": "agents-md",
+    "copilot": "copilot-instructions",
+}
+
+
+def _files() -> list[Path]:
+    found = []
+    for agent in AGENTS:
+        root = REPO / "agents" / agent
+        found.append(root / RULES[agent])
+        found.extend(root / "skills" / skill / "SKILL.md" for skill in SKILLS)
+        entries = sorted((root / ENTRY[agent]).glob("l[45]-*.md"))
+        assert len(entries) == 11, agent
+        found.extend(entries)
+    return found
+
+
+FILES = _files()
+IDS = [str(path.relative_to(REPO / "agents")) for path in FILES]
+
+
+def _block(path: Path) -> str:
+    text = path.read_text(encoding="utf-8")
+    assert text.count(HEADING) == 1, path
+    rest = text.split(HEADING, 1)[1]
+    end = rest.find("\n## ")
+    return (rest if end < 0 else rest[:end]).strip()
+
+
+def test_the_guidance_reaches_forty_eight_files():
+    assert len(FILES) == 3 * (1 + 4 + 11)
+    assert all(path.is_file() for path in FILES)
+
+
+@pytest.mark.parametrize("path", FILES, ids=IDS)
+def test_the_file_carries_the_guidance(path):
+    assert _block(path)
+
+
+def test_the_guidance_is_byte_identical_everywhere():
+    assert len({_block(path) for path in FILES}) == 1
+
+
+class TestTheBlock:
+    @pytest.fixture(scope="class")
+    def block(self) -> str:
+        return _block(FILES[0])
+
+    def test_it_applies_only_when_the_project_has_a_baseline_tag(self, block):
+        assert "git tag --list 'baseline/*'" in block
+        assert "skip this section" in block
+        assert "you should not mention it" in block
+
+    def test_it_says_to_show_what_planning_changed(self, block):
+        assert "**Show what planning changed.**" in block
+        assert "added, revised or removed" in block
+
+    def test_a_new_baseline_is_a_persons_step(self, block):
+        assert "**A definition change after the baseline needs a new baseline.**" in block
+        assert "a person's step" in block
+        assert "Never create, move or delete a `baseline/*` tag" in block
+
+    def test_it_says_to_run_the_check_before_building(self, block):
+        assert "**Run `govkit baseline check` before building.**" in block
+        assert "govkit baseline check --feature <feature name>" in block
+        for status in ("Exit 0", "Exit 1", "Exit 2"):
+            assert status in block
+
+    def test_it_needs_nothing_outside_the_repository(self, block):
+        lowered = block.lower()
+        for word in ("pdg", "graph", "authority", "commitment", "http"):
+            assert word not in lowered

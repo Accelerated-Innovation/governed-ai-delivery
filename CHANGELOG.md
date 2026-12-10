@@ -36,6 +36,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   works. Setting both a token and a client is refused. A refused sign-in
   exits 1, and no answer from the identity provider exits 3. See ADR 0036
   and `docs/VERIFICATION_RUN.md`. No identity provider was tried.
+- **`govkit baseline check`.** Compares each feature's `acceptance.feature`
+  and `eval_criteria.yaml` in the working tree with the same files at the
+  baseline, and lists the scenarios and criteria added, revised or removed,
+  by identifier. The baseline is the nearest `baseline/*` Git tag behind the
+  current commit; `--baseline TAG` states another. Offline and read-only. It
+  needs no Product Definition Graph and creates no tag. Exits 0 when equal, 1
+  when any feature differs and 2 when it could not start. See
+  `docs/BASELINE_CHECK.md` and ADR 0037 (#309).
+- **Baseline guidance for all three agents.** The behavior-contract rule, the
+  spec-planning and implementation-plan skills (backend and UI) and the level
+  4 and 5 entry instructions carry one section, identical for Claude Code,
+  Codex and Copilot: show what planning changed in the definition files, a
+  definition change after the baseline needs a new baseline from a person,
+  and run `govkit baseline check` before building. It applies only to a
+  project that has a `baseline/*` tag.
 
 ### Changed
 

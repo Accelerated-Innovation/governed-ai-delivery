@@ -222,6 +222,24 @@ A change is rarely one file. Changing a schema means updating starter templates 
 - **Each credential has its own names.** `pdg_signin.SERVICE` is the write credential. The read path does not sign in yet; that and the setting names are open in ADR 0036.
 - **Not verified.** No test reaches an identity provider. The exchange was tried against none.
 
+### Baseline check
+
+`baseline_tag.py` finds a repository's current baseline, `baseline_drift.py` compares a feature's definition with it, `baseline_tree.py` reads both sides, and `cmd_baseline.py` backs `govkit baseline check`. See ADR 0037 and `docs/BASELINE_CHECK.md`.
+
+- **"Baseline" means the `baseline/*` Git tag.** The older `baseline.py`, `baseline_check.py` and `validate-baseline` are the commitment side, which #310 renames "contract". Do not mix the two.
+- **The baseline is derived from Git:** the nearest `baseline/*` tag the judged commit descends from, by ancestry, read from `refs/tags/` only. Never order tags by name or date, and never choose between several: that is an error that names them. No tag is an error, never an empty answer.
+- **GovKit creates no tag.** A new baseline is a person's step.
+- **No graph.** Nothing here opens a connection, and no message, rule or skill text for it may name the Product Definition Graph as a requirement.
+- **`baseline_drift.py` is pure.** It reuses `scenario_identity.py` and `evidence_report.criteria_in` and changes neither. `verification_run.baseline_of` uses its index.
+- **It does not judge.** Any difference is drift. Messages hold identifiers and codes, never a step, a title or a value.
+- **The tree is not trusted.** A link, a non-regular file or a file over 1 MiB is `unreadable`, which is not equal.
+- **`definition_change.py` is separate.** It stays on digest contract version 1 and compares with `--base`.
+- **Public contract.** `CODES` in both modules, the option names and the exit codes (0, 1, 2): add, never rename.
+- **One guidance block.** The section `## Baseline tag (skip unless this project has one)` is byte-identical in the behavior-contract rule, the four planning skills and the level 4 and 5 entry instructions of all three agents; `tests/test_baseline_guidance.py` keeps it so. It applies only when the project has a `baseline/*` tag.
+- **Not yet.** `verification-run build` (#306), `conform --feature` (#307) and the pipeline templates (#312) do not use the resolver.
+- **Not verified.** No test shows that an agent follows the guidance.
+- **Keep aligned.** `tests/test_baseline_tag.py`, `tests/test_baseline_drift.py`, `tests/test_baseline_tree.py`, `tests/test_baseline_guidance.py` and `tests/wheel_baseline_smoke.py` (all three agents).
+
 ### Telemetry export
 
 `telemetry_export.py` backs `govkit telemetry build` (ADR 0033): saved evidence reports written as two OTLP JSON Lines files, events and feature-level gauges. See `docs/TELEMETRY_EXPORT.md`.

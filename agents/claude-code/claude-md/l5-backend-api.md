@@ -193,3 +193,30 @@ Each increment must include:
 ## Authority
 
 Architecture decisions belong to the Architect. Exceptions require an ADR and explicit approval. Claude follows standards — it does not invent them.
+
+## Baseline tag (skip unless this project has one)
+
+Run `git tag --list 'baseline/*'`. If it prints nothing — the default, and
+where most projects are — **skip this section**: nothing in it applies, and
+you should not mention it.
+
+If it prints a tag, the nearest `baseline/*` tag behind the current commit is
+the baseline: the feature definitions that the project's results are counted
+against. A definition is a feature's `acceptance.feature` and
+`eval_criteria.yaml`. Three things follow:
+
+- **Show what planning changed.** When planning touched a definition file,
+  list each scenario and criterion it added, revised or removed. This prints
+  them by identifier:
+
+  ```
+  govkit baseline check --feature <feature name>
+  ```
+
+- **A definition change after the baseline needs a new baseline.** Cutting
+  one is a person's step. Say that a new baseline is needed and for which
+  feature. Never create, move or delete a `baseline/*` tag yourself.
+- **Run `govkit baseline check` before building.** Exit 0: every definition
+  equals the baseline. Exit 1: one differs, so stop and tell the person
+  before you write code. Exit 2: the check could not run, which is not a
+  pass.

@@ -44,7 +44,13 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import evidence_record, evidence_report, scenario_identity, tree_identity
+from . import (
+    baseline_drift,
+    evidence_record,
+    evidence_report,
+    scenario_identity,
+    tree_identity,
+)
 from .evidence import Outcome
 from .features import list_user_features
 from .schema_validation import validate_document
@@ -182,22 +188,11 @@ def baseline_of(
     contract version the baseline was indexed with. None when a file is
     present and cannot be identified, where the graph would not have indexed
     the feature. A feature the baseline lacks has no requirements.
+
+    The index is `baseline_drift.index`, so a run and `govkit baseline check`
+    read a baseline the same way.
     """
-    index: dict[str, tuple[str, str]] = {}
-    if definition is not None:
-        try:
-            scenarios = scenario_identity.read_scenarios(
-                feature, definition, version=digest_version
-            )
-        except scenario_identity.IdentityError:
-            return None
-        index.update({s.id: ("test", s.revision_digest) for s in scenarios})
-    if criteria is not None:
-        listed = evidence_report.criteria_in(criteria, feature)
-        if listed is None:
-            return None
-        index.update({c.id: ("evaluation", c.revision_digest) for c in listed})
-    return index
+    return baseline_drift.index(feature, definition, criteria, digest_version)
 
 
 def _feature_reason(report: Mapping, record: Mapping | None) -> str | None:
