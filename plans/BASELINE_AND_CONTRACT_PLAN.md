@@ -1,0 +1,224 @@
+# Baseline and contract plan
+
+Status: planned. Nothing in this plan is implemented.
+Plan version: 0.1.
+Prepared: 2026-12-09.
+Baseline inspected: govkit 0.24.0, commit 649b097; `discovery-engine` `main` after its pull request 335, read-only.
+Epic: #321. Engine tracking issue: Accelerated-Innovation/discovery-engine#344.
+
+## 1. Purpose and how to use this plan
+
+This plan makes the baseline one thing that GovKit resolves, checks and publishes, so that a delivery pipeline can send results to the Product Definition Graph with no person in the loop and no result recorded against a definition the feature has left.
+
+- Follow current maintainer instructions and CLAUDE.md first. Use this plan for scope, order and completion evidence.
+- Each increment is delivered test first, through its own issue and pull request, under CLAUDE.md *Delivery review*.
+- Update the ledger in Section 9 after each increment. An unchecked item stays unchecked until the behavior is demonstrated.
+- Writing this document implements nothing.
+
+## 2. Background
+
+Group 13 of the delivery lifecycle, "confirm readiness to build", has four steps: write the approved baseline into the repository unchanged, check each feature's readiness, issue the Development Token, and sequence the features into a release. The `aipos` skills do the authoring. GovKit's part is to check, and to carry facts to the graph.
+
+A review on 2026-12-09 started from one claim: nothing calls the graph's requirements ingest or its commitment confirmation. Both halves are true. Only the first is GovKit's to close.
+
+## 3. Evidence
+
+### 3.1 Found by reading the code
+
+1. **Nothing asks the graph to index a baseline.** The graph's documentation names the build repository's pipeline as the caller. GovKit ships no step for it, and `docs/VERIFICATION_RUN.md` leaves it to a person.
+2. **Nothing approves or confirms a commitment outside a fixture.** The only caller is `scripts/aipos_pilot.py`. A real approval would read `COMMITMENT_INCOMPLETE`, so `verify-contract --require-authority --enforce` could not pass.
+3. **The pipeline template cannot hold a working token.** `ci/{github,azure}/verification-run.yml` read a stored `GOVKIT_PDG_SERVICE_TOKEN`. An engine behind an identity provider issues tokens that live at most an hour.
+4. **Two things are called a baseline.** `validate-baseline` and `cli/baseline.py` mean a commitment's record. `verification-run build --baseline` means a Git tag.
+5. **The behavior-contract rule reads the wrong file** (#296), so an agent on an opted-in project skips the start-of-work checks.
+6. **The Development Token record is written under `.govkit/` by another tool,** and GovKit neither defines nor reads it.
+7. **The HTTP rules exist twice,** in `pdg_client.py` and `verification_push.py`.
+
+### 3.2 Found on the harborlight-claims recordings
+
+Three recordings (2026-12-05 to 2026-12-09) ran GovKit 0.24.0 against a deployed graph.
+
+1. **A push against a stale baseline succeeded.** Planning added about 30 lines of scenarios to a feature after the baseline tag. `verification-run build` listed what it left out, exited 0, and `push` sent the rest.
+2. **`conform --feature` could not see it.** Its definition guard compares with `--base`, a commit, not with the baseline tag.
+3. **An expired token stopped a push.** A person fetched a fresh token before every online step.
+4. **Three steps needed a second, reading credential,** to count what the graph held and to read results back.
+5. **Four smaller defects:** #317, #318, #319, #320.
+
+### 3.3 Found in the engine
+
+1. A baseline's predecessor is the one ingested last, not its Git ancestor.
+2. An engine indexes one repository.
+3. A verification run is keyed by its run reference alone.
+4. The `service` role is not bound to a repository and can read nothing.
+5. A verification run does not state the definition it ran against, so the engine cannot see a requirement added after the baseline.
+
+## 4. Decisions
+
+Made by the maintainer on 2026-12-09.
+
+| # | Decision |
+|---|---|
+| D1 | "Baseline" means the `baseline/*` Git tag the graph indexes. The commitment side is renamed "contract" |
+| D2 | The current baseline is derived from Git: the nearest `baseline/*` ancestor tag. It replaces the `GOVKIT_BASELINE_TAG` variable |
+| D3 | This is new feature work. Released commands and settings may be renamed, with a changelog entry and no compatibility layer |
+| D4 | The engine's requirements may change to get the right design. GovKit is not designed around an engine limit |
+| D5 | One engine per organization, not multi-tenant, with several repositories. A product may span repositories |
+| D6 | A feature never spans repositories. Its definition lives in the repository that builds and tests it |
+| D7 | One commitment per opportunity, binding every repository it touches |
+| D8 | A product manager approves a commitment through a skill over the engine's governed write. Never GovKit, never a pipeline |
+| D9 | No person in the loop for a pipeline's credential. Standards-based sign-in only; nothing specific to one identity provider |
+| D10 | GitHub first for Git hosting. Both pipeline templates stay |
+| D11 | GovKit ships the Development Token record schema. The readiness skill keeps writing the record |
+| D12 | Demonstration data in the deployed graph may be cleared or indexed again |
+| D13 | Every change applies to all three coding agents: Claude Code, Codex and Copilot. No agent is the reference and none is deferred |
+| D14 | Loop engineering is the one exception: the loop-engineering skills are for Claude Code only, and the pack stops installing for Codex and Copilot (#322) |
+
+## 5. Design
+
+### 5.1 Principles
+
+1. **The graph enforces its own rules.** GovKit checks early and offline. A guard that lives only in one client protects only that client.
+2. **A baseline is one record, ordered by Git.** The tag and the graph's baseline have one identity and one order.
+3. **A pipeline's credential is bound to its repository,** and can read back what it wrote.
+4. **No person and no stored bearer token in the pipeline.**
+
+### 5.2 The life of a feature
+
+Plan, accept by merging, baseline (tag, publish), build, record, check for drift, push.
+
+### 5.3 Parts
+
+| Part | What it does | Online |
+|---|---|---|
+| Resolver | Finds the current baseline tag from `refs/tags/`; `--baseline` overrides | No |
+| Drift comparer | Compares each feature's definition in the tree with the tag's, by identifier | No |
+| `govkit baseline check` | Exit 0 when equal, 1 on drift | No |
+| `verification-run build` | Withholds a drifted feature whole and exits non-zero; states the definition it ran against | No |
+| `conform --feature` | Escalates on drift; the base defaults to the baseline commit | No |
+| Transport | One module for HTTPS, no redirects, no retries, refused versus unanswered | Yes |
+| Sign-in | Exchanges client credentials for a fresh token on each run | Yes |
+| `govkit baseline publish` | Asks the graph to index the tag; a no-op when indexed | Yes |
+| `verification-run push` | Unchanged in purpose; uses the transport and sign-in | Yes |
+
+### 5.4 Rules kept
+
+- GovKit never approves, confirms, invalidates or replaces a commitment.
+- GovKit creates no tag.
+- The address and every credential come from the environment only.
+- Response text is data: print a status, a reason code and named identifiers only.
+- `verification-run build` stays offline.
+- The read credential and the write credential stay separate.
+- Public sets (codes, exit statuses, check identifiers) are added to, never renamed, from the release that introduces them.
+
+### 5.5 Rules that change
+
+Each needs its ADR and the matching CLAUDE.md edit in the same pull request.
+
+| Today | Becomes | Increment |
+|---|---|---|
+| `push` is the one write GovKit makes to the graph | `baseline publish` is a second | B4 |
+| The baseline tag is never guessed from the tags in Git | It is derived from Git, and the pipeline ensures it is indexed | B3, B5 |
+| `build` exits 0 when anything was built | It exits non-zero when a feature drifted | #306 |
+| The service token is read from the environment as given | It may be obtained by sign-in | B2 |
+
+### 5.6 All three agents
+
+The command-line changes are the same for every agent. The payload changes are made for Claude Code, Codex and Copilot in the same pull request, with identical behavior and byte-identical skill frontmatter (D13). Pipeline templates are chosen by provider, never by agent, and change for GitHub and Azure together.
+
+| Increment | Agent payload work |
+|---|---|
+| B1 #296 | The behavior-contract rule in all three agents reads the one source of the opt-in |
+| B2 #308 | None. Both pipeline templates |
+| B3 #309 | The behavior-contract rule, the spec-planning and implementation-plan skills (backend and UI) and the entry instructions say the same three things: show what planning changed in the definition files; a definition change after the baseline needs a new baseline, which is a person's step; run `govkit baseline check` before building |
+| B3a #306 | None beyond the documentation |
+| B3b #307 | The loop-engineering feature and goal skills, for Claude Code only (D14) |
+| B3c #310 | Every rule, skill, entry instruction and Codex `agents-md` file that names the renamed command or file |
+| B4 #311 | One sentence in agent guidance: the agent never tags or publishes a baseline unless the person says so |
+| B5 #312 | None. Both pipeline templates and `ci/README.md` |
+| B6 #313, B6a #305 | The loop-engineering skills only, for Claude Code only (D14) |
+| B7 #314 | The behavior-contract rule in all three agents |
+| B8 #315, B9 #316 | None |
+| B10 #322 | The pack supports Claude Code only; a Codex or Copilot profile that selects it is refused |
+| #320 | The planning skills install through a pack for all three agents, from one agent-neutral source under `extensions/` |
+
+Completion evidence for any increment with payload work:
+
+- the three agents' inventories are diffed before and after, and match;
+- `pytest -k parity`, `tests/test_agent_skills.py` and `tests/test_govkit.py` pass;
+- the installed-wheel smoke runs the increment for all three agents;
+- loop-engineering changes are tried with Claude Code only (D14).
+
+D14 differs from CLAUDE.md, which says the four loop-engineering skills install for all three agents. B10 (#322) changes the pack and that line together. Until it merges the pack still installs for all three, and this plan owes no Codex or Copilot work for those skills.
+
+## 6. Increments
+
+| ID | Issue | Increment | Waits for |
+|---|---|---|---|
+| B1 | #296 | One source for the authority opt-in | — |
+| B2 | #308 | One transport and a sign-in | — |
+| B3 | #309 | Resolver, drift comparer, `govkit baseline check` | — |
+| B3a | #306 | `verification-run build` stops on drift | B3 |
+| B3b | #307 | `conform --feature` checks the definition against the baseline | B3 |
+| B3c | #310 | Rename the commitment side to contract | — |
+| B4 | #311 | `govkit baseline publish` | B2, B3 |
+| B5 | #312 | Unattended pipeline templates; both variables removed | B4, engine #337, #338 |
+| B6 | #313 | The run states its definition | B3, engine #336 |
+| B6a | #305 | Agent runs on the same contract version | B6, engine package 34 |
+| B7 | #314 | `verify-contract` on baseline-bound commitments | B3c, engine #340 |
+| B8 | #315 | Feature identifiers unique within a repository | — |
+| B9 | #316 | Development Token record schema | — |
+| B10 | #322 | The loop-engineering pack installs for Claude Code only | — |
+
+Found on the recordings and independent of the rest: #317, #318, #319, #320.
+
+**Order.** B1, then B2 and B3 in either order, then B3a, B3b, B3c and B4. B8, B9, B10 and the four recording issues fit anywhere. B10 is best done before B3b, so the loop skills change once. B5, B6 and B7 wait for the engine.
+
+**B5 must not ship before engine #337.** Unattended publishing can otherwise index baselines out of order.
+
+**Names are decided before B3 ships,** because `govkit baseline` and the renamed contract commands become public together (D1).
+
+## 7. Engine dependencies
+
+Issues in `Accelerated-Innovation/discovery-engine`, each with draft Gherkin. Tracking issue #344 there.
+
+| Engine issue | Requirement | GovKit increment it unblocks |
+|---|---|---|
+| #337 | Baselines ordered by Git ancestry; the tag time is recorded | B5 |
+| #338 | A service credential bound to one repository, with a baseline read; the ingest report states the digest contract version | B5 |
+| #341 | Several repositories per engine | A second team |
+| #342 | A run keyed by repository and run reference | A second team |
+| #343 | A read that names a feature requires the repository when the identifier is shared | A second team |
+| #336 | A run states its definition and digest contract version | B6 |
+| #339 | The pipeline's own identity is the credential | Removes the stored client secret |
+| #340 | A commitment binds indexed baselines; the engine confirms it from the index | B7 |
+
+Its Gate 0 packages 34 to 36 are in step with this plan, with three changes recorded on #344: 34 shares one contract version with #336; 35 follows #337 and #338; 36 starts lead time at the tag time.
+
+## 8. Not verified
+
+- No pipeline template has run on either provider.
+- The recordings used Claude Code only. Nothing in this plan has been tried with Codex or Copilot.
+- No test reaches a real graph.
+- What the engine's confirmation step protects inside its commitment service was not traced. Engine #340 depends on it.
+- What the deployed identity provider supports for engine #339 was not checked.
+- What a read returns today for a feature identifier two repositories share was not traced.
+- #317 was reported from a recording run and was not reproduced while this plan was written.
+
+## 9. Ledger
+
+| ID | Issue | State | Evidence |
+|---|---|---|---|
+| B1 | #296 | open | |
+| B2 | #308 | open | |
+| B3 | #309 | open | |
+| B3a | #306 | open | |
+| B3b | #307 | open | |
+| B3c | #310 | open | |
+| B4 | #311 | open | |
+| B5 | #312 | blocked: engine #337, #338 | |
+| B6 | #313 | blocked: engine #336 | |
+| B6a | #305 | blocked: engine package 34 | |
+| B7 | #314 | blocked: engine #340 | |
+| B8 | #315 | open | |
+| B9 | #316 | open | |
+| B10 | #322 | open | |
+| — | #317, #318, #319, #320 | open | |
