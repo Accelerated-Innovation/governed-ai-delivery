@@ -83,7 +83,7 @@ The tag, commit and identifiers above are examples.
 The behavior-contract rule, the spec-planning and implementation-plan skills (backend and UI) and the level 4 and 5 entry instructions carry one section, identical for Claude Code, Codex and Copilot. It applies only when `git tag --list 'baseline/*'` prints a tag:
 
 1. Show what planning changed in the definition files.
-2. A definition change after the baseline needs a new baseline, which is a person's step. The agent never creates, moves or deletes a baseline tag.
+2. A definition change after the baseline needs a new baseline, which is a person's step. The agent never creates, moves or deletes a baseline tag, and never runs `govkit baseline publish` unless the person says so.
 3. Run `govkit baseline check` before building. On exit 1 the agent stops and tells the person. Exit 0 is stated as what it is: no compared scenario or criterion differs.
 
 In the behavior-contract rule the section has its own condition. The rule's opening says so, because the rest of that rule applies only to a project that uses a graph.
@@ -100,5 +100,7 @@ In the behavior-contract rule the section has its own condition. The rule's open
 - **It is not a gate.** An equal answer says the definitions match the tag. It does not say that anyone reviewed the tag, or that tests ran.
 - **Not yet connected.** `govkit verification-run build` and `govkit conform --feature` do not use this check yet (#306, #307), and the pipeline templates still read `GOVKIT_BASELINE_TAG` (#312).
 - **Not verified.** No test shows that an agent follows the guidance.
+
+To ask a Product Definition Graph to index the tag, see [baseline publish](BASELINE_PUBLISH.md).
 
 See [ADR 0037](../plans/decisions/0037-baseline-derived-from-git.md).

@@ -56,6 +56,21 @@ def govkit(*args, expected=0):
     return result.stdout + result.stderr
 
 
+def publish(target):
+    """`baseline publish` with no graph setting in the environment: exit 2."""
+    environment = {k: v for k, v in os.environ.items() if not k.startswith("GOVKIT_PDG_")}
+    result = subprocess.run(
+        COMMAND + ["baseline", "publish", "--target", str(target), "--repository", "acme/claims"],
+        capture_output=True,
+        text=True,
+        stdin=subprocess.DEVNULL,
+        env=environment,
+    )
+    assert result.returncode == 2, (result.returncode, result.stdout, result.stderr)
+    assert result.stdout == ""
+    return result.stderr
+
+
 # A caller's Git location must not send these commands to another repository.
 GIT_LOCATION = (
     "GIT_DIR",
@@ -146,6 +161,11 @@ def baseline_run(workspace, agent):
     after = sorted(p.as_posix() for p in target.rglob("*") if ".git/" not in p.as_posix())
     assert after == before
     assert "1 removed" in govkit(*check, expected=1)
+    # Publishing needs an address and a credential from the environment; without
+    # them nothing is sent. No graph is reached here.
+    refused = publish(target)
+    assert "GOVKIT_PDG_URL" in refused and "GOVKIT_PDG_SERVICE_TOKEN" in refused
+    assert "govkit baseline publish` unless the person says so" in " ".join(guidance.split())
     print(f"  {agent}: the tag was found and the definitions compared [synthetic-fixture]")
     return guidance
 

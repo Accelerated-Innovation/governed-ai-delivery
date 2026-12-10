@@ -29,6 +29,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- **`govkit baseline publish` asks the Product Definition Graph to index the
+  baseline tag** (#311, ADR 0040). It sends the repository (`--repository
+  OWNER/NAME`) and the resolved `baseline/*` tag and nothing else; the graph
+  reads the tag from the Git host, so push it first. GovKit creates no tag.
+  The address and the credential are the environment settings
+  `verification-run push` uses. Exit 0: indexed at the local tag's commit.
+  Exit 1: the graph refused, indexed another commit (`commit-differs`) or left
+  a package out (`package-failed`). Exit 2: nothing was sent. Exit 3: no usable
+  answer; running it again is safe. This is the second write GovKit makes to
+  the graph. No test reaches a real graph. The baseline tag guidance of all
+  three agents now says never to run it unless the person says so; run
+  `govkit upgrade` to receive it. See `docs/BASELINE_PUBLISH.md`.
 - **`govkit doctor` D021** warns when `authority.source` in
   `.govkit/skill_context.yaml` differs from the marker. The marker decides.
   The next `govkit upgrade` to a newer version rewrites the copy;
