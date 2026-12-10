@@ -298,7 +298,7 @@ jobs:
           cd /tmp
           /tmp/wheel-smoke-venv/bin/python -c '
           import json, sys
-          from cli import paths, baseline
+          from cli import paths, behavior_contract
 
           fixtures = paths.GOVERNANCE_DIR / "fixtures" / "behavior-contract"
           schema = paths.GOVERNANCE_DIR / "schemas" / "behavior_contract.schema.json"
@@ -309,14 +309,14 @@ jobs:
                   sys.exit("MISSING FROM WHEEL: %s" % required)
 
           golden = (fixtures / "valid" / "support-response.digest").read_text().strip()
-          digest = baseline.compute_digest(json.loads(valid.read_text(encoding="utf-8")))
+          digest = behavior_contract.compute_digest(json.loads(valid.read_text(encoding="utf-8")))
           if digest != golden:
               sys.exit("DIGEST MISMATCH from wheel: %s != %s" % (digest, golden))
 
           invalid = list((fixtures / "invalid").glob("*.json"))
           if not invalid:
               sys.exit("MISSING FROM WHEEL: conformance fixtures under invalid/")
-          print("baseline contract OK from wheel: %s, %d invalid fixtures" % (digest, len(invalid)))
+          print("behavior contract OK from wheel: %s, %d invalid fixtures" % (digest, len(invalid)))
           '
 
       - name: Declarative profiles preview and apply from the wheel
