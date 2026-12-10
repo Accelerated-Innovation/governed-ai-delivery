@@ -1,0 +1,21 @@
+{
+  "feature_id": "AI-124",
+  "decision": "approved",
+  "score": 10.5,
+  "blockers": [],
+  "draft_version": "draft-1",
+  "ts": "2026-08-24T15:04:00+00:00",
+  "kind": "execution_readiness",
+  "authoritative": true,
+  "product_approval": {
+    "commitment_id": "cmt-42761531-2198-4d8b-8776-6160f1c4dbcd",
+    "verified_at": "2026-08-24T15:03:41+00:00"
+  },
+  "states": [
+    "approved_for_scope",
+    "authority_verified",
+    "locally_executable",
+    "prepared"
+  ],
+  "reason": "ready: the package is complete and the approval was verified"
+}

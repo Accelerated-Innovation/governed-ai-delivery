@@ -492,6 +492,18 @@ class TestTheCommand:
         )  # fmt: skip
         assert code == 2 and "two different output files" in said
 
+    def test_two_spellings_of_one_file_are_one_output(self, tmp_path, monkeypatch, capsys):
+        target = tmp_path / "target"
+        (tmp_path / "out").mkdir()
+        target.mkdir()
+        code, _, said = _run(
+            monkeypatch, capsys, "--target", target, "--report", REPORT,
+            "--logs-output", tmp_path / "out" / ".." / "a.jsonl",
+            "--metrics-output", tmp_path / "a.jsonl",
+        )  # fmt: skip
+        assert code == 2 and "two different output files" in said
+        assert not (tmp_path / "a.jsonl").exists()
+
     def test_nothing_recorded_exits_1_and_writes_nothing(self, tmp_path, monkeypatch, capsys):
         target, out = tmp_path / "project", tmp_path / "out"
         target.mkdir(), out.mkdir()
