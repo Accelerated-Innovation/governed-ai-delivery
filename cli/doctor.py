@@ -1257,7 +1257,10 @@ def _check_development_token_records(
             file=problem.file,
             message=problem.message,
             suggested_action=(
-                "Write the record again with the skill that issues Development Tokens. "
+                "Move records that are no longer needed out of the directory, so that every "
+                "record is read. See docs/DEVELOPMENT_TOKEN.md."
+                if problem.category == development_token.NOT_CHECKED
+                else "Write the record again with the skill that issues Development Tokens. "
                 "See docs/DEVELOPMENT_TOKEN.md for the fields."
             ),
         )

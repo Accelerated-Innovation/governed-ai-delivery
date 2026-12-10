@@ -139,6 +139,22 @@ class TestDoctor:
         (finding,) = _found(target)
         assert finding.category == "development-token-unreadable"
 
+    def test_records_past_the_limit_are_reported_as_not_checked(self, target, monkeypatch):
+        """A partial inspection must not look clean."""
+        monkeypatch.setattr(token, "MAX_RECORDS", 2)
+        for number in range(4):
+            _record(target, f"AI-{number}.json")
+        (finding,) = _found(target)
+        assert finding.severity == "warning"
+        assert finding.category == "development-token-not-checked"
+        assert "2" in finding.message and finding.file == ".govkit/tokens"
+
+    def test_records_within_the_limit_add_no_finding(self, target, monkeypatch):
+        monkeypatch.setattr(token, "MAX_RECORDS", 2)
+        for number in range(2):
+            _record(target, f"AI-{number}.json")
+        assert _found(target) == []
+
     def test_a_link_is_not_followed(self, target, tmp_path_factory):
         outside = tmp_path_factory.mktemp("outside") / "secret.json"
         outside.write_text(json.dumps({"decision": "granted"}), encoding="utf-8")

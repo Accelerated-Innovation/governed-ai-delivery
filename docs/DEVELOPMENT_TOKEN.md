@@ -66,6 +66,8 @@ The schema is `governance/schemas/development-token.schema.json`. Two examples a
 - is a link, is not a regular file, is larger than 64 KiB or is not one JSON object (`development-token-unreadable`); or
 - does not match the schema (`development-token-invalid`).
 
+At most 1,000 records are read, in file-name order. When there are more, one further warning says how many were not checked (`development-token-not-checked`), so a partial inspection never looks clean.
+
 ```
 D022  .govkit/tokens/AI-124.json
       The record does not match the Development Token schema at: /decision, /kind (missing).

@@ -51,7 +51,8 @@ MAX_RECORDS = 1000
 UNREADABLE = "development-token-unreadable"
 INVALID = "development-token-invalid"
 #: A public contract: add, never rename.
-CATEGORIES = (UNREADABLE, INVALID)
+NOT_CHECKED = "development-token-not-checked"
+CATEGORIES = (UNREADABLE, INVALID, NOT_CHECKED)
 
 _NAMED = 10  # places named in one finding before the rest are counted
 
@@ -102,6 +103,15 @@ def inspect(target: Path) -> list[Problem]:
     )
     validator = Draft202012Validator(schema, format_checker=FormatChecker())
     problems = []
+    if len(names) > MAX_RECORDS:
+        problems.append(
+            Problem(
+                DIRECTORY,
+                NOT_CHECKED,
+                f"{len(names) - MAX_RECORDS} record(s) were not checked: only the first "
+                f"{MAX_RECORDS}, by file name, are read.",
+            )
+        )
     for name in names[:MAX_RECORDS]:
         file = f"{DIRECTORY}/{name}"
         document = _read(directory / name)
