@@ -1,8 +1,8 @@
 # Baseline and contract plan
 
 Status: planned. Nothing in this plan is implemented.
-Plan version: 0.2.
-Prepared: 2026-12-09. Revised: 2026-12-10 (D15, D16, Section 5.7).
+Plan version: 0.3.
+Prepared: 2026-12-09. Revised: 2026-12-10 (D15 to D19, Section 5.7).
 Baseline inspected: govkit 0.24.0, commit 649b097; `discovery-engine` `main` after its pull request 335, read-only.
 Epic: #321. Engine tracking issue: Accelerated-Innovation/discovery-engine#344.
 
@@ -53,7 +53,7 @@ Three recordings (2026-12-05 to 2026-12-09) ran GovKit 0.24.0 against a deployed
 
 ## 4. Decisions
 
-Made by the maintainer on 2026-12-09; D15 and D16 on 2026-12-10.
+Made by the maintainer on 2026-12-09; D15 to D19 on 2026-12-10. This section is the record of these decisions: nothing that decides this work is kept only in an issue comment or a session note.
 
 | # | Decision |
 |---|---|
@@ -61,7 +61,7 @@ Made by the maintainer on 2026-12-09; D15 and D16 on 2026-12-10.
 | D2 | The current baseline is derived from Git: the nearest `baseline/*` ancestor tag. It replaces the `GOVKIT_BASELINE_TAG` variable |
 | D3 | This is new feature work. Released commands and settings may be renamed, with a changelog entry and no compatibility layer |
 | D4 | The engine's requirements may change to get the right design. GovKit is not designed around an engine limit |
-| D5 | One engine per organization, not multi-tenant, with several repositories. A product may span repositories |
+| D5 | One engine per organization, deployed as a container, not multi-tenant, with several repositories. A product may span repositories |
 | D6 | A feature never spans repositories. Its definition lives in the repository that builds and tests it |
 | D7 | One commitment per opportunity, binding every repository it touches |
 | D8 | A product manager approves a commitment through a skill over the engine's governed write. Never GovKit, never a pipeline |
@@ -73,6 +73,9 @@ Made by the maintainer on 2026-12-09; D15 and D16 on 2026-12-10.
 | D14 | Loop engineering is the one exception: the loop-engineering skills are for Claude Code only, and the pack stops installing for Codex and Copilot (#322) |
 | D15 | GovKit is open source and complete without the graph. The graph is an optional extension that most projects do not have. No command, check, rule or template outside the graph's own parts may need it, name it as a requirement or change its result because of it |
 | D16 | When the graph cannot be reached, GovKit carries on and the graph is not updated. Only the authority gate, which a project installs on purpose, stops a merge |
+| D17 | A pipeline job that could not reach the graph passes with a warning that names what was not sent. A refusal or a wrong setting still fails it. A missed run is sent by running the job again; no queue is planned |
+| D18 | A definition reaches a team's repository when a person runs the feature-authoring skill's baseline mode there. There is no central definition repository, and the engine writes nothing to Git |
+| D19 | A hosted pipeline can reach the engine over HTTPS. The design assumes no private network path |
 
 ## 5. Design
 
@@ -154,7 +157,9 @@ D14 differs from CLAUDE.md, which says the four loop-engineering skills install 
 
 ### 5.7 Without the graph, and when it does not answer
 
-D15 and D16 as rules for every increment.
+D15, D16 and D17 as rules for every increment.
+
+D17 was proposed from D15 and D16 and accepted by the maintainer on 2026-12-10. Text in this repository calls the graph an optional extension and says nothing more about how it is offered.
 
 **A project with no graph.**
 
