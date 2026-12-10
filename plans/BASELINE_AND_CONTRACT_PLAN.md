@@ -1,8 +1,8 @@
 # Baseline and contract plan
 
 Status: planned. Nothing in this plan is implemented.
-Plan version: 0.1.
-Prepared: 2026-12-09.
+Plan version: 0.2.
+Prepared: 2026-12-09. Revised: 2026-12-10 (D15, D16, Section 5.7).
 Baseline inspected: govkit 0.24.0, commit 649b097; `discovery-engine` `main` after its pull request 335, read-only.
 Epic: #321. Engine tracking issue: Accelerated-Innovation/discovery-engine#344.
 
@@ -53,7 +53,7 @@ Three recordings (2026-12-05 to 2026-12-09) ran GovKit 0.24.0 against a deployed
 
 ## 4. Decisions
 
-Made by the maintainer on 2026-12-09.
+Made by the maintainer on 2026-12-09; D15 and D16 on 2026-12-10.
 
 | # | Decision |
 |---|---|
@@ -71,6 +71,8 @@ Made by the maintainer on 2026-12-09.
 | D12 | Demonstration data in the deployed graph may be cleared or indexed again |
 | D13 | Every change applies to all three coding agents: Claude Code, Codex and Copilot. No agent is the reference and none is deferred |
 | D14 | Loop engineering is the one exception: the loop-engineering skills are for Claude Code only, and the pack stops installing for Codex and Copilot (#322) |
+| D15 | GovKit is open source and complete without the graph. The graph is an optional extension that most projects do not have. No command, check, rule or template outside the graph's own parts may need it, name it as a requirement or change its result because of it |
+| D16 | When the graph cannot be reached, GovKit carries on and the graph is not updated. Only the authority gate, which a project installs on purpose, stops a merge |
 
 ## 5. Design
 
@@ -119,6 +121,7 @@ Each needs its ADR and the matching CLAUDE.md edit in the same pull request.
 | The baseline tag is never guessed from the tags in Git | It is derived from Git, and the pipeline ensures it is indexed | B3, B5 |
 | `build` exits 0 when anything was built | It exits non-zero when a feature drifted | #306 |
 | The service token is read from the environment as given | It may be obtained by sign-in | B2 |
+| The `verification-run.yml` job fails when the graph gives no answer | It passes with a warning; a refusal still fails it | B5 |
 
 ### 5.6 All three agents
 
@@ -148,6 +151,32 @@ Completion evidence for any increment with payload work:
 - loop-engineering changes are tried with Claude Code only (D14).
 
 D14 differs from CLAUDE.md, which says the four loop-engineering skills install for all three agents. B10 (#322) changes the pack and that line together. Until it merges the pack still installs for all three, and this plan owes no Codex or Copilot work for those skills.
+
+### 5.7 Without the graph, and when it does not answer
+
+D15 and D16 as rules for every increment.
+
+**A project with no graph.**
+
+- Nothing is installed, selected or run for the graph by default. The graph's templates are in no manifest and do nothing until a project configures them.
+- A project with no `baseline/*` tag behaves as it does today. `conform --feature` keeps its base and adds no drift check, and no command fails for the missing tag. Only `govkit baseline check` and `verification-run build`, which are asked for a baseline, say that there is none.
+- The resolver, the drift comparer and `govkit baseline check` read Git only. A project may use baseline tags with no graph.
+- Agent guidance about baselines is conditional: it applies when the project has a baseline tag, and says nothing to do otherwise.
+- No graph address or credential is asked for unless an online command is run.
+
+**A project with a graph that does not answer.**
+
+| Step | Result | Work continues |
+|---|---|---|
+| Every offline command, check and gate | Unchanged. None opens a connection | Yes |
+| `verification-run push`, `baseline publish` | Exit 3. Nothing is retried. Running the same step again is safe | Yes |
+| The `verification-run.yml` and `baseline.yml` jobs | Pass with a warning that names what was not sent. A refusal (exit 1) or a wrong setting (exit 2) still fails the job | Yes |
+| `verify-contract` and `verify-authority` without `--enforce` | Report that authority could not be read, exit 0 | Yes |
+| The same with `--enforce` (`pdg-authority-gate.yml`) | Exit 1 | No: merges wait. This is the gate's purpose, and it is installed only on purpose |
+
+- A later run does not send an earlier build's results. A missed run is sent by running that job again.
+- A baseline that was not published is published by the next run of `baseline.yml`, because publishing is a no-op when the tag is indexed.
+- Today the `verification-run.yml` job fails when the graph does not answer. B5 changes it.
 
 ## 6. Increments
 
@@ -196,6 +225,7 @@ Its Gate 0 packages 34 to 36 are in step with this plan, with three changes reco
 ## 8. Not verified
 
 - No pipeline template has run on either provider.
+- No outage was produced. Section 5.7 describes today's behavior from reading the code and templates.
 - The recordings used Claude Code only. Nothing in this plan has been tried with Codex or Copilot.
 - No test reaches a real graph.
 - What the engine's confirmation step protects inside its commitment service was not traced. Engine #340 depends on it.
