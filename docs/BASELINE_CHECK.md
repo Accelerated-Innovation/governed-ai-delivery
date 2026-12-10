@@ -6,12 +6,15 @@ You do not need a Product Definition Graph to use it. A project with no `baselin
 
 ## What a baseline is
 
-A baseline is a Git tag named `baseline/<anything>`, for example `baseline/2026-12-10`. It marks the feature definitions a team agreed to build. A person creates it:
+A baseline is a Git tag named `baseline/<anything>`, for example `baseline/2026-12-10`. It marks the feature definitions a team agreed to build. A person creates it, after committing the definitions it is meant to hold:
 
 ```
+git commit -m "Approved definitions"   # the tag holds only what is committed
 git tag baseline/2026-12-10
 git push origin baseline/2026-12-10
 ```
+
+A tag made before the approved definitions were committed does not hold them, and the check reports drift. Do not put a second `baseline/*` tag on a commit that has one: the check then cannot choose and exits 2.
 
 GovKit never creates, moves or deletes a tag.
 
@@ -70,7 +73,7 @@ The tag, commit and identifiers above are examples.
 
 | Message says | What to do |
 |---|---|
-| No `baseline/*` tag is on this commit or an ancestor | Create a baseline tag, or fetch tags (`git fetch --tags`). A shallow clone may not hold the tag |
+| No `baseline/*` tag is on this commit or an ancestor | Create a baseline tag, or fetch tags (`git fetch --tags`). In a shallow clone the message says so: fetch the full history (`git fetch --unshallow --tags`) |
 | Several `baseline/*` tags are nearest | Two tags are on one commit, or on two sides of a merge. State one with `--baseline` |
 | The stated baseline is not a tag | `--baseline` takes a tag name, not a branch or a commit hash |
 | `--feature` matched no feature | The name is in neither the tree nor the baseline. The message lists the names that are |
@@ -81,13 +84,18 @@ The behavior-contract rule, the spec-planning and implementation-plan skills (ba
 
 1. Show what planning changed in the definition files.
 2. A definition change after the baseline needs a new baseline, which is a person's step. The agent never creates, moves or deletes a baseline tag.
-3. Run `govkit baseline check` before building. On exit 1 the agent stops and tells the person.
+3. Run `govkit baseline check` before building. On exit 1 the agent stops and tells the person. Exit 0 is stated as what it is: no compared scenario or criterion differs.
+
+In the behavior-contract rule the section has its own condition. The rule's opening says so, because the rest of that rule applies only to a project that uses a graph.
 
 ## Limits
 
 - **It does not judge.** Any difference is drift. Whether an edit weakens a scenario is your call.
 - **A change to `eval_criteria.yaml` revises every criterion in it.** A criterion's digest is its whole file's.
-- **Data-form criteria are not compared.** They have no identifiers.
+- **Data-form criteria are not compared.** They have no identifiers. A change to one leaves the check at exit 0.
+- **A tag above `Feature:` is not compared.** It is in no scenario's digest, so a change to that line alone leaves the check at exit 0.
+- **At most 50 identifiers are named for one feature.** The rest are counted. There is no JSON form yet.
+- **The agent's own lookup is plain Git.** In a shallow clone `git tag --list` can print nothing for a project that has a baseline, and the agent then skips the section. The command itself says when the clone is shallow.
 - **`nfrs.md` and `plan.md` are not compared.**
 - **It is not a gate.** An equal answer says the definitions match the tag. It does not say that anyone reviewed the tag, or that tests ran.
 - **Not yet connected.** `govkit verification-run build` and `govkit conform --feature` do not use this check yet (#306, #307), and the pipeline templates still read `GOVKIT_BASELINE_TAG` (#312).

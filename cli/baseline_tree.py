@@ -51,9 +51,13 @@ def _tree_file(path: Path) -> bytes | None:
     if not stat.S_ISREG(status.st_mode) or status.st_size > MAX_BYTES:
         raise _Unreadable
     try:
-        return path.read_bytes()
+        with open(path, "rb") as handle:
+            data = handle.read(MAX_BYTES + 1)
     except OSError:
         raise _Unreadable from None
+    if len(data) > MAX_BYTES:  # It grew after its size was read.
+        raise _Unreadable
+    return data
 
 
 def tree_files(target: Path, feature: str) -> baseline_drift.Files:
@@ -110,7 +114,13 @@ def check(
         raise CheckError(str(exc)) from None
     except tree_identity.Unavailable as exc:
         raise CheckError(f"the baseline cannot be read: {exc}") from None
-    known = sorted({path.name for path in list_user_features(target / _FEATURES)} | set(at_tag))
+    try:
+        in_tree = {path.name for path in list_user_features(target / _FEATURES)}
+    except OSError as exc:
+        raise CheckError(
+            f"the {_FEATURES} directory cannot be read: {type(exc).__name__}"
+        ) from None
+    known = sorted(in_tree | set(at_tag))
     unknown = sorted(set(features) - set(known))
     if unknown:
         raise CheckError(

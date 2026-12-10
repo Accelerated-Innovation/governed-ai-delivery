@@ -233,9 +233,10 @@ A change is rarely one file. Changing a schema means updating starter templates 
 - **`baseline_drift.py` is pure.** It reuses `scenario_identity.py` and `evidence_report.criteria_in` and changes neither. `verification_run.baseline_of` uses its index.
 - **It does not judge.** Any difference is drift. Messages hold identifiers and codes, never a step, a title or a value.
 - **The tree is not trusted.** A link, a non-regular file or a file over 1 MiB is `unreadable`, which is not equal.
+- **A listed tag is not read again.** `tree_identity.tags_reaching` takes each tag's commit from the listing that passed the ancestry filter, and a Git failure there is an error, never a tag left out.
 - **`definition_change.py` is separate.** It stays on digest contract version 1 and compares with `--base`.
 - **Public contract.** `CODES` in both modules, the option names and the exit codes (0, 1, 2): add, never rename.
-- **One guidance block.** The section `## Baseline tag (skip unless this project has one)` is byte-identical in the behavior-contract rule, the four planning skills and the level 4 and 5 entry instructions of all three agents; `tests/test_baseline_guidance.py` keeps it so. It applies only when the project has a `baseline/*` tag.
+- **One guidance block.** The section `## Baseline tag (skip unless this project has one)` is byte-identical in the behavior-contract rule, the four planning skills and the level 4 and 5 entry instructions of all three agents; `tests/test_baseline_guidance.py` keeps it so. It applies only when the project has a `baseline/*` tag. The rule's opening exempts the section from the rule's own graph condition; keep that. Exit 0 is worded as what the check compares: do not restore "every definition equals the baseline".
 - **Not yet.** `verification-run build` (#306), `conform --feature` (#307) and the pipeline templates (#312) do not use the resolver.
 - **Not verified.** No test shows that an agent follows the guidance.
 - **Keep aligned.** `tests/test_baseline_tag.py`, `tests/test_baseline_drift.py`, `tests/test_baseline_tree.py`, `tests/test_baseline_guidance.py` and `tests/wheel_baseline_smoke.py` (all three agents).

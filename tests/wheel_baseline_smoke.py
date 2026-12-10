@@ -56,6 +56,19 @@ def govkit(*args, expected=0):
     return result.stdout + result.stderr
 
 
+# A caller's Git location must not send these commands to another repository.
+GIT_LOCATION = (
+    "GIT_DIR",
+    "GIT_WORK_TREE",
+    "GIT_INDEX_FILE",
+    "GIT_OBJECT_DIRECTORY",
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    "GIT_COMMON_DIR",
+    "GIT_NAMESPACE",
+    "GIT_PREFIX",
+)
+
+
 def git(target, *args):
     subprocess.run(
         ["git", "-c", "user.name=smoke", "-c", "user.email=smoke@example.invalid", *args],
@@ -63,6 +76,7 @@ def git(target, *args):
         check=True,
         capture_output=True,
         stdin=subprocess.DEVNULL,
+        env={k: v for k, v in os.environ.items() if k not in GIT_LOCATION},
     )
 
 

@@ -55,6 +55,19 @@ class Baseline:
     stated: bool  # True when a caller named the tag; False when it was derived
 
 
+def _shallow_note(target: Path) -> str:
+    try:
+        shallow = tree_identity.is_shallow(target)
+    except tree_identity.Unavailable:
+        return ""
+    if not shallow:
+        return ""
+    return (
+        ". This clone is shallow, so a tag behind the history it holds is missing: "
+        "fetch the full history and the tags"
+    )
+
+
 def resolve(target: Path, stated: str | None = None, *, commit: str = "HEAD") -> Baseline:
     """The baseline for `commit` in the repository at `target`. Raises `BaselineError`.
 
@@ -74,7 +87,7 @@ def resolve(target: Path, stated: str | None = None, *, commit: str = "HEAD") ->
     if not tags:
         raise BaselineError(
             NO_BASELINE,
-            f"no {PREFIX}* tag is on this commit or an ancestor of it",
+            f"no {PREFIX}* tag is on this commit or an ancestor of it" + _shallow_note(target),
         )
     candidates = sorted(name for name, found in tags.items() if found in last)
     if len(candidates) != 1:

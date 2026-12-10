@@ -229,7 +229,8 @@ against. A definition is a feature's `acceptance.feature` and
 - **A definition change after the baseline needs a new baseline.** Cutting
   one is a person's step. Say that a new baseline is needed and for which
   feature. Never create, move or delete a `baseline/*` tag yourself.
-- **Run `govkit baseline check` before building.** Exit 0: every definition
-  equals the baseline. Exit 1: one differs, so stop and tell the person
-  before you write code. Exit 2: the check could not run, which is not a
-  pass.
+- **Run `govkit baseline check` before building.** Exit 0: no scenario or
+  criterion it compares differs from the baseline. Exit 1: one differs, so
+  stop and tell the person before you write code. Exit 2: the check could
+  not run, which is not a pass. It does not compare a tag above `Feature:`
+  or data-form criteria: if you changed either, tell the person.

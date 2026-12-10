@@ -280,19 +280,43 @@ def tags_reaching(target: Path, prefix: str, commit: str = "HEAD") -> dict[str, 
         target,
         "for-each-ref",
         f"--merged={commit}",
-        "--format=%(refname)",
+        "--format=%(refname) %(objecttype) %(objectname) %(*objecttype) %(*objectname)",
         f"refs/tags/{prefix}",
     )
-    names = [line[len("refs/tags/") :] for line in listed.decode("utf-8", "replace").splitlines()]
-    if len(names) > _MAX_TAGS:
+    lines = listed.decode("utf-8", "replace").splitlines()
+    if len(lines) > _MAX_TAGS:
         raise Unavailable(f"more than {_MAX_TAGS} tags are under {prefix}")
     found = {}
-    for name in names:
-        try:
-            found[name] = tag_commit(target, name)
-        except Unavailable:
-            continue
+    for line in lines:
+        reference, *named = line.split(" ")
+        peeled = _listed_commit(target, named)
+        if peeled is not None:
+            found[reference[len("refs/tags/") :]] = peeled
     return found
+
+
+def _listed_commit(target: Path, named: list[str]) -> str | None:
+    """The commit a listed tag names, from the objects listed with it, or None.
+
+    The tag's name is not read again: a tag moved after the listing would
+    name a commit that never passed the ancestry filter. A Git failure is
+    raised, never read as a tag that names no commit.
+    """
+    kinds = dict(zip(named[0::2], named[1::2], strict=False))
+    if "commit" in kinds:
+        return kinds["commit"] if _HASH.fullmatch(kinds["commit"]) else None
+    if len(named) < 4 or named[2] != "tag" or not _HASH.fullmatch(named[3]):
+        return None
+    # A tag of a tag, on a Git that lists only one step: follow the object, not the name.
+    last = _git(target, "rev-parse", "--verify", "--quiet", "--end-of-options", named[3] + "^{}")
+    last = last.decode("ascii", "replace").strip()
+    kind = _git(target, "cat-file", "-t", last).decode("ascii", "replace").strip()
+    return last if kind == "commit" and _HASH.fullmatch(last) else None
+
+
+def is_shallow(target: Path) -> bool:
+    """Whether the repository at `target` holds only part of its history."""
+    return _git(target, "rev-parse", "--is-shallow-repository").strip() == b"true"
 
 
 def nearest(target: Path, commits: list[str]) -> list[str]:

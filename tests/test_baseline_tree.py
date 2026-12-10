@@ -134,6 +134,29 @@ class TestCheck:
         _, assessment = baseline_tree.check(tagged)
         assert [d.code for d in assessment.differences] == [baseline_drift.UNREADABLE]
 
+    def test_a_definition_that_grows_past_the_limit_while_read_is_unreadable(
+        self, tagged, monkeypatch
+    ):
+        """The size seen before the read does not bound the read."""
+        monkeypatch.setattr(baseline_tree, "MAX_BYTES", 64)
+        real = baseline_tree.os.lstat
+
+        class Small:
+            def __init__(self, status):
+                self.st_mode, self.st_size = status.st_mode, 1
+
+        monkeypatch.setattr(baseline_tree.os, "lstat", lambda path: Small(real(path)))
+        _, assessment = baseline_tree.check(tagged)
+        assert [d.code for d in assessment.differences] == [baseline_drift.UNREADABLE]
+
+    def test_a_features_path_that_is_a_file_cannot_be_checked(self, tagged):
+        import shutil
+
+        shutil.rmtree(tagged / "features")
+        (tagged / "features").write_text("not a directory", encoding="utf-8")
+        with pytest.raises(baseline_tree.CheckError, match="features"):
+            baseline_tree.check(tagged)
+
     def test_a_stated_baseline_is_compared_in_place_of_the_nearest(self, tagged):
         _edit(tagged)
         _commit(tagged, "edit a scenario")

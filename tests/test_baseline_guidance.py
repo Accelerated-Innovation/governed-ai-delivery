@@ -102,3 +102,19 @@ class TestTheBlock:
         lowered = block.lower()
         for word in ("pdg", "graph", "authority", "commitment", "http"):
             assert word not in lowered
+
+    def test_exit_0_claims_only_what_the_check_compares(self, block):
+        """A tag above `Feature:` and data-form criteria are not compared (docs, Limits)."""
+        flat = " ".join(block.split())
+        assert "every definition equals the baseline" not in flat
+        assert "no scenario or criterion it compares differs" in flat
+        assert "a tag above `Feature:`" in flat
+        assert "data-form criteria" in flat
+
+
+@pytest.mark.parametrize("agent", AGENTS)
+def test_the_rules_condition_does_not_switch_the_baseline_section_off(agent):
+    """The rule applies only with a graph; its baseline section has its own condition."""
+    text = (REPO / "agents" / agent / RULES[agent]).read_text(encoding="utf-8")
+    opening = text[: text.index("## What a behavior contract changes")]
+    assert "except its last section, `Baseline tag`" in " ".join(opening.split())
