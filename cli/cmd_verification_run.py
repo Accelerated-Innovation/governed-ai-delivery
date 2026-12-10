@@ -79,7 +79,8 @@ def cmd_push(args: argparse.Namespace) -> None:
     try:
         # Settled before anything is asked: a wrong setting sends nothing.
         pdg_signin.uses_sign_in(names, os.environ)
-    except pdg_signin.SettingError as exc:
+        verification_push.endpoint(base_url)
+    except (pdg_signin.SettingError, verification_push.PushError) as exc:
         _refuse(str(exc))
     reference, count = request["run_reference"], len(request["results"])
     try:

@@ -157,9 +157,11 @@ def token(
     stated = _held(environment, TOKEN_URL_ENV)
     if stated:
         try:
-            where, method = pdg_transport.address(stated, name=TOKEN_URL_ENV), _BASIC
+            pdg_transport.address(stated, name=TOKEN_URL_ENV)
         except pdg_transport.AddressError as exc:
             raise SettingError(str(exc)) from None
+        # As stated: a redirect is never followed, so a trailing slash is kept.
+        where, method = stated, _BASIC
     else:
         where, method = _discover(base_url, timeout, opener)
     return _exchange(

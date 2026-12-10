@@ -174,13 +174,15 @@ A graph behind an identity provider accepts tokens that live an hour at most, so
 |---|---|
 | `GOVKIT_PDG_SERVICE_CLIENT_ID` | The identifier of a client your identity provider gives the `service` role |
 | `GOVKIT_PDG_SERVICE_CLIENT_SECRET` | That client's secret |
-| `GOVKIT_PDG_TOKEN_URL` | Optional. The identity provider's token address, `https://` only |
+| `GOVKIT_PDG_TOKEN_URL` | Optional. The identity provider's token address, `https://` only. The secret is sent there without the issuer check |
 | `GOVKIT_PDG_SCOPE` | Optional. A scope to ask for, when your identity provider requires one |
 | `GOVKIT_PDG_SERVICE_TOKEN` | A token to use as given, in place of the client identifier and secret |
 
 - **The token address is found, not configured.** The graph publishes its issuer at `/.well-known/oauth-protected-resource/mcp`, and the issuer publishes its token address. Neither read is sent a credential.
-- **The secret goes only to the issuer.** A token address that is not `https://`, or not on the issuer's own origin, is not used and nothing is sent.
+- **A discovered token address must be the issuer's.** A discovered token address that is not `https://`, or not on the issuer's own origin, is not used and nothing is sent.
 - **Set `GOVKIT_PDG_TOKEN_URL` when discovery cannot work:** the issuer publishes no metadata, its token address is on another origin, or the graph names several issuers.
+- **A stated token address is trusted as you state it.** With `GOVKIT_PDG_TOKEN_URL` set, nothing is discovered and the issuer-origin check does not run: the client secret is sent to that `https://` address, exactly as written. Set it only to an address you trust.
+- **A stated token address gets HTTP Basic.** The client is sent in the `Authorization` header (`client_secret_basic`). An identity provider that accepts the client only in the request body (`client_secret_post`) refuses it; use discovery for that provider, or give a token directly.
 - **Set a token or the client, not both.** With both set, the command stops with status 2.
 - **The sign-in happens just before the post,** after `/health` when that is read. The token is kept in memory for the run and written nowhere.
 - **A refused sign-in prints the status and a standard error code,** such as `401 invalid_client`, and nothing else from the answer.

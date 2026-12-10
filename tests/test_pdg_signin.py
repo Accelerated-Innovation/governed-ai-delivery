@@ -126,7 +126,9 @@ class TestWhatIsConfigured:
     def test_half_of_the_client_credentials_is_refused(self, missing):
         world = _World()
         with pytest.raises(signin.SettingError) as wrong:
-            signin.token(GRAPH, NAMES, _environment(**{getattr(NAMES, missing): None}), opener=world)
+            signin.token(
+                GRAPH, NAMES, _environment(**{getattr(NAMES, missing): None}), opener=world
+            )
         assert getattr(NAMES, missing) in str(wrong.value)
         assert world.calls == []
 
@@ -275,6 +277,12 @@ class TestTheStatedAddress:
         stated = "https://login.example.invalid/oauth2/token"
         token, world = _token(**{signin.TOKEN_URL_ENV: stated})
         assert token == ISSUED
+        assert [call.full_url for call in world.calls] == [stated]
+
+    def test_a_stated_token_address_keeps_its_trailing_slash(self):
+        # A redirect is never followed, so `/token/` must not be asked as `/token`.
+        stated = "https://login.example.invalid/oauth2/token/"
+        _, world = _token(**{signin.TOKEN_URL_ENV: stated})
         assert [call.full_url for call in world.calls] == [stated]
 
     @pytest.mark.parametrize(

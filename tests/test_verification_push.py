@@ -539,7 +539,9 @@ class _SignedIn(_Graph):
     def __init__(self, token=None, metadata=None, **graph) -> None:
         super().__init__(**graph)
         self.sign_ins = []
-        self.token = token if token is not None else {"access_token": ISSUED, "token_type": "Bearer"}
+        self.token = (
+            token if token is not None else {"access_token": ISSUED, "token_type": "Bearer"}
+        )
         self.metadata = metadata
 
     def __call__(self, request, timeout):
@@ -602,6 +604,25 @@ class TestCommandSignIn:
         run.write_text(json.dumps(document), encoding="utf-8")
         code, _, _, graph = _signed(monkeypatch, capsys, run)
         assert code == 0 and graph.sign_ins == [] and graph.calls == []
+
+    def test_a_wrong_graph_address_exits_2_before_any_sign_in(self, run, monkeypatch, capsys):
+        from cli import pdg_signin
+
+        # A run without a score reads no /health, so nothing else checks the
+        # address before the credentials would be exchanged.
+        document = json.loads(run.read_text(encoding="utf-8"))
+        for result in document["request"]["results"]:
+            result.pop("measurement", None)
+        run.write_text(json.dumps(document), encoding="utf-8")
+        code, _, err, graph = _signed(
+            monkeypatch,
+            capsys,
+            run,
+            url="http://graph.example.invalid",
+            **{pdg_signin.TOKEN_URL_ENV: TOKEN_URL},
+        )
+        assert code == 2 and vp.URL_ENV in err
+        assert graph.sign_ins == [] and graph.calls == [] and graph.reads == []
 
     def test_a_refused_sign_in_exits_1_and_posts_nothing(self, run, monkeypatch, capsys):
         refusal = (401, {"error": "invalid_client", "error_description": "private text"})
