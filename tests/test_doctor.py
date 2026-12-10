@@ -1850,6 +1850,31 @@ class TestD021AuthorityCopyDisagrees:
         assert "[" not in hits[0].message
         assert "not `none` or `pdg`" in hits[0].message
 
+    def test_a_value_yaml_cannot_construct_is_clean_and_is_not_printed(self, tmp_path):
+        """PyYAML raises a plain ValueError here, and its text holds the value.
+        The check runner prints whatever a check raises."""
+        from cli.doctor import run_doctor
+
+        _write_marker(tmp_path, authority={"source": "pdg"})
+        _write_context(tmp_path, "authority: {source: !!int PRIVATE}\n")
+
+        findings = run_doctor(tmp_path)
+
+        assert [f for f in findings if f.id == "D021"] == []
+        assert "PRIVATE" not in "".join(f.message for f in findings)
+
+    def test_the_fix_says_what_a_forced_upgrade_also_does(self, tmp_path):
+        """A plain upgrade at the current version writes nothing, and
+        `--force` also replaces edited governed documents. The fix says both."""
+        _write_marker(tmp_path, authority={"source": "pdg"})
+        _write_context(tmp_path, "authority:\n  source: none\n")
+
+        (hit,) = self._hits(tmp_path)
+
+        assert "govkit upgrade --force" in hit.suggested_action
+        assert "edited governed documents" in hit.suggested_action
+        assert "newer version" in hit.suggested_action
+
     def test_an_unreadable_context_file_is_clean(self, tmp_path):
         _write_marker(tmp_path, authority={"source": "pdg"})
         _write_context(tmp_path, "authority: [unclosed\n")

@@ -23,8 +23,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 
 - **`govkit doctor` D021** warns when `authority.source` in
-  `.govkit/skill_context.yaml` differs from the marker. The marker decides;
-  `govkit upgrade` rewrites the copy.
+  `.govkit/skill_context.yaml` differs from the marker. The marker decides.
+  The next `govkit upgrade` to a newer version rewrites the copy;
+  `govkit upgrade --force` rewrites it now, and also replaces edited governed
+  documents.
 
 ## [0.24.0] — 2026-12-06
 

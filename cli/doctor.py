@@ -1144,7 +1144,9 @@ def _check_authority_copy_agrees(target: Path, marker: dict) -> list[ValidationF
         return []
     try:
         context = yaml.safe_load(text)
-    except yaml.YAMLError:
+    except (yaml.YAMLError, ValueError):
+        # A tagged value PyYAML cannot construct raises a plain ValueError
+        # whose text holds the value. The runner prints what a check raises.
         return []
     if not isinstance(context, dict) or "authority" not in context:
         return []
@@ -1167,8 +1169,10 @@ def _check_authority_copy_agrees(target: Path, marker: dict) -> list[ValidationF
             "holds a copy"
         ),
         suggested_action=(
-            "run `govkit upgrade` to rewrite the copy. To change the opt-in, "
-            f"edit `authority` in {MARKER_DIRNAME}/{MARKER_FILENAME}, not this file"
+            "the next `govkit upgrade` to a newer version rewrites the copy. "
+            "`govkit upgrade --force` rewrites it now, and also replaces edited "
+            "governed documents. To change the opt-in, edit `authority` in "
+            f"{MARKER_DIRNAME}/{MARKER_FILENAME}, not this file"
         ),
     )]
 
