@@ -217,6 +217,9 @@ def test_a_different_profile_file_is_refused_with_the_supported_step(tmp_path):
     assert "protected" in message
     assert ".govkit/profile.yaml" in message
     assert "edit" in message and "without --profile" in message
+    # The step names the target that was refused, not the current directory.
+    assert f"govkit profile preview --target {target}" in message
+    assert f"govkit profile apply --target {target}" in message
     assert snapshot(target) == before
 
 

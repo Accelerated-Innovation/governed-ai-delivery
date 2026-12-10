@@ -135,7 +135,8 @@ def _refusal(preview: ProfilePreview) -> str:
         message += (
             f" {_PROFILE} holds a different profile and is never overwritten from another"
             f" file. To change the accepted profile, edit {_PROFILE} itself, then run"
-            " `govkit profile preview` and `govkit profile apply` without --profile."
+            f" `govkit profile preview --target {preview.target}` and"
+            f" `govkit profile apply --target {preview.target}` without --profile."
         )
     if _RESOLUTION in protected:
         message += (
