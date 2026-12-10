@@ -135,7 +135,7 @@ def _refusal(preview: ProfilePreview) -> str:
     if _PROFILE in protected:
         target = shlex.quote(str(preview.target))
         message += (
-            f" {_PROFILE} holds a different profile and is never overwritten from another"
+            f" {_PROFILE} differs from the profile given and is never overwritten from another"
             f" file. To change the accepted profile, edit {preview.target / _PROFILE} itself,"
             f" then run `govkit profile preview --target {target}` and"
             f" `govkit profile apply --target {target}` without --profile."

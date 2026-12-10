@@ -224,6 +224,18 @@ def test_a_different_profile_file_is_refused_with_the_supported_step(tmp_path):
     assert snapshot(target) == before
 
 
+def test_a_file_that_is_not_a_profile_is_not_called_one(tmp_path):
+    source, target = setup(tmp_path)
+    (target / ".govkit").mkdir()
+    (target / ".govkit/profile.yaml").write_text("user-owned content")
+    with pytest.raises(ProfileError) as refusal:
+        apply_profile(preview_materialization(source, target))
+    message = str(refusal.value)
+    assert "holds a different profile" not in message
+    assert ".govkit/profile.yaml differs from the profile given" in message
+    assert "without --profile" in message
+
+
 def test_the_supported_step_quotes_a_target_with_a_space(tmp_path):
     source, _ = setup(tmp_path)
     target = tmp_path / "my repo"
