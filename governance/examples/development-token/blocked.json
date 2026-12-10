@@ -1,0 +1,17 @@
+{
+  "feature_id": "AI-125",
+  "decision": "blocked",
+  "score": 6.0,
+  "blockers": [
+    "no evidence path"
+  ],
+  "draft_version": "draft-1",
+  "ts": "2026-08-24T15:04:00+00:00",
+  "kind": "execution_readiness",
+  "authoritative": false,
+  "product_approval": null,
+  "states": [
+    "prepared"
+  ],
+  "reason": "blocked: one critical blocker"
+}

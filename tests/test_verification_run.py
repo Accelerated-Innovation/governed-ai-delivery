@@ -925,6 +925,14 @@ class TestCommand:
         assert (code, out) == (0, "")
         assert json.loads(output.read_text(encoding="utf-8")) == _build(repo)
 
+    def test_a_relative_path_beside_the_target_is_written(self, repo, monkeypatch, capsys):
+        # The guide's first example: `--target . --output ../run.json` (#317).
+        _results(repo)
+        monkeypatch.chdir(repo)
+        code, _, err = _run(monkeypatch, capsys, repo, "--output", "../run.json")
+        assert code == 0, err
+        assert json.loads((repo.parent / "run.json").read_text(encoding="utf-8")) == _build(repo)
+
     def test_an_existing_file_is_never_replaced(self, repo, tmp_path, monkeypatch, capsys):
         _results(repo)
         output = tmp_path / "run.json"

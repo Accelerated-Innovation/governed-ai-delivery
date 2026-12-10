@@ -402,6 +402,11 @@ jobs:
           cd /tmp
           /tmp/wheel-smoke-venv/bin/python -I "$GITHUB_WORKSPACE/tests/wheel_baseline_smoke.py"
 
+      - name: The Development Token schema and doctor's check work from the wheel
+        run: |
+          cd /tmp
+          /tmp/wheel-smoke-venv/bin/python -I "$GITHUB_WORKSPACE/tests/wheel_token_smoke.py"
+
       - name: Feature evidence reports work from the wheel
         run: |
           cd /tmp
