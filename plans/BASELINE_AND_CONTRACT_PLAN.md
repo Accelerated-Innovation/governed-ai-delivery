@@ -268,4 +268,5 @@ Three engine packages already merged (the engine's pull request 335) are in step
 | B9 | #316 | merged (pull request 331) | Schema, two examples, doctor D022 (a warning), `docs/DEVELOPMENT_TOKEN.md`. The fields are copied from `aipos-plugins` at commit 439b68e. `conform --feature` does not read a token |
 | B10 | #322 | merged (pull request 329) | Pack 2.0.0 names `claude-code` alone. Refinement answers: the existing `agents` manifest field is used; refused at resolution (a profile that pins the earlier version gets `unavailable-pin` first, where no source holds that version, as with the bundled catalog); an earlier Codex or Copilot install keeps its files and a later apply is refused; the skill sources are unchanged |
 | — | #317 | merged (pull request 330) | Reproduced: the bound output directory refused any `..`. A `..` is now accepted where it names the same directory read as text and followed on disk |
-| — | #318, #319, #320 | open | |
+| — | #318 | merged (pull request 332) | The refusal is deliberate (ADR 0002); the message and the guide now name the supported step. |
+| — | #319, #320 | open | |
