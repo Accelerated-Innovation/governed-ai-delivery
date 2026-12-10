@@ -72,3 +72,14 @@ def test_a_path_through_a_link_is_still_refused(target):
     with pytest.raises((OSError, ValueError)):
         publish_assessment({"a": 1}, target, "../linked/run.json")
     assert not os.listdir(elsewhere)
+
+
+def test_a_link_that_a_parent_segment_cancels_is_refused(target):
+    # `linked` points at a sibling, so `linked/..` is the same directory read
+    # either way. The path still passes through a link, and is refused.
+    elsewhere = target.parent / "elsewhere"
+    elsewhere.mkdir()
+    (target.parent / "linked").symlink_to(elsewhere, target_is_directory=True)
+    with pytest.raises(DocumentError, match="link"):
+        publish_assessment({"a": 1}, target, "../linked/../run.json")
+    assert not (target.parent / "run.json").exists()

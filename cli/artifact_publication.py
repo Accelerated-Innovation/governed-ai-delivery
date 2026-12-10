@@ -28,6 +28,16 @@ def _stated(output) -> Path:
     plain = Path(os.path.normpath(output))
     try:
         same = plain.parent.resolve(strict=True) == output.parent.resolve(strict=True)
+        # A component that `..` cancels is gone from the plain path, so the
+        # no-follow walk never sees it. Refuse a link there as well.
+        kept: list[str] = []
+        for part in output.parts:
+            if part != "..":
+                kept.append(part)
+            elif len(kept) > 1 and Path(*kept).is_symlink():
+                same = False
+            elif len(kept) > 1:
+                kept.pop()
     except OSError:
         same = False
     if not same:
