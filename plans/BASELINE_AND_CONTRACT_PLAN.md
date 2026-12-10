@@ -267,4 +267,5 @@ Three engine packages already merged (the engine's pull request 335) are in step
 | B8 | #315 | open | |
 | B9 | #316 | open | |
 | B10 | #322 | in review (pull request 329), not merged | Pack 2.0.0 names `claude-code` alone. Refinement answers: the existing `agents` manifest field is used; refused at resolution; an earlier Codex or Copilot install keeps its files and a later apply is refused; the skill sources are unchanged |
-| — | #317, #318, #319, #320 | open | |
+| — | #318 | in review, not merged | The refusal is deliberate (ADR 0002); the message and the guide now name the supported step. |
+| — | #317, #319, #320 | open | |

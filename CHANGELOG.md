@@ -10,6 +10,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- **Changing an accepted profile.** When `govkit profile apply --profile` is
+  refused because `.govkit/profile.yaml` holds a different profile, the message
+  now names the protected file and the supported step: edit that file, then
+  preview and apply without `--profile`. The protection itself is unchanged
+  (ADR 0002). (#318)
 - **The behavior-contract opt-in is read from one file** (#296). The
   behavior-contract rule, the six planning skills and the Codex `AGENTS.md`
   files, for all three agents, now read `authority.source` from

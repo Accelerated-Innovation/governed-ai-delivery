@@ -127,6 +127,24 @@ def preview_materialization(
         raise ProfileError(f"Cannot preview profile metadata: {exc}") from exc
 
 
+def _refusal(preview: ProfilePreview) -> str:
+    """Name each protected file and the step that changes an accepted profile."""
+    protected = [op.path for op in preview.operations if op.action == "protected"]
+    message = "Profile metadata is protected: " + ", ".join(protected) + "."
+    if _PROFILE in protected:
+        message += (
+            f" {_PROFILE} holds a different profile and is never overwritten from another"
+            f" file. To change the accepted profile, edit {_PROFILE} itself, then run"
+            " `govkit profile preview` and `govkit profile apply` without --profile."
+        )
+    if _RESOLUTION in protected:
+        message += (
+            f" {_RESOLUTION} is not a record GovKit generated; reconcile it explicitly"
+            " before applying."
+        )
+    return message
+
+
 def apply_profile(preview: ProfilePreview) -> None:
     """Apply an explicit fresh preview, preserving edits and the legacy marker.
 
@@ -142,9 +160,7 @@ def apply_profile(preview: ProfilePreview) -> None:
     if not current.resolution.ready:
         raise ProfileError("Profile has unresolved decisions; reconcile them before applying")
     if any(op.action == "protected" for op in current.operations):
-        raise ProfileError(
-            "Profile metadata is protected; edit/reconcile it explicitly before applying"
-        )
+        raise ProfileError(_refusal(current))
     pending = [op for op in current.operations if op.action != "preserve"]
     if not pending:
         return
