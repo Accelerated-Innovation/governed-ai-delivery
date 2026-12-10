@@ -1,7 +1,7 @@
 # Baseline and contract plan
 
 Status: planned. Nothing in this plan is implemented.
-Plan version: 0.3.
+Plan version: 0.4.
 Prepared: 2026-12-09. Revised: 2026-12-10 (D15 to D19, Section 5.7).
 Baseline inspected: govkit 0.24.0, commit 649b097; `discovery-engine` `main` after its pull request 335, read-only.
 Epic: #321. Engine tracking issue: Accelerated-Innovation/discovery-engine#344.
@@ -194,10 +194,10 @@ D17 was proposed from D15 and D16 and accepted by the maintainer on 2026-12-10. 
 | B3b | #307 | `conform --feature` checks the definition against the baseline | B3 |
 | B3c | #310 | Rename the commitment side to contract | — |
 | B4 | #311 | `govkit baseline publish` | B2, B3 |
-| B5 | #312 | Unattended pipeline templates; both variables removed | B4, engine #337, #338 |
-| B6 | #313 | The run states its definition | B3, engine #336 |
-| B6a | #305 | Agent runs on the same contract version | B6, engine package 34 |
-| B7 | #314 | `verify-contract` on baseline-bound commitments | B3c, engine #340 |
+| B5 | #312 | Unattended pipeline templates; both variables removed | B4, engine #337 (`38_engine_baseline_ancestry`), #338 (`39_engine_repository_bound_service`) |
+| B6 | #313 | The run states its definition | B3, engine #336 (`37_engine_run_definition`) |
+| B6a | #305 | Agent runs on the same contract version | B6, engine `34_engine_agent_runs` |
+| B7 | #314 | `verify-contract` on baseline-bound commitments | B3c, engine #340 (`41_engine_commitment_baseline_binding`) |
 | B8 | #315 | Feature identifiers unique within a repository | — |
 | B9 | #316 | Development Token record schema | — |
 | B10 | #322 | The loop-engineering pack installs for Claude Code only | — |
@@ -206,26 +206,34 @@ Found on the recordings and independent of the rest: #317, #318, #319, #320.
 
 **Order.** B1, then B2 and B3 in either order, then B3a, B3b, B3c and B4. B8, B9, B10 and the four recording issues fit anywhere. B10 is best done before B3b, so the loop skills change once. B5, B6 and B7 wait for the engine.
 
-**B5 must not ship before engine #337.** Unattended publishing can otherwise index baselines out of order.
+**B5 must not ship before engine #337 (`38_engine_baseline_ancestry`).** Unattended publishing can otherwise index baselines out of order.
 
 **Names are decided before B3 ships,** because `govkit baseline` and the renamed contract commands become public together (D1).
 
 ## 7. Engine dependencies
 
-Issues in `Accelerated-Innovation/discovery-engine`, each with draft Gherkin. Tracking issue #344 there.
+Work in `Accelerated-Innovation/discovery-engine`. Each row is one engine issue and its feature package, the folder under the engine's `features/`. Tracking issue #344 there.
 
-| Engine issue | Requirement | GovKit increment it unblocks |
-|---|---|---|
-| #337 | Baselines ordered by Git ancestry; the tag time is recorded | B5 |
-| #338 | A service credential bound to one repository, with a baseline read; the ingest report states the digest contract version | B5 |
-| #341 | Several repositories per engine | A second team |
-| #342 | A run keyed by repository and run reference | A second team |
-| #343 | A read that names a feature requires the repository when the identifier is shared | A second team |
-| #336 | A run states its definition and digest contract version | B6 |
-| #339 | The pipeline's own identity is the credential | Removes the stored client secret |
-| #340 | A commitment binds indexed baselines; the engine confirms it from the index | B7 |
+| Engine issue | Engine feature package | Requirement | GovKit increment it unblocks |
+|---|---|---|---|
+| #336 | `37_engine_run_definition` | A run states its definition and digest contract version | B6 |
+| #337 | `38_engine_baseline_ancestry` | Baselines ordered by Git ancestry; the tag time is recorded | B5 |
+| #338 | `39_engine_repository_bound_service` | A service credential bound to one repository, with a baseline read; the ingest report states the digest contract version | B5 |
+| #339 | `40_engine_pipeline_identity` | The pipeline's own identity is the credential | Removes the stored client secret |
+| #340 | `41_engine_commitment_baseline_binding` | A commitment binds indexed baselines; the engine confirms it from the index | B7 |
+| #341 | `42_engine_multiple_repositories` | Several repositories per engine | A second team |
+| #342 | `43_engine_run_repository_key` | A run keyed by repository and run reference | A second team |
+| #343 | `44_engine_repository_scoped_reads` | A read that names a feature requires the repository when the identifier is shared | A second team |
 
-Its Gate 0 packages 34 to 36 are in step with this plan, with three changes recorded on #344: 34 shares one contract version with #336; 35 follows #337 and #338; 36 starts lead time at the tag time.
+Packages 37 to 44 were drafted on 2026-12-10 from the issues, as first drafts for refinement. They are not reviewed and not merged.
+
+Three engine packages already merged (the engine's pull request 335) are in step with this plan, with one change each, recorded on #344:
+
+| Engine feature package | What it adds | GovKit increment | Change |
+|---|---|---|---|
+| `34_engine_agent_runs` | A run may carry the agent's self-reported run record | B6a | Shares one contract version with `37_engine_run_definition` |
+| `35_engine_baseline_changes` | A read of what changed between two baselines | None | Follows `38_engine_baseline_ancestry` and `39_engine_repository_bound_service` |
+| `36_engine_requirement_history` | Each requirement's results across its revisions, and lead time | None | Lead time starts at the tag time |
 
 ## 8. Not verified
 
@@ -249,10 +257,10 @@ Its Gate 0 packages 34 to 36 are in step with this plan, with three changes reco
 | B3b | #307 | open | |
 | B3c | #310 | open | |
 | B4 | #311 | open | |
-| B5 | #312 | blocked: engine #337, #338 | |
-| B6 | #313 | blocked: engine #336 | |
-| B6a | #305 | blocked: engine package 34 | |
-| B7 | #314 | blocked: engine #340 | |
+| B5 | #312 | blocked: engine #337 (`38_engine_baseline_ancestry`), #338 (`39_engine_repository_bound_service`) | |
+| B6 | #313 | blocked: engine #336 (`37_engine_run_definition`) | |
+| B6a | #305 | blocked: engine `34_engine_agent_runs` | |
+| B7 | #314 | blocked: engine #340 (`41_engine_commitment_baseline_binding`) | |
 | B8 | #315 | open | |
 | B9 | #316 | open | |
 | B10 | #322 | open | |
