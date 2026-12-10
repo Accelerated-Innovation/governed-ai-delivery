@@ -234,8 +234,8 @@ def test_more_differences_than_are_named_are_counted(tmp_path, monkeypatch):
     outcome = result(report, CHECK).outcome
     assert outcome.state is State.FAIL
     assert [f.message for f in outcome.findings] == [
-        f"1 more since baseline {TAG} not listed; run govkit baseline check "
-        f"--feature {FEATURE} --baseline {TAG}"
+        f"1 more since baseline {TAG} not listed; for the same target, run "
+        f"govkit baseline check --feature {FEATURE} --baseline {TAG}"
     ]
 
 
@@ -350,6 +350,25 @@ class TestCommand:
             base=False,
         )  # fmt: skip
         assert code == 2 and "shallow" in output.err and "Fetch the full history" in output.err
+
+    def test_without_a_base_a_shallow_clone_does_not_take_a_reachable_tag_as_the_base(
+        self, tmp_path, monkeypatch, capsys
+    ):
+        from cli import tree_identity
+
+        target, trusted, base = _tagged(tmp_path)
+        _tag_off_history(target, "baseline/aside")
+        monkeypatch.setattr(tree_identity, "is_shallow", lambda _target: True)
+        project = (target, trusted, base)
+        code, output = _run(monkeypatch, capsys, tmp_path, project, "--feature", FEATURE, base=False)
+        assert code == 2 and output.out == ""
+        assert "shallow" in output.err and "baseline/aside" in output.err
+        # A stated tag is used as given.
+        code, output = _run(
+            monkeypatch, capsys, tmp_path, project, "--feature", FEATURE, "--baseline", TAG,
+            base=False,
+        )  # fmt: skip
+        assert code != 2 and "shallow" not in output.err and f"Feature {FEATURE}:" in output.out
 
     def test_without_a_base_and_without_a_baseline_it_is_refused(
         self, tmp_path, monkeypatch, capsys

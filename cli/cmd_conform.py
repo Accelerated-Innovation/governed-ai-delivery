@@ -32,7 +32,12 @@ def cmd_conform(args: argparse.Namespace) -> None:
             if not args.base and args.feature is not None:
                 # With no stated base, the change is everything since the baseline.
                 try:
-                    args.base = baseline_tag.resolve(target, args.baseline).commit
+                    found = baseline_tag.resolve(target, args.baseline)
+                    doubt = None if args.baseline else baseline_tag.hidden_by_shallow(target)
+                    if doubt is not None:
+                        # A cut-off parent may hide a nearer tag: nothing runs from this one.
+                        raise doubt
+                    args.base = found.commit
                 except baseline_tag.BaselineError as exc:
                     if args.baseline is not None:
                         raise ValueError(f"The stated baseline cannot be used: {exc}") from None

@@ -669,7 +669,8 @@ def _baseline_check(target, feature, baseline, trouble, proof):
                     "error",
                     "change",
                     f"{len(found) - _BASELINE_NAMED} more since baseline {baseline.tag} not "
-                    f"listed; run govkit baseline check --feature {shlex.quote(feature)} "
+                    "listed; for the same target, run "
+                    f"govkit baseline check --feature {shlex.quote(feature)} "
                     f"--baseline {shlex.quote(baseline.tag)}",
                     _BASELINE_ACTION,
                     location,
