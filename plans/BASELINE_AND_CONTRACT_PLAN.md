@@ -1,8 +1,8 @@
 # Baseline and contract plan
 
 Status: planned. Nothing in this plan is implemented.
-Plan version: 0.5.
-Prepared: 2026-12-09. Revised: 2026-12-10 (D15 to D19, Section 5.7).
+Plan version: 0.6.
+Prepared: 2026-12-09. Revised: 2026-12-10 (D15 to D22, Section 5.7).
 Baseline inspected: govkit 0.24.0, commit 649b097; `discovery-engine` `main` after its pull request 335, read-only.
 Epic: #321. Engine tracking issue: Accelerated-Innovation/discovery-engine#344.
 
@@ -53,7 +53,7 @@ Three recordings (2026-12-05 to 2026-12-09) ran GovKit 0.24.0 against a deployed
 
 ## 4. Decisions
 
-Made by the maintainer on 2026-12-09; D15 to D19 on 2026-12-10. This section is the record of these decisions: nothing that decides this work is kept only in an issue comment or a session note.
+Made by the maintainer on 2026-12-09; D15 to D22 on 2026-12-10. This section is the record of these decisions: nothing that decides this work is kept only in an issue comment or a session note.
 
 | # | Decision |
 |---|---|
@@ -76,6 +76,9 @@ Made by the maintainer on 2026-12-09; D15 to D19 on 2026-12-10. This section is 
 | D17 | A pipeline job that could not reach the graph passes with a warning that names what was not sent. A refusal or a wrong setting still fails it. A missed run is sent by running the job again; no queue is planned |
 | D18 | A definition reaches a team's repository when a person runs the feature-authoring skill's baseline mode there. There is no central definition repository, and the engine writes nothing to Git |
 | D19 | A hosted pipeline can reach the engine over HTTPS. The design assumes no private network path |
+| D20 | The renamed command is `govkit validate-contract`, and the commitment's file is `commitments/<key>/contract.json`. The skill pack that writes the file changes in step |
+| D21 | `validate-contract` stays a separate command from `verify-contract`: the first checks local files only, the second contacts the graph |
+| D22 | The rename (B3c) is done first and does not wait for the commitment shape change in engine package 41 (#340). B7 changes the shape later |
 
 ## 5. Design
 
@@ -208,7 +211,7 @@ Found on the recordings and independent of the rest: #317, #318, #319, #320.
 
 **B5 must not ship before engine package 38 (#337).** Unattended publishing can otherwise index baselines out of order.
 
-**Names are decided before B3 ships,** because `govkit baseline` and the renamed contract commands become public together (D1).
+**Names.** The contract names are decided (D20 to D22). The names of the sign-in's environment variables (#308) are still open; they are proposed in B2's pull request and decided before B3 ships, because `govkit baseline` and the renamed contract commands become public together (D1).
 
 ## 7. Engine dependencies
 
@@ -225,7 +228,7 @@ Work in `Accelerated-Innovation/discovery-engine`. Each row is one feature packa
 | Engine package 43 | `43_engine_run_repository_key` | #342 | A run keyed by repository and run reference | A second team |
 | Engine package 44 | `44_engine_repository_scoped_reads` | #343 | A read that names a feature requires the repository when the identifier is shared | A second team |
 
-Engine packages 37 to 44 were drafted on 2026-12-10 from the issues, as first drafts for refinement. They are not reviewed and not merged.
+Engine packages 37 to 44 were drafted on 2026-12-10 from the issues, as first drafts for refinement. They are merged as drafts (the engine's pull request 345) and are not reviewed.
 
 Three engine packages already merged (the engine's pull request 335) are in step with this plan, with one change each, recorded on #344:
 
