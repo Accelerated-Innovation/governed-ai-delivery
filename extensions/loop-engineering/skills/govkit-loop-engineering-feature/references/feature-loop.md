@@ -11,6 +11,8 @@ govkit conform --request <request file> --base <base> \
 
 Add `--execute-check <id>` only for a check the person told you to execute.
 
+Add `--baseline <tag>` only when the person named a baseline tag. Without it GovKit compares the feature's definition with the nearest `baseline/*` tag behind the current commit, when the repository has one. A repository with no such tag is not compared, and nothing changes for it.
+
 Do not add `--json` in a loop. With it GovKit prints a `govkit.feature-verdict` document and prints no state line, and the stop rules below read the state line.
 
 Run the three commands in this order, every round. The record ties the result files to the commit and the working tree. Any change after it makes the results stale, and stale results do not count. That includes a file you add for your own notes.
@@ -37,9 +39,11 @@ GovKit lists every reason. Each has a code. The state is decided in this order:
 
 ### Reasons that need a person now
 
-`definition-changed`, `protected-changed`, `result-error`, `evidence-unreadable`, `check-error`.
+`definition-changed`, `definition-not-baselined`, `protected-changed`, `result-error`, `evidence-unreadable`, `check-error`.
 
 Stop at once. Do not try to undo the cause and run again without saying so: report what happened.
+
+`definition-not-baselined` means the feature's scenarios or criteria differ from the baseline tag. GovKit lists each one as added, revised or removed. A new baseline is a person's step: never create, move or delete a tag to clear it.
 
 ### Reasons that need a person once you have nothing left to do
 

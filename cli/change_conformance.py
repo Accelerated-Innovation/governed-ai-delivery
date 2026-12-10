@@ -12,8 +12,15 @@ from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path, PurePosixPath
 
+from . import (
+    baseline_drift,
+    baseline_tag,
+    baseline_tree,
+    evidence_report,
+    feature_artifacts,
+    feature_verdict,
+)
 from . import check_adapters as adapters
-from . import evidence_report, feature_artifacts, feature_verdict
 from .change_architecture import assess_architecture
 from .change_defects import defect_check
 from .change_policy import load_change_policy
@@ -159,7 +166,9 @@ def feature_verdict_document(report: ChangeReport) -> dict:
 
 
 # A check that belongs to one feature of several: `<check>[<feature>]`.
-_SCOPED = re.compile(r"^(evidence:feature|feature:[^\[\]]+)\[(.+)\]$", re.DOTALL)
+_SCOPED = re.compile(
+    r"^(evidence:feature|feature:[^\[\]]+|baseline:definition)\[(.+)\]$", re.DOTALL
+)
 
 
 def _scope(feature: str | None) -> str:
@@ -595,6 +604,74 @@ def _definition_check(change, proof):
     return CheckOutcome(state, Execution.EXECUTED, summary, findings, proof)
 
 
+_BASELINE_ACTION = (
+    "A person must tag a new baseline for this definition, or it must be restored. "
+    "GovKit creates no tag."
+)
+_BASELINE_NAMED = 50  # requirements named in one outcome before the rest are counted
+
+
+def _baseline_check(target, feature, baseline, trouble, proof):
+    """Compare one feature's definition in the tree with the same files at the baseline tag.
+
+    `baseline` is the resolved tag, or None when `trouble` says why a tag that
+    exists could not be chosen. Any difference fails: an addition too, because
+    results are counted against the baseline. Identifiers and codes only.
+    """
+
+    def check(_):
+        if baseline is None:
+            return _outcome(
+                State.UNKNOWN,
+                f"The baseline could not be chosen: {trouble}",
+                proof,
+                code=trouble.code,
+            )
+        found = baseline_drift.compare(
+            feature,
+            baseline_tree.tree_files(target, feature),
+            baseline_tree.tag_files(target, baseline.commit, feature),
+        )
+        location = f"features/{feature}"
+        unread = [d.code for d in found if d.requirement_id is None]
+        if unread:
+            return _outcome(
+                State.UNKNOWN,
+                f"{feature} could not be compared with baseline {baseline.tag}: {unread[0]}",
+                proof,
+                code=unread[0],
+                location=location,
+            )
+        if not found:
+            return _outcome(State.PASS, f"{feature} equals baseline {baseline.tag}", proof)
+        counts = ", ".join(
+            f"{sum(1 for d in found if d.code == code)} {code}"
+            for code in (baseline_drift.ADDED, baseline_drift.REVISED, baseline_drift.REMOVED)
+            if any(d.code == code for d in found)
+        )
+        findings = tuple(
+            Finding(
+                d.code,
+                "error",
+                "change",
+                f"{d.code} since baseline {baseline.tag}: {d.requirement_id}",
+                _BASELINE_ACTION,
+                location,
+                proof,
+            )
+            for d in found[:_BASELINE_NAMED]
+        )
+        return CheckOutcome(
+            State.FAIL,
+            Execution.EXECUTED,
+            f"{feature} differs from baseline {baseline.tag}: {counts}",
+            findings,
+            proof,
+        )
+
+    return check
+
+
 _PROTECTED_ACTION = (
     "A person must confirm the change to a protected file. Restore it, or have "
     "the change accepted, and rerun conformance."
@@ -648,6 +725,7 @@ def inspect_change(
     policy_guard=None,
     feature: str | None = None,
     changed_features: bool = False,
+    baseline: str | None = None,
 ) -> ChangeReport:
     """Inspect without writes by default. Execution is explicit, trusted, unsandboxed.
 
@@ -663,6 +741,11 @@ def inspect_change(
     `changed_features` does the same for every feature directory the captured
     change touches, with each feature's checks named `<check>[<feature>]` and
     one answer for each in `answers`. A caller cannot narrow that selection.
+
+    A judged feature's definition is also compared with the baseline tag: the
+    nearest `baseline/*` tag behind the judged commit, or the tag `baseline`
+    names. A repository with no such tag, and no stated one, gets no such
+    check and is judged as before.
     """
     target, policy_target = target.absolute(), policy_target.absolute()
     if target.resolve().is_relative_to(
@@ -718,6 +801,18 @@ def inspect_change(
     elif changed_features:
         touched = evidence_report.changed_features(target, base, paths=change.paths)
         judged = [(name, name, read(name)) for name in touched.present]
+    if baseline is not None and not judged:
+        raise ValueError("A baseline is compared for a judged feature; select a feature")
+    against, trouble = None, None
+    if judged:
+        try:
+            against = baseline_tag.resolve(target, baseline)
+        except baseline_tag.BaselineError as exc:
+            if baseline is not None:
+                raise ValueError(f"The stated baseline cannot be used: {exc}") from None
+            # No tag is the usual case and adds nothing. A tag that exists and
+            # cannot be chosen is reported, never read as no baseline.
+            trouble = None if exc.code == baseline_tag.NO_BASELINE else exc
     impacts, unclassified = {}, []
     for path in change.paths:
         matched = [r for r in policy["impact_rules"] if any(_covers(p, path) for p in r["paths"])]
@@ -948,7 +1043,11 @@ def inspect_change(
             )
         ]
         evidence_id = feature_verdict.EVIDENCE_CHECK + _scope(scoped)
-        reserved = {evidence_id, *(identifier for identifier, _, _ in artifact_checks)}
+        reserved = {
+            evidence_id,
+            feature_verdict.BASELINE_CHECK + _scope(scoped),
+            *(identifier for identifier, _, _ in artifact_checks),
+        }
         taken = sorted(reserved & (commands.keys() | packs.keys()))
         if taken:
             raise ValueError(
@@ -966,6 +1065,14 @@ def inspect_change(
                 source=".govkit/profile.yaml",
                 scope=(f"features/{name}",),
                 required=needed,
+            )
+        if against is not None or trouble is not None:
+            add(
+                feature_verdict.BASELINE_CHECK + _scope(scoped),
+                _baseline_check(target, name, against, trouble, proof),
+                "The definition a feature is judged by must be the one that was baselined",
+                source="git:refs/tags",
+                scope=(f"features/{name}",),
             )
         add(
             evidence_id,

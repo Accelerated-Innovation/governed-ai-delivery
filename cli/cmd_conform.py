@@ -8,7 +8,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from . import feature_verdict, paths
+from . import baseline_tag, feature_verdict, paths
 from .change_conformance import feature_verdict_document, inspect_change
 from .check_models import Identity
 from .conformance import inspect_repository, render_report
@@ -26,7 +26,16 @@ def cmd_conform(args: argparse.Namespace) -> None:
         if not isinstance(arguments, dict):
             raise ValueError("Pack arguments must map check IDs to arrays of strings")
         identity = Identity(target.name, revision=args.revision, observed_at=args.observed_at)
+        if args.baseline is not None and args.feature is None:
+            raise ValueError("--baseline requires --feature")
         if args.request:
+            if not args.base and args.feature is not None:
+                # With no stated base, the change is everything since the baseline.
+                try:
+                    args.base = baseline_tag.resolve(target, args.baseline).commit
+                except baseline_tag.BaselineError as exc:
+                    if args.baseline is not None:
+                        raise ValueError(f"The stated baseline cannot be used: {exc}") from None
             if not args.base or not args.policy_target:
                 raise ValueError(
                     "Change conformance requires --base and a separate trusted --policy-target"
@@ -41,6 +50,7 @@ def cmd_conform(args: argparse.Namespace) -> None:
                 execute_checks=tuple(args.execute_check + args.execute_pack_check),
                 pack_arguments=arguments,
                 feature=args.feature,
+                baseline=args.baseline,
             )
             if args.revision and args.revision != report.checks.identity.revision:
                 raise ValueError("Explicit revision does not match observed Git HEAD")
@@ -115,6 +125,14 @@ def register(subparsers) -> None:
         metavar="NAME",
         help="With --request: also judge this feature's scenarios and criteria, and answer "
         "done (exit 0), continue (1) or escalate (3); 2 means the run could not start",
+    )
+    parser.add_argument(
+        "--baseline",
+        metavar="TAG",
+        help="With --feature: the baseline tag the feature's definition is compared with, "
+        f"in place of the nearest {baseline_tag.PREFIX}* tag behind the current commit. A "
+        "definition that differs from its baseline answers escalate. With no stated tag and "
+        "no such tag in the repository, nothing is compared",
     )
     parser.add_argument(
         "--execute-check",

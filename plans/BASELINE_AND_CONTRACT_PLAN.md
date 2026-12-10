@@ -257,7 +257,7 @@ Three engine packages already merged (the engine's pull request 335) are in step
 | B2 | #308 | merged (pull request 326) | `cli/pdg_transport.py` carries every call; `pdg_client.py` and `verification_push.py` use it and keep their messages and exit statuses. `cli/pdg_signin.py` exchanges client credentials for a token; `verification-run push` uses it. Both templates take the client identifier and secret and no stored token. ADR 0036. `tests/test_pdg_transport.py`, `tests/test_pdg_signin.py`, `tests/test_verification_push.py`, `tests/test_verification_run_template.py`, `verification_run` in `tests/wheel_evidence_smoke.py`. No identity provider and no graph was reached. Open in ADR 0036: the setting names, sign-in for the read credential, the `resource` check |
 | B3 | #309 | in review (pull request 328), not merged | Resolver, comparer, `govkit baseline check`, guidance for all three agents, ADR 0037. `verification-run build`, `conform --feature` and the pipeline templates do not use it yet |
 | B3a | #306 | open | |
-| B3b | #307 | open | |
+| B3b | #307 | in review, not merged | `baseline:definition` joins a judged feature's checks when a baseline tag resolves; `definition-not-baselined` escalates first; `--baseline` overrides; no tag adds nothing. ADR 0039. Refinement answers: derived from Git with an override, never a file in the tree; escalate with its own code; one comparer serves `build` too |
 | B3c | #310 | open | |
 | B4 | #311 | open | |
 | B5 | #312 | blocked: engine package 38 (#337), engine package 39 (#338) | |

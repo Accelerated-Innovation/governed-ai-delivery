@@ -238,6 +238,7 @@ class TestContract:
     def test_every_reason_code_is_declared(self):
         assert fv.CODES == (
             "definition-changed",
+            "definition-not-baselined",
             "protected-changed",
             "result-error",
             "evidence-unreadable",
