@@ -329,9 +329,27 @@ def verification_run(workspace: Path, example: dict) -> None:
         "GOVKIT_PDG_SERVICE_TOKEN": "t",
     }
     govkit(*push, output, expected=2, environment=environment)  # not https: nothing is sent
+    # Signing in (ADR 0036): the settings are settled before anything is asked.
+    client = {
+        "GOVKIT_PDG_URL": "https://graph.example.invalid",
+        "GOVKIT_PDG_SERVICE_CLIENT_ID": "pipeline",
+        "GOVKIT_PDG_SERVICE_CLIENT_SECRET": "a-secret",
+    }
+    both = {**client, "GOVKIT_PDG_SERVICE_TOKEN": "t"}
+    govkit(*push, output, expected=2, environment=both)  # a token and a client: refused
+    half = {k: v for k, v in client.items() if not k.endswith("SECRET")}
+    govkit(*push, output, expected=2, environment=half)
+    stated = {**client, "GOVKIT_PDG_URL": "http://graph.example.invalid"}
+    govkit(*push, output, expected=2, environment=stated)  # not https: no sign-in is tried
+    assert "Nothing was sent to the graph." in govkit(*push, nothing, environment=client)
+    from cli import pdg_signin, pdg_transport, verification_push
+
+    assert Path(pdg_transport.__file__).is_relative_to(sys.prefix)
+    assert verification_push.CREDENTIAL is pdg_signin.SERVICE
     print(
         "  verification run: built with scores, replayed, published, left out by revision; "
-        "push refuses to start without its settings [real Git, no graph]"
+        "push refuses to start without its settings, with a token or a client "
+        "[real Git, no graph, no identity provider]"
     )
 
 

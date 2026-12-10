@@ -19,19 +19,22 @@ The distinctions this module exists to draw are all about what a failure
   credentials, and calling it "not authorized" would be a true sentence
   about the wrong subject — sending someone to re-approve a baseline when
   the fix is a token.
-- **5xx, timeouts and unreadable bodies are outages.** A proxy error page is
-  not a verdict.
+- **5xx, timeouts, redirects and unreadable bodies are outages.** A proxy
+  error page is not a verdict, and a redirect is never followed: following
+  one would send the credential to an address nobody stated.
+
+The request goes through `pdg_transport`, which holds the rules every call to
+the graph shares. What a failure means for authority is decided here.
 """
 
 from __future__ import annotations
 
-import json
-import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Callable
 from typing import Any
 
+from cli import pdg_transport
 from cli.authority_check import PdgUnreachable
 
 #: Short on purpose. This runs at a protected boundary, and a check that
@@ -50,48 +53,43 @@ def fetch_status(
 ) -> dict | None:
     """The commitment's current status, or None if the PDG has no such record.
 
-    Raises `PdgUnreachable` when the answer could not be obtained at all.
-    `opener` is the seam the tests drive; production uses `urlopen`.
+    Raises `PdgUnreachable` when the answer could not be obtained at all, and
+    `ValueError` before anything is sent when the address is not plain https.
+    `opener` is the seam the tests drive.
     """
-    parsed = urllib.parse.urlparse(base_url)
-    if parsed.scheme != "https":
-        # The token is read-only and still a credential. Sending it in clear
-        # is not a decision this should make on a caller's behalf.
-        raise ValueError(
-            f"the PDG base URL must be https, got {parsed.scheme or 'no scheme'!r}"
-        )
-
-    url = f"{base_url.rstrip('/')}/v1/commitments/{urllib.parse.quote(commitment_id)}"
-    request = urllib.request.Request(  # noqa: S310 - scheme checked above
+    # The token is read-only and still a credential. Sending it in clear
+    # is not a decision this should make on a caller's behalf.
+    url = pdg_transport.address(
+        base_url,
+        f"/v1/commitments/{urllib.parse.quote(commitment_id)}",
+        name="the PDG base URL",
+    )
+    request = urllib.request.Request(  # noqa: S310 - scheme checked in address()
         url,
         method="GET",
         headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
     )
 
-    send = opener or urllib.request.urlopen
     try:
-        with send(request, timeout=timeout) as response:
-            raw = response.read()
-    except urllib.error.HTTPError as http_error:
-        if http_error.code == 404:
+        _, raw = pdg_transport.send(request, timeout=timeout, opener=opener)
+    except pdg_transport.Refused as refused:
+        if refused.status == 404:
             return None
-        if http_error.code in (401, 403):
+        if refused.status in (401, 403):
             raise PdgUnreachable(
-                f"the PDG refused this checker's credential ({http_error.code}); "
+                f"the PDG refused this checker's credential ({refused.status}); "
                 f"authority could not be read"
-            ) from http_error
-        raise PdgUnreachable(
-            f"the PDG answered {http_error.code}"
-        ) from http_error
-    except (urllib.error.URLError, TimeoutError, OSError) as unreachable:
-        raise PdgUnreachable(str(unreachable)) from unreachable
+            ) from None
+        raise PdgUnreachable(f"the PDG answered {refused.status}") from None
+    except pdg_transport.Unanswered as silent:
+        if silent.error is not None:
+            raise PdgUnreachable(str(silent.error)) from None
+        raise PdgUnreachable(str(silent).replace("the graph", "the PDG")) from None
 
     try:
-        envelope = json.loads(raw)
-        data = envelope["data"]
-    except (ValueError, KeyError, TypeError) as unreadable:
+        return pdg_transport.data(raw)
+    except pdg_transport.Unanswered:
         # A proxy error page is not a verdict.
         raise PdgUnreachable(
-            f"the PDG answered something that is not the published envelope: {unreadable}"
-        ) from unreadable
-    return data
+            "the PDG answered something that is not the published envelope"
+        ) from None

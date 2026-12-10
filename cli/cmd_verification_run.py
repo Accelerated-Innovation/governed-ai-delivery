@@ -15,7 +15,7 @@ import os
 import sys
 from pathlib import Path
 
-from . import paths, scenario_identity, verification_push, verification_run
+from . import paths, pdg_signin, scenario_identity, verification_push, verification_run
 from .artifact_publication import publish_assessment
 
 # The graph's code for a result whose digest is not the one it indexed.
@@ -68,16 +68,21 @@ def cmd_push(args: argparse.Namespace) -> None:
         print("Nothing was sent to the graph.")
         sys.exit(verification_push.EXIT_RECORDED)
     base_url = os.environ.get(verification_push.URL_ENV)
-    token = os.environ.get(verification_push.TOKEN_ENV)
-    if not base_url or not token:
+    names = verification_push.CREDENTIAL
+    if not base_url or not any(os.environ.get(name) for name in vars(names).values()):
         _refuse(
-            f"set {verification_push.URL_ENV} to the graph's address and "
-            f"{verification_push.TOKEN_ENV} to a service token. Neither is read "
-            "from the repository or an option."
+            f"set {verification_push.URL_ENV} to the graph's address, and "
+            f"{names.client_id} and {names.client_secret} to sign in or "
+            f"{names.token} to a service token. None is read from the repository "
+            "or an option."
         )
+    try:
+        # Settled before anything is asked: a wrong setting sends nothing.
+        pdg_signin.uses_sign_in(names, os.environ)
+    except pdg_signin.SettingError as exc:
+        _refuse(str(exc))
     reference, count = request["run_reference"], len(request["results"])
     try:
-        verification_push.check_token(token)
         if any("measurement" in result for result in request["results"]):
             # Asked only for a request that carries a score, whatever version the
             # document states. The read holds no token.
@@ -94,6 +99,25 @@ def cmd_push(args: argparse.Namespace) -> None:
         print(
             f"No usable answer about what the graph accepts: {silent}. "
             f"Run {reference} was not sent.",
+            file=sys.stderr,
+        )
+        sys.exit(verification_push.EXIT_UNANSWERED)
+    try:
+        # After the graph said what it accepts, so a graph that does not answer
+        # costs no sign-in. A token given directly is returned as it is.
+        token = verification_push.service_token(base_url, os.environ)
+    except pdg_signin.SettingError as exc:
+        _refuse(str(exc))
+    except pdg_signin.SignInRefused as refused:
+        print(
+            f"The identity provider refused the sign-in ({refused.status} {refused.code}). "
+            f"Run {reference} was not sent.",
+            file=sys.stderr,
+        )
+        sys.exit(verification_push.EXIT_REFUSED)
+    except verification_push.Unanswered as silent:
+        print(
+            f"No usable answer while signing in: {silent}. Run {reference} was not sent.",
             file=sys.stderr,
         )
         sys.exit(verification_push.EXIT_UNANSWERED)
@@ -206,12 +230,14 @@ def register(subparsers) -> None:
     push = actions.add_parser(
         "push",
         help=(
-            "Post the request of a built run to the graph. The address and the service "
-            "token come from the environment. A run that carries scores first asks the "
+            "Post the request of a built run to the graph. The address comes from the "
+            "environment, with either a service token or a client identifier and secret "
+            "that are exchanged for a fresh one. A run that carries scores first asks the "
             "graph's /health what it accepts, and goes without them to a graph that "
             "accepts none. Exits 0 when the run is recorded, already "
-            "recorded or there is nothing to send, 1 when the graph refused it, 3 when "
-            "it gave no usable answer and 2 when the push could not start."
+            "recorded or there is nothing to send, 1 when the graph refused it or the "
+            "sign-in was refused, 3 when there was no usable answer and 2 when the push "
+            "could not start."
         ),
     )
     push.add_argument(

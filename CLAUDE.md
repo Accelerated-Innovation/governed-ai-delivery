@@ -204,12 +204,23 @@ A change is rarely one file. Changing a schema means updating starter templates 
 
 - **Explicit and separate.** It posts the `request` of a built document and nothing else. `build` never posts, and `pdg_client.py` stays read-only.
 - **It asks `/health` only for a request that carries a score,** judged from the request and not from the stated `contract_version`, without the token. An engine on version 1, or one whose body states no version, gets the request without its measurements; removing them is the only change `push` makes to a request. No answer there is exit 3 with nothing posted.
-- **Environment only.** `GOVKIT_PDG_URL` and `GOVKIT_PDG_SERVICE_TOKEN`. Never add an option or a repository file for either, and never use the read-only `GOVKIT_PDG_TOKEN` here.
+- **Environment only.** `GOVKIT_PDG_URL`, and either `GOVKIT_PDG_SERVICE_TOKEN` or the client identifier and secret that `pdg_signin.py` exchanges for a token. Never add an option or a repository file for any of them, and never use the read-only `GOVKIT_PDG_TOKEN` here.
 - **Refused versus unanswered.** A 4xx is a refusal (exit 1). A 5xx, a timeout, a redirect or a success that is not the stored run is no answer (exit 3). Do not follow redirects or add retries.
 - **Response text is data.** Print only the status, a reason code and named identifiers or keys, through `_plain`. Never print a response body or the token.
 - **Nothing to send is exit 0,** with no address or token needed.
-- **The template is not a gate and is in no manifest.** `ci/{github,azure}/verification-run.yml` run on the default branch only, are skipped until `GOVKIT_BASELINE_TAG` is set, and give the service token to the last step only. Keep the two in step; `tests/test_verification_run_template.py` runs each template's own scripts.
+- **The template is not a gate and is in no manifest.** `ci/{github,azure}/verification-run.yml` run on the default branch only, are skipped until `GOVKIT_BASELINE_TAG` is set, take no stored token, and give the client identifier and secret to the last step only. Keep the two in step; `tests/test_verification_run_template.py` runs each template's own scripts.
 - **Not verified.** No test reaches a real graph, and the templates have not run on either provider. Do not claim otherwise.
+
+`pdg_transport.py` and `pdg_signin.py` carry every call to the graph (ADR 0036).
+
+- **One transport.** `pdg_client.py`, `verification_push.py` and the sign-in send through `pdg_transport.send`. Do not open a connection anywhere else, follow a redirect or add a retry. It knows no route, credential or setting: callers keep their own meaning for a refusal and their own exit statuses.
+- **Refused versus unanswered is decided once.** A 4xx is `Refused`. A 5xx, a redirect, a timeout, a broken connection or a body over 1 MiB is `Unanswered`.
+- **The sign-in is standards only.** Client credentials (RFC 6749), the graph's protected-resource metadata (RFC 9728), then the issuer's OpenID Connect Discovery or RFC 8414 metadata. Never add a branch for one identity provider.
+- **The secret goes only to the issuer.** A discovered token address must be `https://` on the issuer's origin, and the issuer's metadata must name that issuer. Several issuers are never chosen among. Do not loosen these; `GOVKIT_PDG_TOKEN_URL` is the stated way around them.
+- **A token is never stored or printed.** It is asked for once, just before the call that needs it, and held in memory. A refused sign-in prints the status and a code from `ERROR_CODES` only.
+- **A token and client credentials together are refused.** Do not add a precedence.
+- **Each credential has its own names.** `pdg_signin.SERVICE` is the write credential. The read path does not sign in yet; that and the setting names are open in ADR 0036.
+- **Not verified.** No test reaches an identity provider. The exchange was tried against none.
 
 ### Telemetry export
 

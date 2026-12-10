@@ -13,6 +13,9 @@ accepts no measurement, so the request goes without them.
 - **Its own token.** The graph accepts a run only from the `service` role.
   The read-only credential of `pdg_client` is not used here, and this
   credential is not used there.
+- **Given or signed in.** The token is given in the environment, or a client
+  identifier and secret there are exchanged for a fresh one by `pdg_signin`,
+  after the graph said what it accepts and just before the post.
 - **A refusal is an answer; silence is not.** A 4xx is the graph's verdict on
   the run. A 5xx, a timeout, a redirect or a body that is not the published
   envelope is no verdict at all.
@@ -22,36 +25,33 @@ accepts no measurement, so the request goes without them.
 - **The graph says what it accepts.** Its unauthenticated `/health` reports
   the verification run contract version. That read carries no token.
 
-Standard-library `urllib`, as in `pdg_client`: most adopters have no graph.
+The request goes through `pdg_transport`, which holds the rules every call to
+the graph shares: https only, no redirect, no retry, a bounded read.
 """
 
 from __future__ import annotations
 
-import http.client
 import json
 import os
-import re
 import stat
-import urllib.error
-import urllib.parse
 import urllib.request
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from . import verification_run
+from . import pdg_signin, pdg_transport, verification_run
 from .schema_validation import DocumentError, validate_document
 
 URL_ENV = "GOVKIT_PDG_URL"
-TOKEN_ENV = "GOVKIT_PDG_SERVICE_TOKEN"
+CREDENTIAL = pdg_signin.SERVICE
+TOKEN_ENV = CREDENTIAL.token
 ROUTE = "/v1/verification-runs"
 HEALTH_ROUTE = "/health"
 VERSION_KEY = "verification_run_contract_version"
-TIMEOUT_SECONDS = 30
+TIMEOUT_SECONDS = pdg_transport.TIMEOUT_SECONDS
 MAX_DOCUMENT_BYTES = 5 * 1024 * 1024
-MAX_RESPONSE_BYTES = 1024 * 1024
+MAX_RESPONSE_BYTES = pdg_transport.MAX_RESPONSE_BYTES
 _NAMED = 20
-_NAME_MAX = 200
 EXIT_RECORDED, EXIT_REFUSED, EXIT_NOT_STARTED, EXIT_UNANSWERED = 0, 1, 2, 3
 
 
@@ -59,8 +59,8 @@ class PushError(ValueError):
     """The push could not start. Nothing was sent."""
 
 
-class Unanswered(Exception):
-    """The graph gave no usable answer. Whether the run was recorded is not known."""
+#: The graph gave no usable answer. Whether the run was recorded is not known.
+Unanswered = pdg_transport.Unanswered
 
 
 class Refused(Exception):
@@ -71,14 +71,11 @@ class Refused(Exception):
         self.status, self.code, self.names = status, code, names
 
 
-class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        # Following one would send the token to an address nobody stated.
-        return None
+_NoRedirect = pdg_transport._NoRedirect
 
 
 def _open(request, timeout):
-    return urllib.request.build_opener(_NoRedirect()).open(request, timeout=timeout)
+    return pdg_transport.open_without_redirects(request, timeout)
 
 
 def read_run(path: Path) -> dict:
@@ -107,23 +104,31 @@ def read_run(path: Path) -> dict:
 def endpoint(base_url: str, route: str = ROUTE) -> str:
     """The route under the graph's address. Raises `PushError` unless it is plain https."""
     try:
-        parsed = urllib.parse.urlsplit(base_url or "")
-        parsed.port  # noqa: B018 - reading it validates the port
-    except ValueError:
-        raise PushError(f"{URL_ENV} is not an address") from None
-    if parsed.scheme != "https" or not parsed.hostname:
-        raise PushError(f"{URL_ENV} must be an https:// address")
-    if parsed.username or parsed.password or parsed.query or parsed.fragment:
-        raise PushError(f"{URL_ENV} must hold no credential, query or fragment")
-    if any(c.isspace() or ord(c) < 32 for c in base_url):
-        raise PushError(f"{URL_ENV} is not an address")
-    return base_url.rstrip("/") + route
+        return pdg_transport.address(base_url, route, name=URL_ENV)
+    except pdg_transport.AddressError as exc:
+        raise PushError(str(exc)) from None
 
 
 def check_token(token: str | None) -> None:
     """Raises `PushError` for a token that could not be a header value."""
     if not token or any(c.isspace() or not 32 < ord(c) < 127 for c in token):
         raise PushError(f"{TOKEN_ENV} is not a token")
+
+
+def service_token(
+    base_url: str,
+    environment,
+    *,
+    timeout: float = TIMEOUT_SECONDS,
+    opener: Callable[..., Any] | None = None,
+) -> str:
+    """The token for the post: the one given, or a fresh one from a sign-in.
+
+    Raises `pdg_signin.SettingError`, `pdg_signin.SignInRefused` and `Unanswered`.
+    """
+    return pdg_signin.token(
+        base_url, CREDENTIAL, environment, timeout=timeout, opener=opener or _open
+    )
 
 
 def accepted_version(
@@ -145,20 +150,24 @@ def accepted_version(
         headers={"Accept": "application/json", "User-Agent": "govkit-verification-run"},
     )
     try:
-        with (opener or _open)(call, timeout=timeout) as response:
-            status = response.status
-            raw = response.read(MAX_RESPONSE_BYTES + 1)
-    except urllib.error.HTTPError as answered:
-        raise Unanswered(f"the graph answered {answered.code} on its health route") from None
-    except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException) as silent:
-        raise Unanswered(f"the graph could not be reached: {type(silent).__name__}") from None
-    if status != 200 or len(raw) > MAX_RESPONSE_BYTES:
-        raise Unanswered(f"the graph answered {status} on its health route")
+        status, raw = pdg_transport.send(call, timeout=timeout, opener=opener or _open)
+    except pdg_transport.Refused as answered:
+        raise Unanswered(
+            f"the graph answered {answered.status} on its health route", status=answered.status
+        ) from None
+    except Unanswered as silent:
+        if silent.status is None:
+            raise
+        raise Unanswered(
+            f"the graph answered {silent.status} on its health route", status=silent.status
+        ) from None
+    if status != 200:
+        raise Unanswered(f"the graph answered {status} on its health route", status=status)
     try:
-        data = json.loads(raw)["data"]
+        data = pdg_transport.data(raw)
         if not isinstance(data, dict):
             raise TypeError
-    except (ValueError, KeyError, TypeError, RecursionError):
+    except (Unanswered, TypeError):
         raise Unanswered("the graph's health answer is not the published envelope") from None
     version = data.get(VERSION_KEY, 1)
     if type(version) is not int or version < 1:
@@ -175,16 +184,7 @@ def without_measurements(request: dict) -> dict:
     return {**request, "results": results}
 
 
-# What an identifier, a key or a reason code is made of. Nothing else is printed:
-# `::` would start a GitHub Actions command and `##[` an Azure Pipelines one.
-_PLAIN = re.compile(r"[A-Za-z0-9_.#:/-]+")
-
-
-def _plain(value: object) -> str | None:
-    """A bounded string of plain characters, or None. Response text is never echoed as it came."""
-    if not isinstance(value, str) or len(value) > _NAME_MAX or not _PLAIN.fullmatch(value):
-        return None
-    return None if "::" in value or value.startswith("##") else value
+_plain = pdg_transport.plain
 
 
 def _refusal(status: int, raw: bytes) -> Refused:
@@ -237,31 +237,16 @@ def post(
         },
     )
     try:
-        with (opener or _open)(call, timeout=timeout) as response:
-            status = response.status
-            raw = response.read(MAX_RESPONSE_BYTES + 1)
-    except urllib.error.HTTPError as answered:
-        status = answered.code
-        if 300 <= status < 400:
-            raise Unanswered(
-                f"the graph redirected the request ({status}); it was not followed"
-            ) from None
-        if status >= 500:
-            raise Unanswered(f"the graph answered {status}") from None
-        try:
-            raw = answered.read(MAX_RESPONSE_BYTES + 1)
-        except (OSError, http.client.HTTPException):
-            # The status is the refusal. Only its detail was lost.
-            raw = b""
-        raise _refusal(status, raw[:MAX_RESPONSE_BYTES]) from None
-    except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException) as silent:
-        # A response cut short is no answer either: the run may have been recorded.
-        raise Unanswered(f"the graph could not be reached: {type(silent).__name__}") from None
-    if status not in (200, 201) or len(raw) > MAX_RESPONSE_BYTES:
-        raise Unanswered(f"the graph answered {status} with something that is not a stored run")
+        status, raw = pdg_transport.send(call, timeout=timeout, opener=opener or _open)
+    except pdg_transport.Refused as answered:
+        raise _refusal(answered.status, answered.raw) from None
+    if status not in (200, 201):
+        raise Unanswered(
+            f"the graph answered {status} with something that is not a stored run", status=status
+        )
     try:
-        stored = json.loads(raw)["data"]["run_reference"]
-    except (ValueError, KeyError, TypeError, RecursionError):
+        stored = pdg_transport.data(raw)["run_reference"]
+    except (KeyError, TypeError):
         # A proxy's page is not the graph's answer.
         raise Unanswered("the graph's answer is not the published envelope") from None
     if stored != request["run_reference"]:

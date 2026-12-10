@@ -33,7 +33,7 @@ class _Response:
         self.status = status
         self._payload = json.dumps(payload).encode()
 
-    def read(self):
+    def read(self, limit=-1):  # noqa: ARG002
         return self._payload
 
     def __enter__(self):
@@ -111,7 +111,7 @@ class _Raw:
         self.status = 200
         self._raw = raw
 
-    def read(self):
+    def read(self, limit=-1):  # noqa: ARG002
         return self._raw
 
     def __enter__(self):
@@ -142,3 +142,69 @@ def test_a_non_https_base_url_is_refused():
     with pytest.raises(ValueError, match="https"):
         pdg_client.fetch_status("http://pdg.example.invalid", "cmt-1", token="t",
                                 timeout=5, opener=opener())
+
+
+# ---------------------------------------------------------------------------
+# The shared transport's rules reach this client too (B2, #308)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("status", [301, 302, 307, 308])
+def test_a_redirect_is_unreachable_and_is_not_followed(status):
+    """Following one would send the credential to an address nobody stated."""
+    calls = []
+
+    def _open(request, timeout=None):  # noqa: ANN001, ARG001
+        calls.append(request.full_url)
+        raise urllib.error.HTTPError("u", status, "moved", {}, None)
+
+    with pytest.raises(PdgUnreachable) as raised:
+        fetch(opener=_open)
+
+    assert len(calls) == 1
+    assert "not followed" in str(raised.value)
+
+
+def test_the_default_opener_is_the_one_that_follows_no_redirect(monkeypatch):
+    from cli import pdg_transport
+
+    seen = []
+
+    def _open(request, timeout):  # noqa: ANN001, ARG001
+        seen.append(request.full_url)
+        return _Response(200, {"data": {"commitment_id": "cmt-1"}, "error": None})
+
+    monkeypatch.setattr(pdg_transport, "open_without_redirects", _open)
+
+    pdg_client.fetch_status("https://pdg.example.invalid", "cmt-1", token="t")
+
+    assert seen == ["https://pdg.example.invalid/v1/commitments/cmt-1"]
+
+
+@pytest.mark.parametrize(
+    "address",
+    ["https://user:s3cret@pdg.example.invalid", "https://pdg.example.invalid?x=1"],
+)
+def test_an_address_holding_a_credential_or_a_query_is_refused_unsent(address):
+    calls = []
+
+    def _open(request, timeout=None):  # noqa: ANN001, ARG001
+        calls.append(request)
+
+    with pytest.raises(ValueError) as refused:
+        pdg_client.fetch_status(address, "cmt-1", token="t", opener=_open)
+
+    assert calls == []
+    assert "s3cret" not in str(refused.value)
+
+
+def test_an_oversized_body_is_unreachable():
+    from cli import pdg_transport
+
+    def _open(request, timeout=None):  # noqa: ANN001, ARG001
+        return _Raw(b"x" * (pdg_transport.MAX_RESPONSE_BYTES + 1))
+
+    with pytest.raises(PdgUnreachable) as raised:
+        fetch(opener=_open)
+
+    assert "larger" in str(raised.value)

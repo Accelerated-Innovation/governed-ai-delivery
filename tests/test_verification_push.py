@@ -353,10 +353,14 @@ class TestReadRun:
                 vp.read_run(path)
 
 
-def _run(monkeypatch, capsys, path: Path, graph=None, url=URL, token=TOKEN):
-    from cli import govkit
+def _run(monkeypatch, capsys, path: Path, graph=None, url=URL, token=TOKEN, **settings):
+    from cli import govkit, pdg_signin
 
-    for name, value in ((vp.URL_ENV, url), (vp.TOKEN_ENV, token)):
+    names = pdg_signin.SERVICE
+    cleared = dict.fromkeys(
+        (names.client_id, names.client_secret, pdg_signin.TOKEN_URL_ENV, pdg_signin.SCOPE_ENV)
+    )
+    for name, value in ((vp.URL_ENV, url), (vp.TOKEN_ENV, token), *{**cleared, **settings}.items()):
         if value is None:
             monkeypatch.delenv(name, raising=False)
         else:
@@ -518,3 +522,144 @@ class TestCommand:
 
         assert vp.TOKEN_ENV != cmd_verify_authority.TOKEN_ENV
         assert vp.URL_ENV == cmd_verify_authority.URL_ENV
+
+
+# ---------------------------------------------------------------------------
+# Signing in with client credentials (B2, #308)
+# ---------------------------------------------------------------------------
+
+ISSUER = "https://id.example.invalid/realms/acme"
+TOKEN_URL = ISSUER + "/protocol/openid-connect/token"
+CLIENT_ID, CLIENT_SECRET, ISSUED = "pipeline", "client-secret-value", "issued.access.token"
+
+
+class _SignedIn(_Graph):
+    """The graph, its sign-in metadata and an identity provider."""
+
+    def __init__(self, token=None, metadata=None, **graph) -> None:
+        super().__init__(**graph)
+        self.sign_ins = []
+        self.token = token if token is not None else {"access_token": ISSUED, "token_type": "Bearer"}
+        self.metadata = metadata
+
+    def __call__(self, request, timeout):
+        url = request.full_url
+        if "/.well-known/oauth-protected-resource" in url:
+            if isinstance(self.metadata, int):
+                raise urllib.error.HTTPError(url, self.metadata, "no", {}, io.BytesIO(b""))
+            return _Response(200, {"authorization_servers": [ISSUER]})
+        if url == ISSUER + "/.well-known/openid-configuration":
+            return _Response(200, {"issuer": ISSUER, "token_endpoint": TOKEN_URL})
+        if url == TOKEN_URL:
+            self.sign_ins.append(request)
+            if isinstance(self.token, Exception):
+                raise self.token
+            if isinstance(self.token, tuple):
+                status, body = self.token
+                raise urllib.error.HTTPError(
+                    url, status, "no", {}, io.BytesIO(json.dumps(body).encode())
+                )
+            return _Response(200, self.token)
+        return super().__call__(request, timeout)
+
+
+def _signed(monkeypatch, capsys, path, graph=None, **settings):
+    from cli import pdg_signin
+
+    names = pdg_signin.SERVICE
+    given = {names.client_id: CLIENT_ID, names.client_secret: CLIENT_SECRET, **settings}
+    return _run(monkeypatch, capsys, path, graph or _SignedIn(), token=None, **given)
+
+
+class TestCommandSignIn:
+    def test_client_credentials_sign_in_and_the_run_is_posted_with_the_issued_token(
+        self, run, monkeypatch, capsys
+    ):
+        code, out, _, graph = _signed(monkeypatch, capsys, run)
+        assert code == 0 and "recorded run" in out
+        (post,) = graph.calls
+        assert post.get_header("Authorization") == f"Bearer {ISSUED}"
+        assert len(graph.sign_ins) == 1
+
+    def test_the_client_secret_goes_to_the_identity_provider_and_never_to_the_graph(
+        self, run, monkeypatch, capsys
+    ):
+        _, _, _, graph = _signed(monkeypatch, capsys, run)
+        for call in graph.calls + graph.reads:
+            held = json.dumps(dict(call.header_items())) + (call.data or b"").decode()
+            assert CLIENT_SECRET not in held and CLIENT_SECRET not in call.full_url
+
+    def test_nothing_is_signed_in_to_until_the_graph_said_what_it_accepts(
+        self, run, monkeypatch, capsys
+    ):
+        code, _, _, graph = _signed(monkeypatch, capsys, run, _SignedIn(health=503))
+        assert code == 3 and graph.sign_ins == [] and graph.calls == []
+
+    def test_nothing_to_send_signs_in_to_nothing(self, run, monkeypatch, capsys):
+        document = _document()
+        document["request"] = None
+        document["summary"]["sent"] = 0
+        run.write_text(json.dumps(document), encoding="utf-8")
+        code, _, _, graph = _signed(monkeypatch, capsys, run)
+        assert code == 0 and graph.sign_ins == [] and graph.calls == []
+
+    def test_a_refused_sign_in_exits_1_and_posts_nothing(self, run, monkeypatch, capsys):
+        refusal = (401, {"error": "invalid_client", "error_description": "private text"})
+        code, _, err, graph = _signed(monkeypatch, capsys, run, _SignedIn(token=refusal))
+        assert code == 1 and graph.calls == []
+        assert "401 invalid_client" in err and "was not sent" in err
+        assert "private text" not in err
+
+    def test_an_identity_provider_that_does_not_answer_exits_3_and_posts_nothing(
+        self, run, monkeypatch, capsys
+    ):
+        code, _, err, graph = _signed(
+            monkeypatch, capsys, run, _SignedIn(token=TimeoutError("timed out"))
+        )
+        assert code == 3 and graph.calls == []
+        assert "was not sent" in err and "signing in" in err
+
+    def test_a_graph_that_names_no_identity_provider_exits_2(self, run, monkeypatch, capsys):
+        from cli import pdg_signin
+
+        code, _, err, graph = _signed(monkeypatch, capsys, run, _SignedIn(metadata=404))
+        assert code == 2 and graph.calls == [] and graph.sign_ins == []
+        assert pdg_signin.TOKEN_URL_ENV in err
+
+    def test_a_token_and_client_credentials_together_exit_2_and_ask_nothing(
+        self, run, monkeypatch, capsys
+    ):
+        code, _, err, graph = _signed(monkeypatch, capsys, run, **{vp.TOKEN_ENV: TOKEN})
+        assert code == 2 and "not both" in err
+        assert graph.calls == [] and graph.reads == [] and graph.sign_ins == []
+
+    def test_half_of_the_client_credentials_exits_2(self, run, monkeypatch, capsys):
+        from cli import pdg_signin
+
+        missing = pdg_signin.SERVICE.client_secret
+        code, _, err, graph = _signed(monkeypatch, capsys, run, **{missing: None})
+        assert code == 2 and missing in err and graph.reads == []
+
+    def test_with_no_credential_the_message_names_both_ways(self, run, monkeypatch, capsys):
+        from cli import pdg_signin
+
+        code, _, err, _ = _run(monkeypatch, capsys, run, token=None)
+        assert code == 2
+        for name in (vp.URL_ENV, vp.TOKEN_ENV, *pdg_signin.SERVICE.__dict__.values()):
+            assert name in err
+
+    def test_no_secret_or_token_is_ever_printed(self, run, monkeypatch, capsys):
+        for graph in (
+            _SignedIn(),
+            _SignedIn(token=(401, {"error": CLIENT_SECRET})),
+            _SignedIn(token=TimeoutError()),
+            _SignedIn(status=403, body={}),
+            _SignedIn(status=500, body={}),
+        ):
+            _, out, err, _ = _signed(monkeypatch, capsys, run, graph)
+            assert CLIENT_SECRET not in out + err and ISSUED not in out + err
+
+    def test_the_service_names_are_the_ones_the_command_reads(self):
+        from cli import pdg_signin
+
+        assert pdg_signin.SERVICE.token == vp.TOKEN_ENV
