@@ -241,7 +241,11 @@ def test_all_shipped_packs_and_independent_capability_combinations_resolve():
     }
     # Every shipped pack installs with the release that ships it.
     for pack in catalog:
-        result = resolve_packs(profile([pack.id]), catalog, govkit_version=GOVKIT_VERSION)
+        # For an agent the pack supports: not every pack supports every agent.
+        agent = "codex" if "codex" in pack.agents else pack.agents[0]
+        result = resolve_packs(
+            profile([pack.id], agent=agent), catalog, govkit_version=GOVKIT_VERSION
+        )
         assert result.ready, (pack.id, result.decisions)
     for combination, absent in [
         (["application-governance", "llm-evaluation"], "gherkin-delivery"),

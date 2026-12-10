@@ -64,6 +64,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   that holds a credential, a query or a fragment is refused.
 - **One transport for every call to the graph** (#308). No message or exit
   status of `verification-run push` changed.
+- **The `loop-engineering` pack supports Claude Code only** (pack 2.0.0,
+  #322). Its guidance was written for Claude Code and tried only there. A
+  profile whose agent is Codex or Copilot can no longer select it: resolution
+  refuses with `agent-integration` and installs nothing. A Codex or Copilot
+  project that installed an earlier version keeps its files; `pack verify`
+  still passes, and a later `pack apply` is refused and removes nothing until
+  the pack is taken out of the profile. A profile that pins the earlier
+  version is refused with `unavailable-pin`, whatever its agent.
+- **A refused pack names its reason.** The `agent-integration` reason now
+  names the pack, the agents it supports and the profile's agent, and
+  `govkit pack apply` prints the reasons for an unresolved profile.
+- **`govkit pack list` shows the agents each pack supports,** as `agents` in
+  the JSON form and at the end of each line.
 
 ## [0.24.0] — 2026-12-06
 

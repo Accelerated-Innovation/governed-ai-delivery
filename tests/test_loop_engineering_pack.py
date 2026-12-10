@@ -10,6 +10,7 @@ import copy
 import inspect
 import json
 import re
+import shutil
 from types import SimpleNamespace
 
 import jsonschema
@@ -22,13 +23,14 @@ from cli import (
     feature_verdict,
     features,
     maintenance,
+    pack_loading,
     paths,
     posture,
 )
 from cli.agent_layout import AGENT_LAYOUTS
 from cli.check_models import State
 from cli.evidence import Outcome
-from cli.pack_loading import bundled_catalog
+from cli.pack_loading import PackError, bundled_catalog
 from cli.pack_resolution import resolve_packs
 from cli.pack_store import apply_install, preview_install, verify_lock
 from cli.version import GOVKIT_VERSION
@@ -36,6 +38,7 @@ from tests.test_capability_packs import profile
 from tests.test_pack_store import snapshot, write_profile
 
 PACK = "loop-engineering"
+SUPPORTED = "claude-code"
 SKILL = "govkit-loop-engineering-feature"
 ROOT = paths.EXTENSION_PACKS_DIR / PACK
 SOURCE = ROOT / "skills" / SKILL
@@ -102,7 +105,9 @@ class TestPack:
         pack = _pack()
         assert pack.provides == ("loop-engineering",)
         assert not pack.requires and not pack.conflicts
-        result = resolve_packs(profile([PACK]), bundled_catalog(), govkit_version=GOVKIT_VERSION)
+        result = resolve_packs(
+            profile([PACK], agent=SUPPORTED), bundled_catalog(), govkit_version=GOVKIT_VERSION
+        )
         assert result.ready, result.decisions
         assert {p.id for p in result.packs} == {PACK}
 
@@ -121,17 +126,20 @@ class TestPack:
             assert source.name == frontmatter["name"] == name
             assert set(frontmatter) == {"name", "description"}
 
-    @pytest.mark.parametrize("agent", AGENT_LAYOUTS)
-    def test_it_installs_and_verifies_for_every_agent(self, tmp_path, agent):
+    def test_it_supports_claude_code_only(self):
+        # Maintainer decision of 2026-12-09 (#322): the guidance was written
+        # for and tried with Claude Code only.
+        assert _pack().agents == (SUPPORTED,)
+
+    def test_it_installs_and_verifies_for_claude_code(self, tmp_path):
         target = tmp_path / "consumer"
-        source = write_profile(target, profile([PACK], agent=agent))
+        source = write_profile(target, profile([PACK], agent=SUPPORTED))
         apply_install(
             preview_install(source, target, bundled_catalog(), govkit_version=GOVKIT_VERSION)
         )
         assert verify_lock(target).ready
-        # The same skills for every agent, with the Claude Code guidance inside them.
         for name, references in REFERENCES.items():
-            native = target / AGENT_LAYOUTS[agent].skills_dir / name
+            native = target / AGENT_LAYOUTS[SUPPORTED].skills_dir / name
             assert (native / "SKILL.md").is_file()
             for reference in references:
                 bundled = ROOT / "skills" / name / "references" / reference
@@ -142,6 +150,78 @@ class TestPack:
             preview_install(source, target, bundled_catalog(), govkit_version=GOVKIT_VERSION)
         )
         assert snapshot(target) == before
+
+    @pytest.mark.parametrize("agent", sorted(set(AGENT_LAYOUTS) - {SUPPORTED}))
+    def test_another_agent_is_refused_and_nothing_is_installed(self, tmp_path, agent):
+        result = resolve_packs(
+            profile([PACK], agent=agent), bundled_catalog(), govkit_version=GOVKIT_VERSION
+        )
+        assert not result.ready and not result.packs
+        (decision,) = result.decisions
+        assert decision.code == "agent-integration"
+        # The reason names the pack, the agent that was asked for and the one supported.
+        assert f"{PACK} supports {SUPPORTED} only" in decision.message
+        assert f"this profile's agent is {agent}" in decision.message
+
+        target = tmp_path / "consumer"
+        source = write_profile(target, profile([PACK], agent=agent))
+        before = snapshot(target)
+        preview = preview_install(source, target, bundled_catalog(), govkit_version=GOVKIT_VERSION)
+        # The refusal to apply states the reason, not only that there is one.
+        with pytest.raises(PackError, match=f"unresolved.*{PACK} supports {SUPPORTED} only"):
+            apply_install(preview)
+        assert snapshot(target) == before
+
+    @pytest.mark.parametrize("agent", sorted(set(AGENT_LAYOUTS) - {SUPPORTED}))
+    def test_an_install_made_before_the_change_is_kept_and_reported(self, tmp_path, agent):
+        # A Codex or Copilot project that installed the pack when it supported
+        # every agent: its files still verify, a later apply is refused with
+        # the reason, and nothing is removed.
+        earlier = tmp_path / "earlier" / PACK
+        shutil.copytree(ROOT, earlier)
+        manifest = yaml.safe_load((earlier / "manifest.yaml").read_text(encoding="utf-8"))
+        del manifest["capability_pack"]["agents"]
+        manifest["version"] = "1.4.2"
+        (earlier / "manifest.yaml").write_text(yaml.safe_dump(manifest), encoding="utf-8")
+        catalog = (pack_loading.load_pack(earlier, source_kind="bundled"),)
+
+        target = tmp_path / "consumer"
+        source = write_profile(target, profile([PACK], agent=agent))
+        apply_install(preview_install(source, target, catalog, govkit_version=GOVKIT_VERSION))
+        installed = snapshot(target)
+        assert (target / AGENT_LAYOUTS[agent].skills_dir / SKILL / "SKILL.md").is_file()
+        assert verify_lock(target).ready
+
+        preview = preview_install(source, target, bundled_catalog(), govkit_version=GOVKIT_VERSION)
+        assert [d.code for d in preview.resolution.decisions] == ["agent-integration"]
+        with pytest.raises(PackError, match="unresolved"):
+            apply_install(preview)
+        assert snapshot(target) == installed
+        assert verify_lock(target).ready
+
+    @pytest.mark.parametrize("agent", sorted(AGENT_LAYOUTS))
+    def test_a_pin_on_the_earlier_version_is_refused_as_a_pin(self, tmp_path, agent):
+        # The pin is checked before the agent, so the reason is the pin's.
+        target = tmp_path / "consumer"
+        pin = {"id": PACK, "version": "1.4.2", "source": "bundled"}
+        source = write_profile(target, profile([PACK], agent=agent, pins=[pin]))
+        preview = preview_install(source, target, bundled_catalog(), govkit_version=GOVKIT_VERSION)
+        assert [d.code for d in preview.resolution.decisions] == ["unavailable-pin"]
+
+    def test_an_edited_skill_is_protected_when_the_pack_is_taken_out(self, tmp_path):
+        target = tmp_path / "consumer"
+        source = write_profile(target, profile([PACK], agent=SUPPORTED))
+        apply_install(
+            preview_install(source, target, bundled_catalog(), govkit_version=GOVKIT_VERSION)
+        )
+        skill = target / AGENT_LAYOUTS[SUPPORTED].skills_dir / SKILL / "SKILL.md"
+        skill.write_text(skill.read_text(encoding="utf-8") + "\nmine\n", encoding="utf-8")
+        source = write_profile(target, profile([], agent=SUPPORTED))
+        preview = preview_install(source, target, bundled_catalog(), govkit_version=GOVKIT_VERSION)
+        assert "protected" in {op.action for op in preview.operations}
+        with pytest.raises(PackError):
+            apply_install(preview)
+        assert skill.read_text(encoding="utf-8").endswith("mine\n")
 
     def test_every_reference_a_skill_links_exists(self):
         for name, references in REFERENCES.items():
