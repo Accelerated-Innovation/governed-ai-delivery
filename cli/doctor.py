@@ -28,6 +28,7 @@ from typing import Literal
 # ---------------------------------------------------------------------------
 # Finding model
 # ---------------------------------------------------------------------------
+from . import development_token
 from .agent_layout import AGENT_LAYOUTS
 from .fs import read_text_or_none
 from .headers import GOVKIT_BLOCK_BEGIN, GOVKIT_BLOCK_END
@@ -1235,6 +1236,33 @@ def discover_install_targets(cwd: Path) -> list[Path]:
 # ---------------------------------------------------------------------------
 # Core run loop
 # ---------------------------------------------------------------------------
+
+
+@_register_check(development_token.CHECK)
+def _check_development_token_records(
+    target: Path, marker: dict,
+) -> list[ValidationFinding]:
+    """D022 — a Development Token record does not match the schema GovKit ships.
+
+    A skill outside this repository writes `.govkit/tokens/<feature-key>.json`.
+    Doctor reads each record and reports one it cannot read or that does not
+    match. It is a warning: GovKit does not issue or gate on a token, and a
+    record that matches is not an approval.
+    """
+    return [
+        ValidationFinding(
+            id=development_token.CHECK,
+            severity="warning",
+            category=problem.category,
+            file=problem.file,
+            message=problem.message,
+            suggested_action=(
+                "Write the record again with the skill that issues Development Tokens. "
+                "See docs/DEVELOPMENT_TOKEN.md for the fields."
+            ),
+        )
+        for problem in development_token.inspect(target)
+    ]
 
 
 def run_doctor(target: Path) -> list[ValidationFinding]:

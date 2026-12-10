@@ -51,6 +51,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   definition change after the baseline needs a new baseline from a person,
   and run `govkit baseline check` before building. It applies only to a
   project that has a `baseline/*` tag.
+- **The Development Token record schema** (#316). GovKit ships
+  `governance/schemas/development-token.schema.json` and two examples for the
+  record the `aipos-feature-readiness` skill writes to
+  `.govkit/tokens/<feature-key>.json`. `govkit doctor` warns (D022) about a
+  record it cannot read or that does not match, naming the file and the
+  fields and nothing the record holds. GovKit does not issue, change or gate
+  on a token. See `docs/DEVELOPMENT_TOKEN.md`.
 
 ### Changed
 
