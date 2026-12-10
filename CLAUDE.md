@@ -241,6 +241,17 @@ A change is rarely one file. Changing a schema means updating starter templates 
 - **Not verified.** No test shows that an agent follows the guidance.
 - **Keep aligned.** `tests/test_baseline_tag.py`, `tests/test_baseline_drift.py`, `tests/test_baseline_tree.py`, `tests/test_baseline_guidance.py` and `tests/wheel_baseline_smoke.py` (all three agents).
 
+### Development Token record
+
+`development_token.py` backs doctor check D022: each `.govkit/tokens/*.json` record is compared with `governance/schemas/development-token.schema.json`. See `docs/DEVELOPMENT_TOKEN.md`.
+
+- **The skill writes, GovKit reads.** `aipos-feature-readiness`, outside this repository, writes the record. GovKit never issues, changes or deletes one, and no command, check or template may pass or fail because of one.
+- **The schema is a copy of the skill's contract** (`to_record` in `aipos-plugins`, commit 439b68e). Required fields and closed sets must equal the skill's; a test pins the field set. An unknown extra field is accepted on purpose.
+- **A warning only.** Do not raise D022 to an error, and do not describe a matching record as an approval: `kind` is `execution_readiness`.
+- **The record is not trusted.** A link, a non-regular file or one over `MAX_BYTES` is not read. A finding names the file and field paths taken from the schema; it never repeats a value from the record.
+- **Public contract.** The check identifier and `CATEGORIES`: add, never rename.
+- **Keep aligned.** The schema, `DECISIONS`, `STATES` and `KIND`, the two examples, `tests/test_development_token.py` and `tests/wheel_token_smoke.py` (all three agents).
+
 ### Telemetry export
 
 `telemetry_export.py` backs `govkit telemetry build` (ADR 0033): saved evidence reports written as two OTLP JSON Lines files, events and feature-level gauges. See `docs/TELEMETRY_EXPORT.md`.

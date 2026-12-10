@@ -59,7 +59,12 @@ def _tree_file(path: Path) -> bytes | None:
     except OSError:
         raise _Unreadable from None
     try:
-        with os.fdopen(descriptor, "rb") as handle:
+        try:
+            opened = os.fdopen(descriptor, "rb")
+        except BaseException:
+            os.close(descriptor)  # No file object owns it yet.
+            raise
+        with opened as handle:
             status = os.fstat(handle.fileno())
             if not stat.S_ISREG(status.st_mode) or status.st_size > MAX_BYTES:
                 raise _Unreadable

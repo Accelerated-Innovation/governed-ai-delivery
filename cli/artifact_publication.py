@@ -14,9 +14,48 @@ def publish_assessment(document, target, output):
     publish_lines((document,), target, output)
 
 
+def stated(output) -> Path:
+    """The absolute path a person named, with each `..` read as text.
+
+    `../run.json` is the usual way to name a file beside the target. A `..` is
+    accepted only where reading it as text and following it on disk name the
+    same directory. Where they differ the path passes through a link, and
+    nothing is written to either place.
+    """
+    output = Path(output).absolute()
+    if ".." not in output.parts:
+        return output
+    plain = Path(os.path.normpath(output))
+    try:
+        same = plain.parent.resolve(strict=True) == output.parent.resolve(strict=True)
+        # A component that `..` cancels is gone from the plain path, so the
+        # no-follow walk never sees it. Refuse a link there as well.
+        kept: list[str] = []
+        for part in output.parts:
+            if part != "..":
+                kept.append(part)
+            elif len(kept) > 1 and Path(*kept).is_symlink():
+                same = False
+            elif len(kept) > 1 and not Path(*kept).is_dir():
+                raise DocumentError(
+                    "Assessment output passes through a path that is not a directory"
+                )
+            elif len(kept) > 1:
+                kept.pop()
+    except FileNotFoundError:
+        raise DocumentError("Assessment output directory does not exist") from None
+    except OSError as exc:
+        raise DocumentError(
+            f"Assessment output directory cannot be read: {type(exc).__name__}"
+        ) from None
+    if not same:
+        raise DocumentError("Assessment output must not reach its directory through a link")
+    return plain
+
+
 def publish_lines(documents, target, output):
     """The same, with one JSON document on each line (JSON Lines)."""
-    target, output = Path(target).resolve(), Path(output).absolute()
+    target, output = Path(target).resolve(), stated(output)
     if output.resolve().is_relative_to(target):
         raise DocumentError("Assessment output must be outside the assessed repository")
     data = "".join(canonical_json(document) + "\n" for document in documents).encode()

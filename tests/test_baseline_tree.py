@@ -172,6 +172,49 @@ class TestCheck:
         _, assessment = baseline_tree.check(tagged)
         assert [d.code for d in assessment.differences] == [baseline_drift.UNREADABLE]
 
+    def test_without_no_follow_the_open_file_is_compared_with_the_path(
+        self, tagged, tmp_path, monkeypatch
+    ):
+        """Where the platform cannot refuse a link at open, the second look is the guard.
+
+        The link leads to a file with the same bytes, so only that look can
+        tell: without it the feature would read as equal.
+        """
+        monkeypatch.delattr(baseline_tree.os, "O_NOFOLLOW", raising=False)
+        outside = tmp_path / "outside.feature"
+        outside.write_bytes(_definition(tagged).read_bytes())
+        real = baseline_tree.os.lstat
+        seen = []
+
+        def swapped(path):
+            status = real(path)
+            if str(path).endswith("acceptance.feature") and not seen:
+                seen.append(path)
+                _definition(tagged).unlink()
+                _definition(tagged).symlink_to(outside)
+            return status
+
+        monkeypatch.setattr(baseline_tree.os, "lstat", swapped)
+        _, assessment = baseline_tree.check(tagged)
+        assert [d.code for d in assessment.differences] == [baseline_drift.UNREADABLE]
+
+    def test_a_definition_that_is_a_directory_leaves_no_open_file(self, tagged, monkeypatch):
+        _definition(tagged).unlink()
+        _definition(tagged).mkdir()
+        opened, closed = [], []
+        real_open, real_close = baseline_tree.os.open, baseline_tree.os.close
+        monkeypatch.setattr(
+            baseline_tree.os,
+            "open",
+            lambda *a, **k: opened.append(real_open(*a, **k)) or opened[-1],
+        )
+        monkeypatch.setattr(baseline_tree.os, "close", lambda d: closed.append(d) or real_close(d))
+        _, assessment = baseline_tree.check(tagged)
+        assert [d.code for d in assessment.differences] == [baseline_drift.UNREADABLE]
+        for descriptor in opened:
+            with pytest.raises(OSError):
+                os.fstat(descriptor)
+
     def test_a_features_path_that_is_a_file_cannot_be_checked(self, tagged):
         import shutil
 
