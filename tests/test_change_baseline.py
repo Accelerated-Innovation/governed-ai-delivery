@@ -157,6 +157,77 @@ def test_two_nearest_tags_are_not_chosen_between(tmp_path):
     assert _codes(report) == [("escalate", "check-not-satisfied")]
 
 
+def _tag_off_history(target):
+    """A `baseline/*` tag on a commit the judged commit does not descend from."""
+    aside = git(target, "commit-tree", "HEAD^{tree}", "-m", "aside")
+    git(target, "tag", TAG, aside)
+
+
+def test_a_tag_off_the_history_of_a_full_clone_adds_nothing(tmp_path):
+    target, trusted, base = _changed(tmp_path)
+    _tag_off_history(target)
+    report = _inspect(target, trusted, base)
+    assert CHECK not in _ids(report) and report.verdict["state"] == "done"
+
+
+def test_a_shallow_clone_that_holds_a_baseline_tag_is_unknown(tmp_path, monkeypatch):
+    """The tag may be behind the history the clone holds. That is not "no baseline"."""
+    from cli import tree_identity
+
+    target, trusted, base = _changed(tmp_path)
+    _tag_off_history(target)
+    monkeypatch.setattr(tree_identity, "is_shallow", lambda _target: True)
+    report = _inspect(target, trusted, base)
+    checked = result(report, CHECK)
+    assert checked.outcome.state is State.UNKNOWN
+    assert "shallow" in checked.outcome.summary
+    assert report.verdict["state"] == "escalate"
+
+
+def test_a_shallow_clone_with_no_baseline_tag_adds_nothing(tmp_path, monkeypatch):
+    from cli import tree_identity
+
+    monkeypatch.setattr(tree_identity, "is_shallow", lambda _target: True)
+    report = _inspect(*_changed(tmp_path))
+    assert CHECK not in _ids(report) and report.verdict["state"] == "done"
+
+
+def test_more_differences_than_are_named_are_counted(tmp_path, monkeypatch):
+    from cli import change_conformance
+
+    monkeypatch.setattr(change_conformance, "_BASELINE_NAMED", 0)
+    report = _inspect(*_added(tmp_path), doc=_both())
+    outcome = result(report, CHECK).outcome
+    assert outcome.state is State.FAIL
+    assert [f.message for f in outcome.findings] == [
+        f"1 more since baseline {TAG} not listed; run govkit baseline check --feature {FEATURE}"
+    ]
+
+
+def _configured(tmp_path):
+    """A project whose accepted policy has an unused command named as the check is."""
+    target, trusted, base = _changed(tmp_path)
+    path = trusted / "conformance.json"
+    config = json.loads(path.read_text())
+    config["commands"].append(
+        {"id": CHECK, "argv": ["{python}", "-c", "pass"], "timeout_seconds": 5}
+    )
+    path.write_text(json.dumps(config))
+    return target, trusted, base
+
+
+def test_a_configured_check_may_use_the_name_when_there_is_no_baseline(tmp_path):
+    report = _inspect(*_configured(tmp_path))
+    assert CHECK not in _ids(report) and report.verdict["state"] == "done"
+
+
+def test_a_configured_check_may_not_use_the_name_when_there_is_a_baseline(tmp_path):
+    target, trusted, base = _configured(tmp_path)
+    git(target, "tag", TAG, base)
+    with pytest.raises(ValueError, match="reserved"):
+        _inspect(target, trusted, base)
+
+
 def test_every_touched_feature_gets_its_own_check(tmp_path):
     target, trusted, base = _added(tmp_path)
     report = inspect(
@@ -221,6 +292,15 @@ class TestCommand:
         )
         document = json.loads(output.out)
         assert code == 3 and document["change"]["change"]["base"] == project[2]
+
+    def test_without_a_base_two_nearest_tags_are_named(self, tmp_path, monkeypatch, capsys):
+        target, trusted, base = _tagged(tmp_path)
+        git(target, "tag", "baseline/another", base)
+        code, output = _run(
+            monkeypatch, capsys, tmp_path, (target, trusted, base), "--feature", FEATURE,
+            base=False,
+        )  # fmt: skip
+        assert code == 2 and "baseline/another" in output.err and "--baseline" in output.err
 
     def test_without_a_base_and_without_a_baseline_it_is_refused(
         self, tmp_path, monkeypatch, capsys

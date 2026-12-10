@@ -314,6 +314,14 @@ def _listed_commit(target: Path, named: list[str]) -> str | None:
     return last if kind == "commit" and _HASH.fullmatch(last) else None
 
 
+def has_tags(target: Path, prefix: str) -> bool:
+    """Whether any tag is under `prefix`, wherever it points. Only `refs/tags/` is read."""
+    if not _TAG_PREFIX.fullmatch(prefix or "") or ".." in prefix:
+        raise Unavailable("the tag prefix is not a plain folder of tag names")
+    listed = _git(target, "for-each-ref", "--count=1", "--format=%(refname)", f"refs/tags/{prefix}")
+    return bool(listed.strip())
+
+
 def is_shallow(target: Path) -> bool:
     """Whether the repository at `target` holds only part of its history."""
     return _git(target, "rev-parse", "--is-shallow-repository").strip() == b"true"

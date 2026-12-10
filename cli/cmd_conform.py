@@ -36,6 +36,12 @@ def cmd_conform(args: argparse.Namespace) -> None:
                 except baseline_tag.BaselineError as exc:
                     if args.baseline is not None:
                         raise ValueError(f"The stated baseline cannot be used: {exc}") from None
+                    if exc.code != baseline_tag.NO_BASELINE:
+                        # A tag that exists and cannot be chosen is said, not hidden
+                        # behind the request for a base.
+                        raise ValueError(
+                            f"No --base was given and the baseline cannot be chosen: {exc}"
+                        ) from None
             if not args.base or not args.policy_target:
                 raise ValueError(
                     "Change conformance requires --base and a separate trusted --policy-target"

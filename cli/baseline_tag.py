@@ -68,6 +68,26 @@ def _shallow_note(target: Path) -> str:
     )
 
 
+def hidden_by_shallow(target: Path) -> BaselineError | None:
+    """Why "no baseline" cannot be trusted here, or None when it can.
+
+    A shallow clone that holds a `baseline/*` tag may hold it behind the
+    history it has, so the tag cannot be placed. A shallow clone that holds no
+    such tag is read as a project without a baseline: nothing local tells the
+    two apart, and a project with no baseline must stay unaffected.
+    """
+    try:
+        if not tree_identity.is_shallow(target) or not tree_identity.has_tags(target, PREFIX):
+            return None
+    except tree_identity.Unavailable as exc:
+        return BaselineError(UNAVAILABLE, f"the baseline cannot be read: {exc}")
+    return BaselineError(
+        UNAVAILABLE,
+        f"this clone is shallow and holds a {PREFIX}* tag that is not on the history it "
+        "has: fetch the full history and the tags",
+    )
+
+
 def resolve(target: Path, stated: str | None = None, *, commit: str = "HEAD") -> Baseline:
     """The baseline for `commit` in the repository at `target`. Raises `BaselineError`.
 

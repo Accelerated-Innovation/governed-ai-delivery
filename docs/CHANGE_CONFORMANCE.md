@@ -320,12 +320,14 @@ When the repository has a `baseline/*` tag behind the current commit, a run with
 - **Any difference fails the check,** an added scenario too: results are counted against the baseline. The answer is `escalate` with the reason `definition-not-baselined`, whatever else is open. A new baseline is a person's step; GovKit creates no tag.
 - **`--baseline TAG` names another tag.** It must be a tag, and it needs `--feature`. A name that is not a tag exits 2.
 - **No tag, no check.** A repository with no `baseline/*` tag behind the commit, and no stated tag, is judged as before: no check is added and the output is unchanged.
-- **A tag that cannot be chosen is unknown.** Two nearest tags leave the check unknown, and a person states one with `--baseline`.
+- **A tag that cannot be chosen is unknown.** Two nearest tags leave the check unknown, and a person states one with `--baseline`. Without `--base`, the run exits 2 and names the tags.
+- **A shallow clone that holds a `baseline/*` tag off its history is unknown.** The tag may be behind the history the clone has. Fetch the full history and the tags. A shallow clone that holds no `baseline/*` tag is read as a project without a baseline, because nothing local tells the two apart: a pipeline that judges a feature against a baseline must fetch the tags.
+- **At most 50 differences are named.** When there are more, a last line counts the rest and names `govkit baseline check --feature`.
 - **A side that cannot be read is unknown,** not a pass.
 - **Without `--base`, the baseline's commit is the base.** The change is then everything since the baseline. With no baseline, `--base` is required as before.
 - **It reads Git and files only.** No graph is needed, and `change:definition` still compares with `--base`.
 
-`baseline:definition` is reserved in the same way as `evidence:feature`. The limits of the comparison are those in the [baseline check guide](BASELINE_CHECK.md#limits): a tag above `Feature:` and data-form criteria are not compared.
+`baseline:definition` is reserved in the same way as `evidence:feature`, but only in a run that adds the check: a project with no baseline may keep a configured check of that name. The limits of the comparison are those in the [baseline check guide](BASELINE_CHECK.md#limits): a tag above `Feature:` and data-form criteria are not compared.
 
 Every reason is listed. The state is the first of these that applies:
 

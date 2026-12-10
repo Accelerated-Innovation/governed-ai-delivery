@@ -43,7 +43,7 @@ GovKit lists every reason. Each has a code. The state is decided in this order:
 
 Stop at once. Do not try to undo the cause and run again without saying so: report what happened.
 
-`definition-not-baselined` means the feature's scenarios or criteria differ from the baseline tag. GovKit lists each one as added, revised or removed. A new baseline is a person's step: never create, move or delete a tag to clear it.
+`definition-not-baselined` means the feature's scenarios or criteria differ from the baseline tag. GovKit lists up to 50 of them as added, revised or removed, and counts the rest. A new baseline is a person's step: never create, move or delete a tag to clear it.
 
 ### Reasons that need a person once you have nothing left to do
 

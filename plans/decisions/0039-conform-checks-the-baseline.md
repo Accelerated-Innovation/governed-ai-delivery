@@ -27,6 +27,9 @@ ADR 0037 gave GovKit one resolver for the baseline tag and one comparer. The pla
 - **Escalate, or a stop state of its own?** Escalate, with a code of its own. No state is added.
 - **Does one comparison serve `build` too?** Yes. `verification-run build` (#306, ADR 0038) and this check both use `baseline_drift`.
 
+- **A shallow clone.** A shallow clone that holds a `baseline/*` tag which is not on the history it has leaves the check unknown: the tag may be behind that history. A shallow clone that holds no `baseline/*` tag adds no check, because nothing local tells it from a project without a baseline, and that project must stay unaffected. A pipeline that judges against a baseline must fetch the tags. This is a maintainer decision to confirm.
+- **The identifier is reserved only in a run that adds the check,** so a project with no baseline keeps a configured check of that name.
+
 ## Consequences
 
 - A repository that has a baseline tag gets a new required check on its next `conform --feature` run, with no change to how it calls the command. That is the purpose, and it is a change in behavior for such a repository.

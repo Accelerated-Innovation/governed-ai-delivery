@@ -661,6 +661,19 @@ def _baseline_check(target, feature, baseline, trouble, proof):
             )
             for d in found[:_BASELINE_NAMED]
         )
+        if len(found) > _BASELINE_NAMED:
+            findings += (
+                Finding(
+                    "not-listed",
+                    "error",
+                    "change",
+                    f"{len(found) - _BASELINE_NAMED} more since baseline {baseline.tag} not "
+                    f"listed; run govkit baseline check --feature {feature}",
+                    _BASELINE_ACTION,
+                    location,
+                    proof,
+                ),
+            )
         return CheckOutcome(
             State.FAIL,
             Execution.EXECUTED,
@@ -811,8 +824,11 @@ def inspect_change(
             if baseline is not None:
                 raise ValueError(f"The stated baseline cannot be used: {exc}") from None
             # No tag is the usual case and adds nothing. A tag that exists and
-            # cannot be chosen is reported, never read as no baseline.
-            trouble = None if exc.code == baseline_tag.NO_BASELINE else exc
+            # cannot be chosen is reported, never read as no baseline: that
+            # includes a tag a shallow clone holds and cannot place in its history.
+            trouble = exc
+            if exc.code == baseline_tag.NO_BASELINE:
+                trouble = baseline_tag.hidden_by_shallow(target)
     impacts, unclassified = {}, []
     for path in change.paths:
         matched = [r for r in policy["impact_rules"] if any(_covers(p, path) for p in r["paths"])]
@@ -1043,11 +1059,10 @@ def inspect_change(
             )
         ]
         evidence_id = feature_verdict.EVIDENCE_CHECK + _scope(scoped)
-        reserved = {
-            evidence_id,
-            feature_verdict.BASELINE_CHECK + _scope(scoped),
-            *(identifier for identifier, _, _ in artifact_checks),
-        }
+        reserved = {evidence_id, *(identifier for identifier, _, _ in artifact_checks)}
+        if against is not None or trouble is not None:
+            # Only while the check is added: a project with no baseline is unchanged.
+            reserved.add(feature_verdict.BASELINE_CHECK + _scope(scoped))
         taken = sorted(reserved & (commands.keys() | packs.keys()))
         if taken:
             raise ValueError(
