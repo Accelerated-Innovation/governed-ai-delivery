@@ -259,7 +259,7 @@ Three engine packages already merged (the engine's pull request 335) are in step
 | B3a | #306 | open | |
 | B3b | #307 | open | |
 | B3c | #310 | open | |
-| B4 | #311 | in review, not merged | `baseline_publish.py`, `govkit baseline publish`, ADR 0040, `docs/BASELINE_PUBLISH.md`, one guidance sentence for all three agents. The engine route exists (`POST /v1/requirements/ingest`, discovery-engine 07d597a). Counts are not compared and the digest contract version is not printed; no test reaches a real graph |
+| B4 | #311 | in review (pull request 337), not merged | `baseline_publish.py`, `govkit baseline publish`, ADR 0040, `docs/BASELINE_PUBLISH.md`, one guidance sentence for all three agents. The engine route exists (`POST /v1/requirements/ingest`, discovery-engine 07d597a). Counts are not compared and the digest contract version is not printed; no test reaches a real graph |
 | B5 | #312 | blocked: engine package 38 (#337), engine package 39 (#338) | |
 | B6 | #313 | blocked: engine package 37 (#336) | |
 | B6a | #305 | blocked: engine package 34 | |
