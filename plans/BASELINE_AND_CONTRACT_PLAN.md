@@ -258,7 +258,7 @@ Three engine packages already merged (the engine's pull request 335) are in step
 | B3 | #309 | in review (pull request 328), not merged | Resolver, comparer, `govkit baseline check`, guidance for all three agents, ADR 0037. `verification-run build`, `conform --feature` and the pipeline templates do not use it yet |
 | B3a | #306 | open | |
 | B3b | #307 | open | |
-| B3c | #310 | in review, not merged | Command, option, file, schema, fixtures, modules, the rule and six skills of all three agents. No compatibility layer; `verify-contract` names a package left under `baseline.json`. `aipos-feature-create` still names `baseline.json` at 439b68e and must change in step (D20) |
+| B3c | #310 | in review (pull request 336), not merged | Command, option, file, schema, fixtures, modules, the rule and six skills of all three agents. No compatibility layer; `verify-contract` names a package left under `baseline.json`. `aipos-feature-create` still names `baseline.json` at 439b68e and must change in step (D20) |
 | B4 | #311 | open | |
 | B5 | #312 | blocked: engine package 38 (#337), engine package 39 (#338) | |
 | B6 | #313 | blocked: engine package 37 (#336) | |
