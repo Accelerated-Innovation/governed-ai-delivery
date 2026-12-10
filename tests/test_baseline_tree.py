@@ -3,6 +3,7 @@
 These tests use a real repository. Nothing here opens a connection or reads a graph.
 """
 
+import os
 from pathlib import Path
 
 import pytest
@@ -139,13 +140,35 @@ class TestCheck:
     ):
         """The size seen before the read does not bound the read."""
         monkeypatch.setattr(baseline_tree, "MAX_BYTES", 64)
+        real = baseline_tree.os.fstat
+
+        def small(descriptor):
+            values = list(real(descriptor))
+            values[6] = 1  # st_size, as it was before the file grew
+            return os.stat_result(values)
+
+        monkeypatch.setattr(baseline_tree.os, "fstat", small)
+        _, assessment = baseline_tree.check(tagged)
+        assert [d.code for d in assessment.differences] == [baseline_drift.UNREADABLE]
+
+    def test_a_link_put_in_place_after_the_file_was_looked_at_is_not_followed(
+        self, tagged, tmp_path, monkeypatch
+    ):
+        """The file is opened without following a link, and the open file is what is checked."""
+        outside = tmp_path / "outside.feature"
+        outside.write_bytes(_definition(tagged).read_bytes())
         real = baseline_tree.os.lstat
+        seen = []
 
-        class Small:
-            def __init__(self, status):
-                self.st_mode, self.st_size = status.st_mode, 1
+        def swapped(path):
+            status = real(path)
+            if str(path).endswith("acceptance.feature") and not seen:
+                seen.append(path)
+                _definition(tagged).unlink()
+                _definition(tagged).symlink_to(outside)
+            return status
 
-        monkeypatch.setattr(baseline_tree.os, "lstat", lambda path: Small(real(path)))
+        monkeypatch.setattr(baseline_tree.os, "lstat", swapped)
         _, assessment = baseline_tree.check(tagged)
         assert [d.code for d in assessment.differences] == [baseline_drift.UNREADABLE]
 
