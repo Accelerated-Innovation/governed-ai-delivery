@@ -265,6 +265,6 @@ Three engine packages already merged (the engine's pull request 335) are in step
 | B6a | #305 | blocked: engine package 34 | |
 | B7 | #314 | blocked: engine package 41 (#340) | |
 | B8 | #315 | open | |
-| B9 | #316 | in review, not merged | Schema, two examples, doctor D022 (a warning), `docs/DEVELOPMENT_TOKEN.md`. The fields are copied from `aipos-plugins` at commit 439b68e. `conform --feature` does not read a token |
 | B10 | #322 | in review (pull request 329), not merged | Pack 2.0.0 names `claude-code` alone. Refinement answers: the existing `agents` manifest field is used; refused at resolution; an earlier Codex or Copilot install keeps its files and a later apply is refused; the skill sources are unchanged |
+| B9 | #316 | in review (pull request 331), not merged | Schema, two examples, doctor D022 (a warning), `docs/DEVELOPMENT_TOKEN.md`. The fields are copied from `aipos-plugins` at commit 439b68e. `conform --feature` does not read a token |
 | — | #317, #318, #319, #320 | open | |
