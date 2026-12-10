@@ -1767,3 +1767,118 @@ class TestD019SkippedServicePackages:
         with _pytest.raises(SystemExit) as exc:
             cmd_doctor(argparse.Namespace(target=str(tmp_path)))
         assert exc.value.code == 0
+
+
+# ---------------------------------------------------------------------------
+# D021 — the copied authority fact disagrees with the marker (#296)
+# ---------------------------------------------------------------------------
+
+
+def _write_context(target: Path, text: str) -> None:
+    (target / ".govkit" / "skill_context.yaml").write_text(text, encoding="utf-8")
+
+
+class TestD021AuthorityCopyDisagrees:
+    """`.govkit/marker.json` is the one source of the authority opt-in.
+    `skill_context.yaml` holds a copy written at install time. A project
+    that opts in by editing the marker, or edits only the copy, has two
+    files that disagree; the marker decides, and doctor says so."""
+
+    def _hits(self, target):
+        from cli.doctor import run_doctor
+
+        return [f for f in run_doctor(target) if f.id == "D021"]
+
+    def test_a_copy_that_still_says_none_after_the_marker_opted_in_warns(self, tmp_path):
+        _write_marker(tmp_path, authority={"source": "pdg"})
+        _write_context(tmp_path, "authority:\n  source: none\n")
+
+        hits = self._hits(tmp_path)
+
+        assert len(hits) == 1
+        assert hits[0].severity == "warning"
+        assert hits[0].file == ".govkit/skill_context.yaml"
+        assert "`none`" in hits[0].message
+        assert "`pdg`" in hits[0].message
+        assert ".govkit/marker.json" in hits[0].message
+        assert "govkit upgrade" in hits[0].suggested_action
+
+    def test_an_opt_in_written_only_in_the_copy_warns(self, tmp_path):
+        _write_marker(tmp_path)
+        _write_context(tmp_path, "authority:\n  source: pdg\n")
+
+        hits = self._hits(tmp_path)
+
+        assert len(hits) == 1
+        assert ".govkit/marker.json" in hits[0].suggested_action
+
+    @pytest.mark.parametrize("source", ["none", "pdg"])
+    def test_agreeing_files_are_clean(self, tmp_path, source):
+        _write_marker(tmp_path, authority={"source": source})
+        _write_context(tmp_path, f"authority:\n  source: {source}\n")
+
+        assert self._hits(tmp_path) == []
+
+    def test_a_marker_with_no_block_agrees_with_a_copy_that_says_none(self, tmp_path):
+        _write_marker(tmp_path)
+        _write_context(tmp_path, "authority:\n  source: none\n")
+
+        assert self._hits(tmp_path) == []
+
+    def test_a_context_file_with_no_authority_key_is_clean(self, tmp_path):
+        """Written before the copy existed. There is nothing to disagree."""
+        _write_marker(tmp_path, authority={"source": "pdg"})
+        _write_context(tmp_path, "llm: false\n")
+
+        assert self._hits(tmp_path) == []
+
+    def test_no_context_file_is_clean(self, tmp_path):
+        _write_marker(tmp_path, authority={"source": "pdg"})
+
+        assert self._hits(tmp_path) == []
+
+    @pytest.mark.parametrize("text", ["authority: pdg\n", "authority:\n  source: [pdg]\n"])
+    def test_a_malformed_copy_warns_without_echoing_it(self, tmp_path, text):
+        """The copy is a committed file anyone can edit. Its content is not
+        printed: only the two known values are."""
+        _write_marker(tmp_path, authority={"source": "pdg"})
+        _write_context(tmp_path, text)
+
+        hits = self._hits(tmp_path)
+
+        assert len(hits) == 1
+        assert "[" not in hits[0].message
+        assert "not `none` or `pdg`" in hits[0].message
+
+    def test_an_unreadable_context_file_is_clean(self, tmp_path):
+        _write_marker(tmp_path, authority={"source": "pdg"})
+        _write_context(tmp_path, "authority: [unclosed\n")
+
+        assert self._hits(tmp_path) == []
+
+    def test_a_real_install_followed_by_a_marker_edit_warns_until_upgrade(self, tmp_path):
+        """The documented opt-in, end to end: apply, edit the marker, and the
+        copy is stale until the next upgrade rewrites it."""
+        from cli.cmd_apply import cmd_apply
+
+        class Args:
+            agent = "claude-code"
+            target = str(tmp_path)
+            level = "4"
+            type = "api"
+            ci = "github"
+            stack = None
+            ui = None
+            force = False
+            dry_run = False
+            yes = True
+
+        cmd_apply(Args())
+        assert self._hits(tmp_path) == []
+
+        marker_path = tmp_path / ".govkit" / "marker.json"
+        marker = json.loads(marker_path.read_text(encoding="utf-8"))
+        marker["authority"] = {"source": "pdg"}
+        marker_path.write_text(json.dumps(marker), encoding="utf-8")
+
+        assert len(self._hits(tmp_path)) == 1

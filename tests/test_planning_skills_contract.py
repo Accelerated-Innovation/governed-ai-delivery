@@ -69,8 +69,30 @@ def test_every_planning_skill_carries_the_precondition(agent, area, skill):
     text = _skill(agent, area, skill).read_text(encoding="utf-8")
 
     assert MARKER in text
-    assert "skill_context.yaml" in text
     assert "authority" in text
+
+
+def _block(text: str) -> str:
+    """The behavior-contract section of a skill, up to the next heading."""
+    start = text.index("## " + MARKER)
+    end = text.find("\n## ", start + 1)
+    return text[start:] if end == -1 else text[start:end]
+
+
+@pytest.mark.parametrize("agent,area,skill", CASES)
+def test_the_precondition_reads_the_file_the_cli_reads(agent, area, skill):
+    """#296. The opt-in is `authority.source` in `.govkit/marker.json`, the
+    file `verify-authority` and the merge gate read. `skill_context.yaml`
+    holds a copy written at install time, which still says `none` after a
+    project opts in by editing the marker.
+
+    Scoped to the section: a skill may read other facts from
+    `skill_context.yaml` elsewhere."""
+    block = _block(_skill(agent, area, skill).read_text(encoding="utf-8"))
+
+    assert ".govkit/marker.json" in block
+    assert "skill_context.yaml" not in block
+    assert "no `authority` block" in " ".join(block.lower().split())
 
 
 @pytest.mark.parametrize("agent,area,skill", CASES)

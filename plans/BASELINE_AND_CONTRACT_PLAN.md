@@ -1,6 +1,6 @@
 # Baseline and contract plan
 
-Status: planned. Nothing in this plan is implemented.
+Status: in progress. B1 is in review; nothing else is implemented. Section 9 is the record.
 Plan version: 0.6.
 Prepared: 2026-12-09. Revised: 2026-12-10 (D15 to D22, Section 5.7).
 Baseline inspected: govkit 0.24.0, commit 649b097; `discovery-engine` `main` after its pull request 335, read-only.
@@ -29,7 +29,7 @@ A review on 2026-12-09 started from one claim: nothing calls the graph's require
 2. **Nothing approves or confirms a commitment outside a fixture.** The only caller is `scripts/aipos_pilot.py`. A real approval would read `COMMITMENT_INCOMPLETE`, so `verify-contract --require-authority --enforce` could not pass.
 3. **The pipeline template cannot hold a working token.** `ci/{github,azure}/verification-run.yml` read a stored `GOVKIT_PDG_SERVICE_TOKEN`. An engine behind an identity provider issues tokens that live at most an hour.
 4. **Two things are called a baseline.** `validate-baseline` and `cli/baseline.py` mean a commitment's record. `verification-run build --baseline` means a Git tag.
-5. **The behavior-contract rule reads the wrong file** (#296), so an agent on an opted-in project skips the start-of-work checks.
+5. **The behavior-contract rule reads the wrong file** (#296), so an agent on an opted-in project skips the start-of-work checks. Found while fixing it: the file it read holds a copy of the opt-in written at install time, and the planning skills and Codex `AGENTS.md` files read the same copy.
 6. **The Development Token record is written under `.govkit/` by another tool,** and GovKit neither defines nor reads it.
 7. **The HTTP rules exist twice,** in `pdg_client.py` and `verification_push.py`.
 
@@ -253,7 +253,7 @@ Three engine packages already merged (the engine's pull request 335) are in step
 
 | ID | Issue | State | Evidence |
 |---|---|---|---|
-| B1 | #296 | open | |
+| B1 | #296 | in review, not merged | The rule, the six planning skills and the eleven Codex `AGENTS.md` files read `authority.source` from `.govkit/marker.json`, identically for all three agents. `govkit doctor` D021 warns when the copy in `skill_context.yaml` differs. `tests/test_behavior_contract_rule.py`, `tests/test_planning_skills_contract.py`, `tests/test_doctor.py` (D021) and `tests/wheel_authority_source_smoke.py` (six installs, three agents, from a clean wheel). Not tried with a running agent |
 | B2 | #308 | open | |
 | B3 | #309 | open | |
 | B3a | #306 | open | |

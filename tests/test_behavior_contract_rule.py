@@ -9,9 +9,9 @@ This rule is that missing half. Two properties matter more than its prose:
 
 - **It is inert unless the project opted in.** GovKit is open source and
   most projects have no PDG. The rule ships everywhere and applies only when
-  `.govkit/skill_context.yaml` records `authority.source: pdg` — so existing
-  adoption at any level is not retroactively reinterpreted as having agreed
-  to it.
+  `.govkit/marker.json` records `authority.source` as `pdg` — the same file
+  `verify-authority` and the merge gate read (#296) — so existing adoption at
+  any level is not retroactively reinterpreted as having agreed to it.
 - **It cannot be satisfied by the agent alone.** The whole point is that an
   agent cannot issue itself a product approval, so a rule an agent could
   discharge by deciding it had would be worse than none.
@@ -61,10 +61,30 @@ def test_the_rule_is_inert_without_an_explicit_opt_in(rule):
     install into an AIPOS install by accident."""
     text = rule.read_text(encoding="utf-8")
 
-    assert "skill_context.yaml" in text
     assert "authority" in text
     assert "pdg" in text.lower()
     assert "does not apply" in text.lower()
+
+
+def test_the_rule_reads_the_opt_in_from_the_file_the_cli_reads(rule):
+    """#296. `verify-authority`, the merge gate and doctor read the opt-in
+    from `.govkit/marker.json`. `skill_context.yaml` holds a copy written at
+    install time, so a project that opts in by editing the marker has a copy
+    that still says `none`. A rule keyed on the copy then skips the
+    start-of-work checks on a project whose gate is enforcing."""
+    text = rule.read_text(encoding="utf-8")
+
+    assert ".govkit/marker.json" in text
+    assert "skill_context.yaml" not in text
+
+
+def test_the_rule_says_a_missing_block_means_no_contract(rule):
+    """Most markers have no `authority` block at all. The CLI reads that as
+    `none`; a rule that only names the value `none` leaves the common case
+    undecided."""
+    text = " ".join(rule.read_text(encoding="utf-8").lower().replace(">", " ").split())
+
+    assert "no `authority` block" in text
 
 
 def test_the_rule_refuses_agent_self_approval(rule):
@@ -218,6 +238,9 @@ def test_codex_points_at_the_rule_from_a_file_it_actually_loads():
                     f"{src} does not point codex at the rule it installs "
                     f"({type_name}/{level_name})"
                 )
+                # #296: the pointer keys on the file the CLI reads.
+                assert ".govkit/marker.json" in text, src
+                assert "`authority` in `.govkit/skill_context.yaml`" not in text, src
                 checked += 1
 
     assert checked == 11, f"expected every L4/L5 variant covered, saw {checked}"

@@ -379,6 +379,16 @@ def _authority_facts(marker: dict) -> dict:
     return facts
 
 
+def authority_source(marker: dict) -> str:
+    """The authority opt-in a marker records: `none` or `pdg`.
+
+    The marker is the one source (#296). The `authority` block this module
+    writes to skill_context.yaml is a copy of it, and `govkit doctor` (D021)
+    compares the two.
+    """
+    return _authority_facts(marker)["source"]
+
+
 def build_skill_context(target: Path, marker: dict, profile: RepoProfile | None = None) -> dict:
     """Build the skill-context dict that gets serialized to YAML.
 
@@ -441,10 +451,12 @@ def build_skill_context(target: Path, marker: dict, profile: RepoProfile | None 
         # leaves its tokens unexpanded and doctor flags them.
         "docs_area": TYPE_AREA.get(options.get("type"), ""),
         "llm": level == "5",
-        # Increment 12: the one place a skill asks whether this project's
-        # behavior is a versioned commitment. Always present, so a skill can
-        # tell "asked, and the answer is none" from a context file written
-        # before the field existed.
+        # A copy of the marker's opt-in, as it stood when this file was
+        # written. Agent guidance reads the marker itself (#296): a project
+        # that opts in by editing the marker would otherwise plan as though
+        # nothing applied until its next upgrade. Always present, so a
+        # reader can tell "copied, and the answer was none" from a context
+        # file written before the field existed.
         "authority": _authority_facts(marker),
         "pii": _pii_facts(target),
         "extensions": _extension_facts(target),

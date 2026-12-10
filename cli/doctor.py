@@ -1122,6 +1122,57 @@ def _check_design_reference_drift(
     return findings
 
 
+@_register_check("D021")
+def _check_authority_copy_agrees(target: Path, marker: dict) -> list[ValidationFinding]:
+    """D021 — the authority fact copied into skill_context.yaml matches the marker.
+
+    `.govkit/marker.json` is the one source of the opt-in (#296): the
+    commands, the merge gate and agent guidance read it. skill_context.yaml
+    holds a copy written at install time. A project that opts in by editing
+    the marker has a stale copy until the next upgrade, and an opt-in written
+    only in the copy turns nothing on. Either way the two files disagree.
+
+    The copy's content is never printed: it is a committed file anyone can
+    edit. The message names only the two known values.
+    """
+    import yaml
+
+    from .skill_context import authority_source
+
+    text = read_text_or_none(target / MARKER_DIRNAME / "skill_context.yaml")
+    if text is None:
+        return []
+    try:
+        context = yaml.safe_load(text)
+    except yaml.YAMLError:
+        return []
+    if not isinstance(context, dict) or "authority" not in context:
+        return []
+
+    recorded = authority_source(marker)
+    block = context["authority"]
+    copied = block.get("source") if isinstance(block, dict) else None
+    if copied == recorded:
+        return []
+    shown = f"`{copied}`" if copied in ("none", "pdg") else "not `none` or `pdg`"
+    return [ValidationFinding(
+        id="D021",
+        severity="warning",
+        category="authority",
+        file=f"{MARKER_DIRNAME}/skill_context.yaml",
+        message=(
+            f"`authority.source` in this file is {shown}, and "
+            f"{MARKER_DIRNAME}/{MARKER_FILENAME} records `{recorded}`. The marker "
+            "decides: govkit commands and agent guidance read it. This file "
+            "holds a copy"
+        ),
+        suggested_action=(
+            "run `govkit upgrade` to rewrite the copy. To change the opt-in, "
+            f"edit `authority` in {MARKER_DIRNAME}/{MARKER_FILENAME}, not this file"
+        ),
+    )]
+
+
 # D002 (rule body mentions an absent folder name) is intentionally deferred.
 # The body of most rule files contains explanatory text that references
 # architecture concepts ("adapters implement outbound port contracts...")

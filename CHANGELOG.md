@@ -8,6 +8,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- **The behavior-contract opt-in is read from one file** (#296). The
+  behavior-contract rule, the six planning skills and the Codex `AGENTS.md`
+  files, for all three agents, now read `authority.source` from
+  `.govkit/marker.json`, the file `verify-authority`, `verify-contract` and
+  the merge gate read. They read a copy in `.govkit/skill_context.yaml`
+  before. That copy is written at install time, so a project that opted in by
+  editing the marker kept a copy that said `none`, and an agent skipped the
+  start-of-work checks while the gate enforced. Run `govkit upgrade` to
+  receive the corrected guidance.
+
+### Added
+
+- **`govkit doctor` D021** warns when `authority.source` in
+  `.govkit/skill_context.yaml` differs from the marker. The marker decides;
+  `govkit upgrade` rewrites the copy.
+
 ## [0.24.0] — 2026-12-06
 
 A feature now gets one measured answer: which of its scenarios have a passing
