@@ -17,12 +17,17 @@ from . import paths, telemetry_export
 from .artifact_publication import publish_lines
 
 
+def _plain(path: Path) -> str:
+    """The path with `.` and `..` read as text, as the artifact writer reads it."""
+    return os.path.normpath(path)
+
+
 def cmd_build(args: argparse.Namespace) -> None:
     target = Path(args.target).resolve()
     if not target.is_dir():
         _refuse(f"target directory '{target}' does not exist.")
     logs, metrics = Path(args.logs_output).absolute(), Path(args.metrics_output).absolute()
-    if not args.logs_output or not args.metrics_output or logs == metrics:
+    if not args.logs_output or not args.metrics_output or _plain(logs) == _plain(metrics):
         _refuse("the logs and the metrics need two different output files.")
     try:
         telemetry_export.check_count(len(args.report))

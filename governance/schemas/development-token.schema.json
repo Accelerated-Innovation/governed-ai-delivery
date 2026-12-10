@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://govkit.dev/schemas/development-token.schema.json",
+  "title": "Development Token record",
+  "description": "The record the aipos-feature-readiness skill writes to .govkit/tokens/<feature-key>.json for one go or no-go decision. GovKit ships this schema and reports a record that does not match; it does not issue, change or gate on a token. A field GovKit does not know is accepted, because the skill owns the record.",
+  "type": "object",
+  "required": [
+    "feature_id",
+    "decision",
+    "score",
+    "blockers",
+    "draft_version",
+    "ts",
+    "kind",
+    "authoritative",
+    "product_approval",
+    "states",
+    "reason"
+  ],
+  "properties": {
+    "feature_id": {
+      "description": "The feature the decision is for, as the skill was given it.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "decision": {
+      "description": "Written for every decision, a blocked one included.",
+      "enum": [
+        "approved",
+        "approved_with_edits",
+        "blocked"
+      ]
+    },
+    "score": {
+      "description": "The readiness rubric's advisory score. Null means not scored.",
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "blockers": {
+      "description": "The critical blockers, as the skill listed them.",
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "type": "string",
+        "maxLength": 2000
+      }
+    },
+    "draft_version": {
+      "description": "The draft the decision was made on, or null.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 200
+    },
+    "ts": {
+      "description": "When the decision was made, or null.",
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/moment"
+        }
+      ]
+    },
+    "kind": {
+      "description": "What the record is: execution readiness, never a product approval.",
+      "const": "execution_readiness"
+    },
+    "authoritative": {
+      "description": "False for a record that states readiness without a current product approval behind it.",
+      "type": "boolean"
+    },
+    "product_approval": {
+      "description": "The decision this token derives from, or null where the project has no decision service or the token carries no approval.",
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "required": [
+            "commitment_id",
+            "verified_at"
+          ],
+          "properties": {
+            "commitment_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "verified_at": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "$ref": "#/$defs/moment"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "states": {
+      "description": "The readiness states that hold, sorted.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "prepared",
+          "approved_for_scope",
+          "locally_executable",
+          "authority_verified",
+          "implementation_verified"
+        ]
+      }
+    },
+    "reason": {
+      "description": "The skill's one-line reason for the decision.",
+      "type": "string",
+      "maxLength": 2000
+    }
+  },
+  "$defs": {
+    "moment": {
+      "description": "An ISO 8601 date and time, as Python's isoformat writes it. A pattern, because format checks are optional in JSON Schema.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?(Z|[+-][0-9]{2}:[0-9]{2})?$"
+    }
+  }
+}
