@@ -33,10 +33,11 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 import stat
 import subprocess
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from .schema_validation import canonical_json
 
@@ -253,3 +254,91 @@ def file_at(target: Path, commit: str, path: str, limit: int) -> bytes | None:
     if int(size) > limit:
         raise Unavailable(f"{path} is too large in the baseline")
     return _git(target, "cat-file", "blob", name.decode("ascii"))
+
+
+_TAG_PREFIX = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*(/[A-Za-z0-9][A-Za-z0-9._-]*)*/")
+_HASH = re.compile(r"[0-9a-f]{40}([0-9a-f]{24})?")
+_MAX_TAGS = 10_000
+
+
+def tags_reaching(target: Path, prefix: str, commit: str = "HEAD") -> dict[str, str]:
+    """Each tag under `prefix` whose commit `commit` descends from, with that commit.
+
+    `prefix` is a folder of tag names, such as `baseline/`. Only `refs/tags/`
+    is read, and a tag that names no commit is left out. Raises `Unavailable`
+    when `commit` names no commit or Git cannot answer.
+    """
+    if not _TAG_PREFIX.fullmatch(prefix or "") or ".." in prefix:
+        raise Unavailable("the tag prefix is not a plain folder of tag names")
+    if not commit or commit.startswith("-"):
+        raise Unavailable("the commit to judge is not a commit")
+    try:
+        _git(target, "rev-parse", "--verify", "--quiet", "--end-of-options", commit + "^{commit}")
+    except Unavailable:
+        raise Unavailable(f"{commit!r} names no commit in this repository") from None
+    listed = _git(
+        target,
+        "for-each-ref",
+        f"--merged={commit}",
+        "--format=%(refname) %(objecttype) %(objectname) %(*objecttype) %(*objectname)",
+        f"refs/tags/{prefix}",
+    )
+    lines = listed.decode("utf-8", "replace").splitlines()
+    if len(lines) > _MAX_TAGS:
+        raise Unavailable(f"more than {_MAX_TAGS} tags are under {prefix}")
+    found = {}
+    for line in lines:
+        reference, *named = line.split(" ")
+        peeled = _listed_commit(target, named)
+        if peeled is not None:
+            found[reference[len("refs/tags/") :]] = peeled
+    return found
+
+
+def _listed_commit(target: Path, named: list[str]) -> str | None:
+    """The commit a listed tag names, from the objects listed with it, or None.
+
+    The tag's name is not read again: a tag moved after the listing would
+    name a commit that never passed the ancestry filter. A Git failure is
+    raised, never read as a tag that names no commit.
+    """
+    kinds = dict(zip(named[0::2], named[1::2], strict=False))
+    if "commit" in kinds:
+        return kinds["commit"] if _HASH.fullmatch(kinds["commit"]) else None
+    if len(named) < 4 or named[2] != "tag" or not _HASH.fullmatch(named[3]):
+        return None
+    # A tag of a tag, on a Git that lists only one step: follow the object, not the name.
+    last = _git(target, "rev-parse", "--verify", "--quiet", "--end-of-options", named[3] + "^{}")
+    last = last.decode("ascii", "replace").strip()
+    kind = _git(target, "cat-file", "-t", last).decode("ascii", "replace").strip()
+    return last if kind == "commit" and _HASH.fullmatch(last) else None
+
+
+def is_shallow(target: Path) -> bool:
+    """Whether the repository at `target` holds only part of its history."""
+    return _git(target, "rev-parse", "--is-shallow-repository").strip() == b"true"
+
+
+def nearest(target: Path, commits: list[str]) -> list[str]:
+    """Of `commits`, those that no other one of them descends from.
+
+    One answer means the commits are in one line and it is the last. Several
+    means they are on different sides of a merge. Each must be a full hash.
+    """
+    wanted = sorted(set(commits))
+    if not wanted:
+        return []
+    if not all(_HASH.fullmatch(commit) for commit in wanted):
+        raise Unavailable("a commit to compare is not a full hash")
+    if len(wanted) == 1:
+        return wanted
+    answered = _git(target, "merge-base", "--independent", *wanted)
+    return answered.decode("ascii", "replace").split()
+
+
+def directories_at(target: Path, commit: str, path: str) -> list[str]:
+    """The names of the directories `commit` holds directly under `path`, relative to `target`."""
+    listed = _git(
+        target, "ls-tree", "-z", "-d", "--name-only", commit, "--", path.rstrip("/") + "/"
+    )
+    return sorted(PurePosixPath(name).name for name in _names(listed))

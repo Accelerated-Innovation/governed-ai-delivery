@@ -397,6 +397,11 @@ jobs:
           cd /tmp
           /tmp/wheel-smoke-venv/bin/python -I "$GITHUB_WORKSPACE/tests/wheel_validate_smoke.py"
 
+      - name: The baseline check and its guidance work from the wheel
+        run: |
+          cd /tmp
+          /tmp/wheel-smoke-venv/bin/python -I "$GITHUB_WORKSPACE/tests/wheel_baseline_smoke.py"
+
       - name: Feature evidence reports work from the wheel
         run: |
           cd /tmp

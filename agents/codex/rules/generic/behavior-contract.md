@@ -5,8 +5,9 @@ These rules apply to all files in the project, **conditionally**.
 > **This applies only if `.govkit/marker.json` records `authority.source`
 > as `pdg`.** If it records `none`, or the file is missing or has no
 > `authority` block — the default, and where most projects using GovKit
-> are — **this rule does not apply**, nothing below changes how you work,
-> and you should not mention it.
+> are — **this rule does not apply**, nothing below changes how you work
+> except its last section, `Baseline tag`, which has its own condition, and
+> you should not mention it.
 
 ---
 
@@ -142,3 +143,31 @@ decision is outstanding, and do not implement the scenario in a way you
 believe is wrong without saying so.
 
 Deciding it yourself is the single thing the commitment exists to prevent.
+
+## Baseline tag (skip unless this project has one)
+
+Run `git tag --list 'baseline/*'`. If it prints nothing — the default, and
+where most projects are — **skip this section**: nothing in it applies, and
+you should not mention it.
+
+If it prints a tag, the nearest `baseline/*` tag behind the current commit is
+the baseline: the feature definitions that the project's results are counted
+against. A definition is a feature's `acceptance.feature` and
+`eval_criteria.yaml`. Three things follow:
+
+- **Show what planning changed.** When planning touched a definition file,
+  list each scenario and criterion it added, revised or removed. This prints
+  them by identifier:
+
+  ```
+  govkit baseline check --feature <feature name>
+  ```
+
+- **A definition change after the baseline needs a new baseline.** Cutting
+  one is a person's step. Say that a new baseline is needed and for which
+  feature. Never create, move or delete a `baseline/*` tag yourself.
+- **Run `govkit baseline check` before building.** Exit 0: no scenario or
+  criterion it compares differs from the baseline. Exit 1: one differs, so
+  stop and tell the person before you write code. Exit 2: the check could
+  not run, which is not a pass. It does not compare a tag above `Feature:`
+  or data-form criteria: if you changed either, tell the person.
