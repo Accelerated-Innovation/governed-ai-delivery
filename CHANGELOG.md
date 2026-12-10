@@ -10,6 +10,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- **A relative output path with `..` is accepted** (#317). `govkit
+  verification-run build --output ../run.json`, the form the guide shows, was
+  refused as if the file were inside the target. The same holds for every
+  command that writes a new artifact outside the target (`telemetry build`,
+  `posture`, `pipeline`). A `..` is accepted only where it names the same
+  directory read as text and followed on disk, so a path through a link is
+  still refused, and an existing file is still never replaced.
 - **The behavior-contract opt-in is read from one file** (#296). The
   behavior-contract rule, the six planning skills and the Codex `AGENTS.md`
   files, for all three agents, now read `authority.source` from
