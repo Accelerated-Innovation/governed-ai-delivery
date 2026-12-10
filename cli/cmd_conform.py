@@ -36,6 +36,9 @@ def cmd_conform(args: argparse.Namespace) -> None:
                 except baseline_tag.BaselineError as exc:
                     if args.baseline is not None:
                         raise ValueError(f"The stated baseline cannot be used: {exc}") from None
+                    if exc.code == baseline_tag.NO_BASELINE:
+                        # A shallow clone that holds a tag it cannot place says so.
+                        exc = baseline_tag.hidden_by_shallow(target) or exc
                     if exc.code != baseline_tag.NO_BASELINE:
                         # A tag that exists and cannot be chosen is said, not hidden
                         # behind the request for a base.

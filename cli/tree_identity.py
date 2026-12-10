@@ -314,12 +314,15 @@ def _listed_commit(target: Path, named: list[str]) -> str | None:
     return last if kind == "commit" and _HASH.fullmatch(last) else None
 
 
-def has_tags(target: Path, prefix: str) -> bool:
-    """Whether any tag is under `prefix`, wherever it points. Only `refs/tags/` is read."""
+def tag_names(target: Path, prefix: str) -> set[str]:
+    """Every tag under `prefix`, wherever it points. Only `refs/tags/` is read."""
     if not _TAG_PREFIX.fullmatch(prefix or "") or ".." in prefix:
         raise Unavailable("the tag prefix is not a plain folder of tag names")
-    listed = _git(target, "for-each-ref", "--count=1", "--format=%(refname)", f"refs/tags/{prefix}")
-    return bool(listed.strip())
+    listed = _git(target, "for-each-ref", "--format=%(refname)", f"refs/tags/{prefix}")
+    lines = listed.decode("utf-8", "replace").splitlines()
+    if len(lines) > _MAX_TAGS:
+        raise Unavailable(f"more than {_MAX_TAGS} tags are under {prefix}")
+    return {line[len("refs/tags/") :] for line in lines if line.startswith("refs/tags/")}
 
 
 def is_shallow(target: Path) -> bool:

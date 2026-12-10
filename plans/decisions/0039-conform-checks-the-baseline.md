@@ -28,6 +28,8 @@ ADR 0037 gave GovKit one resolver for the baseline tag and one comparer. The pla
 - **Does one comparison serve `build` too?** Yes. `verification-run build` (#306, ADR 0038) and this check both use `baseline_drift`.
 
 - **A shallow clone.** A shallow clone that holds a `baseline/*` tag which is not on the history it has leaves the check unknown: the tag may be behind that history. A shallow clone that holds no `baseline/*` tag adds no check, because nothing local tells it from a project without a baseline, and that project must stay unaffected. A pipeline that judges against a baseline must fetch the tags. This is a maintainer decision to confirm.
+- **A reachable tag does not settle it in a shallow clone.** When the clone also holds a `baseline/*` tag off its history, the derived baseline is not used and the check is unknown: a cut-off parent may hide a second nearest tag. A stated tag is used as given.
+- **A configured check named in the per-feature form is refused** in a run that judges a feature, for all three reserved names. Its result was left out of the answer as another feature's, which could read done over a failed required check. This also closes that case for `evidence:feature[...]` and `feature:...[...]`, where it existed before this change.
 - **The identifier is reserved only in a run that adds the check,** so a project with no baseline keeps a configured check of that name.
 
 ## Consequences

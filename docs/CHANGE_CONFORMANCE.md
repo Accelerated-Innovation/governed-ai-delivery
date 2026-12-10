@@ -321,13 +321,13 @@ When the repository has a `baseline/*` tag behind the current commit, a run with
 - **`--baseline TAG` names another tag.** It must be a tag, and it needs `--feature`. A name that is not a tag exits 2.
 - **No tag, no check.** A repository with no `baseline/*` tag behind the commit, and no stated tag, is judged as before: no check is added and the output is unchanged.
 - **A tag that cannot be chosen is unknown.** Two nearest tags leave the check unknown, and a person states one with `--baseline`. Without `--base`, the run exits 2 and names the tags.
-- **A shallow clone that holds a `baseline/*` tag off its history is unknown.** The tag may be behind the history the clone has. Fetch the full history and the tags. A shallow clone that holds no `baseline/*` tag is read as a project without a baseline, because nothing local tells the two apart: a pipeline that judges a feature against a baseline must fetch the tags.
-- **At most 50 differences are named.** When there are more, a last line counts the rest and names `govkit baseline check --feature`.
+- **A shallow clone that holds a `baseline/*` tag off its history is unknown,** even when another tag is reachable. The tag may be behind a parent the clone cut off, and it could be the nearest baseline or a second nearest one. Fetch the full history and the tags, or state the tag with `--baseline`. Without `--base`, the run exits 2 and says so. A shallow clone that holds no `baseline/*` tag is read as a project without a baseline, because nothing local tells the two apart: a pipeline that judges a feature against a baseline must fetch the tags.
+- **At most 50 differences are named.** When there are more, a last line counts the rest and gives the `govkit baseline check` command for the same feature and tag.
 - **A side that cannot be read is unknown,** not a pass.
 - **Without `--base`, the baseline's commit is the base.** The change is then everything since the baseline. With no baseline, `--base` is required as before.
 - **It reads Git and files only.** No graph is needed, and `change:definition` still compares with `--base`.
 
-`baseline:definition` is reserved in the same way as `evidence:feature`, but only in a run that adds the check: a project with no baseline may keep a configured check of that name. The limits of the comparison are those in the [baseline check guide](BASELINE_CHECK.md#limits): a tag above `Feature:` and data-form criteria are not compared.
+`baseline:definition` is reserved in the same way as `evidence:feature`, but only in a run that adds the check: a project with no baseline may keep a configured check of that name. A configured check named in the per-feature form, `<check>[<name>]` for `evidence:feature`, `feature:<identifier>` or `baseline:definition`, is refused in any run that judges a feature: its result would be left out of the answer as another feature's. The limits of the comparison are those in the [baseline check guide](BASELINE_CHECK.md#limits): a tag above `Feature:` and data-form criteria are not compared.
 
 Every reason is listed. The state is the first of these that applies:
 

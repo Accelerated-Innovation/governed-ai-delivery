@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import os
 import re
+import shlex
 import subprocess
 import sys
 from dataclasses import dataclass, replace
@@ -668,7 +669,8 @@ def _baseline_check(target, feature, baseline, trouble, proof):
                     "error",
                     "change",
                     f"{len(found) - _BASELINE_NAMED} more since baseline {baseline.tag} not "
-                    f"listed; run govkit baseline check --feature {feature}",
+                    f"listed; run govkit baseline check --feature {shlex.quote(feature)} "
+                    f"--baseline {shlex.quote(baseline.tag)}",
                     _BASELINE_ACTION,
                     location,
                     proof,
@@ -820,6 +822,10 @@ def inspect_change(
     if judged:
         try:
             against = baseline_tag.resolve(target, baseline)
+            if baseline is None:
+                # A cut-off parent may hide a second nearest tag: one is not chosen for it.
+                trouble = baseline_tag.hidden_by_shallow(target)
+                against = None if trouble else against
         except baseline_tag.BaselineError as exc:
             if baseline is not None:
                 raise ValueError(f"The stated baseline cannot be used: {exc}") from None
@@ -1047,6 +1053,13 @@ def inspect_change(
             "change:protected",
             lambda _: _protected_check(policy["protected"], change, proof),
             "A change may add tests, not alter the tests and files that check it",
+        )
+    shaped = sorted(i for i in commands.keys() | packs.keys() if judged and _SCOPED.match(i))
+    if shaped:
+        # Its result would be left out of the answer as another feature's check.
+        raise ValueError(
+            f"{', '.join(shaped)} is reserved for judging a feature: it is named as "
+            "GovKit names a feature's own check; rename the configured check"
         )
     for name, scoped, evidence in judged:
         artifact_checks = [

@@ -191,6 +191,7 @@ def test_a_shallow_clone_that_holds_the_tag_off_its_history_cannot_say_no_baseli
     _git(clone, "fetch", "-q", "--depth", "1", "origin", "tag", "baseline/1")
     hidden = baseline_tag.hidden_by_shallow(clone)
     assert hidden.code == baseline_tag.UNAVAILABLE and "shallow" in str(hidden)
+    assert "baseline/1" in str(hidden) and "--baseline" in str(hidden)
     assert baseline_tag.hidden_by_shallow(repo) is None  # a full clone
 
 
