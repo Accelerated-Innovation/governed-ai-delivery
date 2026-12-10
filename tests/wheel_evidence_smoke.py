@@ -86,10 +86,8 @@ def bundled_contract() -> dict:
     )
     run = paths.GOVERNANCE_DIR / "examples" / "verification-run"
     assert (run / "acceptance.baseline.feature").is_file()
-    validate_document(
-        json.loads((run / "verification-run.json").read_text(encoding="utf-8")),
-        "verification-run",
-    )
+    for name in ("verification-run.json", "verification-run-drift.json"):
+        validate_document(json.loads((run / name).read_text(encoding="utf-8")), "verification-run")
     return example
 
 
@@ -302,19 +300,23 @@ def verification_run(workspace: Path, example: dict) -> None:
     govkit(*build, "--output", output, expected=2)
     govkit(*build, "--output", target / "run.json", expected=2)
 
-    # An edited scenario is left out; the baseline still holds the others.
+    # A scenario edited since the baseline withholds its feature whole and exits 3,
+    # before the edit is committed and after results were recorded for it.
+    assert document["drift"] == [] and document["summary"]["drift"]["features"] == 0
     source = target / "features" / feature / "acceptance.feature"
     text = source.read_text(encoding="utf-8")
     source.write_text(text.replace("Given 100 invoices", "Given 500 invoices"), encoding="utf-8")
-    edited = json.loads(govkit(*build, expected=1))
+    edited = json.loads(govkit(*build, expected=3))
     assert edited["request"] is None and edited["features"][0]["evidence"] == "stale", edited
     git(target, "add", "-A", "--", "features")
     git(target, "commit", "-q", "-m", "edit a scenario")
     govkit("evidence", "--target", target, "--record")
-    changed = json.loads(govkit(*build))
-    assert changed["summary"]["reasons"]["revision-changed"] == 1, changed["summary"]
-    assert len(changed["request"]["results"]) == 4
-    assert changed["request"]["build"]["commit"] != document["request"]["build"]["commit"]
+    changed = json.loads(govkit(*build, expected=3))
+    validate_document(changed, "verification-run")
+    assert changed["request"] is None, changed["request"]
+    assert [entry["change"] for entry in changed["drift"]] == ["revised"], changed["drift"]
+    assert changed["summary"]["reasons"]["definition-changed"] == 1, changed["summary"]
+    assert "500 invoices" not in json.dumps(changed)
 
     # Posting: only the paths that open no connection are run here.
     push = ("verification-run", "push", "--run")

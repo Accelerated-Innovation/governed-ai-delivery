@@ -169,12 +169,13 @@ class TestLeftOut:
             "left_out": 3,
             "reasons": {**{code: 0 for code in vr.CODES}, vr.NO_RESULT: 3},
             "scores": {"sent": 2, "left_out": 0, "reasons": {code: 0 for code in vr.SCORE_CODES}},
+            "drift": {"features": 0, "changes": {code: 0 for code in vr.DRIFT_CODES}},
         }
         assert document["features"] == [
             {"name": FEATURE, "evidence": "current", "sent": 5, "left_out": 3}
         ]
 
-    def test_a_scenario_edited_since_the_baseline_is_left_out_and_the_rest_sent(self, repo):
+    def test_a_scenario_edited_since_the_baseline_withholds_its_feature(self, repo):
         _edit(
             repo,
             "acceptance.feature",
@@ -184,12 +185,12 @@ class TestLeftOut:
         _commit(repo)
         _results(repo)
         document = _build(repo)
-        assert _reasons(document)[BY_AMOUNT] == vr.REVISION_CHANGED
-        assert {r["requirement_id"] for r in document["request"]["results"]} == set(SENT) - {
-            BY_AMOUNT
-        }
+        # Before #306 the one result was left out and the rest were sent.
+        assert _drift(document) == {(BY_AMOUNT, "revised")}
+        assert _reasons(document) == {FEATURE: vr.DEFINITION_CHANGED}
+        assert document["request"] is None
 
-    def test_a_scenario_added_since_the_baseline_is_left_out(self, repo):
+    def test_a_scenario_renamed_since_the_baseline_is_one_added_and_one_removed(self, repo):
         _git(repo, "tag", "-d", TAG)
         _edit(repo, "acceptance.feature", "@scenario:approval-routing-by-amount", "@scenario:old")
         _commit(repo)
@@ -198,16 +199,21 @@ class TestLeftOut:
         _commit(repo)
         _results(repo)
         document = _build(repo)
-        assert _reasons(document)[BY_AMOUNT] == vr.NOT_IN_BASELINE
-        assert len(document["request"]["results"]) == 4
+        assert _drift(document) == {
+            (BY_AMOUNT, "added"),
+            (f"{FEATURE}#scenario:old", "removed"),
+        }
+        assert document["request"] is None
 
     def test_an_edited_criteria_file_changes_every_criterion(self, repo):
         # A criterion's revision is the digest of the whole file.
         _edit(repo, "eval_criteria.yaml", "# Example criteria", "# Criteria")
         _commit(repo)
         _results(repo)
-        reasons = _reasons(_build(repo))
-        assert reasons[FAITHFUL] == reasons[LATENCY] == vr.REVISION_CHANGED
+        changed = _drift(_build(repo))
+        assert {(FAITHFUL, "revised"), (LATENCY, "revised")} <= changed
+        assert {change for _, change in changed} == {"revised"}
+        assert all("#evaluation:" in identifier for identifier, _ in changed)
 
     def test_a_feature_the_baseline_lacks_sends_nothing(self, repo):
         other = repo / "features" / "08_refunds"
@@ -216,9 +222,11 @@ class TestLeftOut:
         _commit(repo)
         _results(repo)
         document = vr.build(repo, vr.check_facts(**FACTS))
-        # The example's tests name the other feature, so nothing binds here.
+        # The example's tests name the other feature, so nothing binds here, and
+        # one feature left the baseline while another joined it.
         assert document["request"] is None
-        assert vr.exit_code(document) == 1
+        assert {e["feature"] for e in document["drift"]} == {FEATURE, "08_refunds"}
+        assert vr.exit_code(document) == 3
 
     def test_a_feature_absent_at_the_baseline_is_not_in_it(self, repo):
         _git(repo, "tag", "-d", TAG)
@@ -233,9 +241,8 @@ class TestLeftOut:
         _results(repo)
         document = _build(repo)
         assert document["request"] is None
-        assert {reason for key, reason in _reasons(document).items() if key in SENT} == {
-            vr.NOT_IN_BASELINE
-        }
+        assert _reasons(document) == {FEATURE: vr.DEFINITION_CHANGED}
+        assert {change for _, change in _drift(document)} == {"added"}
 
     def test_a_baseline_file_that_cannot_be_identified_leaves_the_feature_out(self, repo):
         _git(repo, "tag", "-d", TAG)
@@ -267,6 +274,134 @@ class TestLeftOut:
         _commit(repo, "repaired")
         _results(repo)
         assert vr.BASELINE_UNREADABLE in _reasons(_build(repo)).values()
+
+
+def _drift(document: dict) -> set:
+    return {(e["requirement_id"], e["change"]) for e in document["drift"]}
+
+
+class TestDrift:
+    """A feature whose definition changed since the baseline is withheld whole (#306)."""
+
+    def test_a_definition_equal_to_the_baseline_has_no_drift_and_exits_0(self, repo):
+        _results(repo)
+        document = _build(repo)
+        assert document["drift"] == []
+        assert document["summary"]["drift"] == {
+            "features": 0,
+            "changes": {"added": 0, "revised": 0, "removed": 0},
+        }
+        assert vr.exit_code(document) == vr.EXIT_BUILT == 0
+
+    def test_a_scenario_added_with_no_result_stops_the_build(self, repo):
+        # The failure of 2026-12-09: scenarios added after the baseline had no
+        # bound result, so no result named them and nothing was left out.
+        path = repo / "features" / FEATURE / "acceptance.feature"
+        path.write_text(
+            path.read_text(encoding="utf-8").rstrip("\n")
+            + "\n\n  Scenario: A later one\n    Given a later thing\n",
+            encoding="utf-8",
+        )
+        _commit(repo)
+        _results(repo)
+        document = _build(repo)
+        assert _drift(document) == {(f"{FEATURE}#scenario:a-later-one", "added")}
+        assert document["request"] is None
+        assert _reasons(document) == {FEATURE: vr.DEFINITION_CHANGED}
+        assert vr.exit_code(document) == vr.EXIT_DRIFTED == 3
+
+    def test_a_removed_scenario_stops_the_build(self, repo):
+        _git(repo, "tag", "-d", TAG)
+        path = repo / "features" / FEATURE / "acceptance.feature"
+        good = path.read_text(encoding="utf-8")
+        path.write_text(
+            good.rstrip("\n") + "\n\n  Scenario: An earlier one\n    Given a thing\n",
+            encoding="utf-8",
+        )
+        _commit(repo, "with one more")
+        _git(repo, "tag", TAG)
+        path.write_text(good, encoding="utf-8")
+        _commit(repo, "without it")
+        _results(repo)
+        document = _build(repo)
+        assert _drift(document) == {(f"{FEATURE}#scenario:an-earlier-one", "removed")}
+        assert document["request"] is None and vr.exit_code(document) == 3
+
+    def test_a_drifted_feature_is_withheld_and_another_is_still_built(self, repo):
+        other = repo / "features" / "08_refunds"
+        other.mkdir()
+        (other / "acceptance.feature").write_text(
+            "Feature: Refunds\n\n  Scenario: One\n    Given x\n", encoding="utf-8"
+        )
+        _commit(repo)
+        _results(repo)
+        document = _build(repo)
+        # The new feature is not in the baseline; the unchanged one is still built.
+        assert _drift(document) == {("08_refunds#scenario:one", "added")}
+        assert _reasons(document)["08_refunds"] == vr.DEFINITION_CHANGED
+        assert len(document["request"]["results"]) == 5
+        assert document["summary"]["drift"]["features"] == 1
+        # The status says a feature drifted even though a request was built.
+        assert vr.exit_code(document) == 3
+
+    def test_a_feature_removed_since_the_baseline_is_drift(self, repo):
+        other = repo / "features" / "08_refunds"
+        other.mkdir()
+        (other / "acceptance.feature").write_text(
+            "Feature: Refunds\n\n  Scenario: One\n    Given x\n", encoding="utf-8"
+        )
+        _commit(repo)
+        _git(repo, "tag", "-f", TAG)
+        shutil.rmtree(other)
+        _commit(repo)
+        _results(repo)
+        document = _build(repo)
+        assert _drift(document) == {("08_refunds#scenario:one", "removed")}
+        assert [f["name"] for f in document["features"]] == [FEATURE]
+        assert vr.exit_code(document) == 3
+
+    def test_the_drift_holds_identifiers_and_codes_only(self, repo):
+        _edit(repo, "acceptance.feature", "Given an invoice of <amount>", "Given a new invoice")
+        _commit(repo)
+        _results(repo)
+        document = _build(repo)
+        (entry,) = document["drift"]
+        assert entry == {
+            "feature": FEATURE,
+            "requirement_id": BY_AMOUNT,
+            "kind": "test",
+            "change": "revised",
+        }
+        assert "a new invoice" not in json.dumps(document)
+        validate_document(document, vr.SCHEMA)
+
+    def test_the_account_names_the_features_and_says_what_is_needed(self, repo):
+        _edit(repo, "acceptance.feature", "Given an invoice of <amount>", "Given a new invoice")
+        _commit(repo)
+        _results(repo)
+        account = vr.render(_build(repo))
+        assert "1 feature(s) changed since the baseline and send nothing" in account
+        assert f"{FEATURE}: 1 revised" in account
+        assert "new baseline" in account
+
+    def test_a_document_written_before_drift_was_reported_still_validates(self, repo):
+        _results(repo)
+        document = _build(repo)
+        del document["drift"], document["summary"]["drift"]
+        del document["summary"]["reasons"][vr.DEFINITION_CHANGED]
+        validate_document(document, vr.SCHEMA)
+        assert vr.exit_code(document) == 0
+
+    def test_the_changes_are_a_closed_set_the_schema_shares(self):
+        schema = json.loads(
+            (paths.GOVERNANCE_DIR / "schemas" / "verification-run.schema.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        entry = schema["properties"]["drift"]["items"]["properties"]
+        assert tuple(entry["change"]["enum"]) == vr.DRIFT_CODES == ("added", "revised", "removed")
+        changes = schema["properties"]["summary"]["properties"]["drift"]["properties"]["changes"]
+        assert tuple(changes["required"]) == tuple(changes["properties"]) == vr.DRIFT_CODES
 
 
 class TestResultsThatDoNotCount:
@@ -476,7 +611,10 @@ class TestProjection:
         )
         assert tuple(schema["$defs"]["reason"]["enum"]) == vr.CODES
         reasons = schema["properties"]["summary"]["properties"]["reasons"]
-        assert tuple(reasons["required"]) == tuple(reasons["properties"]) == vr.CODES
+        assert tuple(reasons["properties"]) == vr.CODES
+        # A document written before drift was reported has no count for it.
+        assert tuple(reasons["required"]) == vr.CODES[:-1]
+        assert vr.CODES[-1] == vr.DEFINITION_CHANGED
         states = schema["properties"]["features"]["items"]["properties"]["evidence"]["enum"]
         assert tuple(states) == evidence_record.STATES
         assert tuple(schema["$defs"]["score_reason"]["enum"]) == vr.SCORE_CODES
@@ -707,7 +845,7 @@ class TestScores:
 
 
 class TestBundledExample:
-    def test_the_example_is_the_real_output_for_its_own_inputs(self, tmp_path):
+    def _built(self, tmp_path, baseline_definition: Path) -> dict:
         directory = tmp_path / "features" / FEATURE
         directory.mkdir(parents=True)
         shutil.copy(EXAMPLE / "acceptance.feature", directory)
@@ -722,20 +860,31 @@ class TestBundledExample:
             tmp_path, observe=tree, now=datetime(2026, 11, 24, 12, 0, 0, tzinfo=timezone.utc)
         )
         baseline = {
-            f"features/{FEATURE}/acceptance.feature": (
-                BUNDLED / "acceptance.baseline.feature"
-            ).read_bytes(),
+            f"features/{FEATURE}/acceptance.feature": baseline_definition.read_bytes(),
             f"features/{FEATURE}/eval_criteria.yaml": (EXAMPLE / "eval_criteria.yaml").read_bytes(),
         }
-        document = vr.build(tmp_path, vr.check_facts(**FACTS), observe=tree, read=baseline.get)
+        return vr.build(tmp_path, vr.check_facts(**FACTS), observe=tree, read=baseline.get)
+
+    def test_the_example_is_the_real_output_for_its_own_inputs(self, tmp_path):
+        document = self._built(tmp_path, EXAMPLE / "acceptance.feature")
         example = json.loads((BUNDLED / "verification-run.json").read_text(encoding="utf-8"))
         validate_document(example, vr.SCHEMA)
         assert document == example
-        # The example shows each of the common reasons beside results that are sent.
-        assert {e["reason"] for e in example["left_out"]} == {
-            vr.NO_RESULT, vr.NOT_IN_BASELINE, vr.REVISION_CHANGED,
-        }  # fmt: skip
-        assert example["request"]["results"]
+        # The feature equals its baseline: results are sent, and the rest have no result.
+        assert {e["reason"] for e in example["left_out"]} == {vr.NO_RESULT}
+        assert example["request"]["results"] and example["drift"] == []
+        assert vr.exit_code(example) == 0
+
+    def test_the_drift_example_is_the_real_output_for_its_own_inputs(self, tmp_path):
+        document = self._built(tmp_path, BUNDLED / "acceptance.baseline.feature")
+        example = json.loads((BUNDLED / "verification-run-drift.json").read_text(encoding="utf-8"))
+        validate_document(example, vr.SCHEMA)
+        assert document == example
+        # The baseline lacks one scenario and holds another with different text.
+        assert {e["change"] for e in example["drift"]} == {"added", "revised"}
+        assert example["request"] is None
+        assert [e["reason"] for e in example["left_out"]] == [vr.DEFINITION_CHANGED]
+        assert vr.exit_code(example) == 3
 
 
 SHARED = "  Background:\n    Given an open ledger\n\n"
@@ -801,12 +950,10 @@ class TestDigestContract:
         _results(repo)
         two, one = _build(repo), _build(repo, digest_version=1)
         scenarios = set(_scenario_digests(shared, 2))
-        assert {k for k, v in _reasons(two).items() if v == vr.REVISION_CHANGED} >= {
-            k for k in scenarios if SENT.get(k)
-        }
-        assert _sent(two) == {}
+        assert _drift(two) == {(identifier, "revised") for identifier in scenarios}
+        assert _sent(two) == {} and vr.exit_code(two) == 3
         # Version 1 holds no Background in a revision, as the graph does for that baseline.
-        assert _sent(one) and vr.REVISION_CHANGED not in _reasons(one).values()
+        assert _sent(one) and one["drift"] == []
 
     def test_a_misplaced_background_is_read_under_version_1_only(self, repo):
         text = _definition(repo).read_text(encoding="utf-8") + "\n" + SHARED
@@ -835,8 +982,8 @@ class TestDigestContract:
         _commit(repo)
         _results(repo)
         one, two = _build(repo, digest_version=1), _build(repo)
-        assert _sent(one) and vr.REVISION_CHANGED not in _reasons(one).values()
-        assert _sent(two) == {} and vr.REVISION_CHANGED in _reasons(two).values()
+        assert _sent(one) and one["drift"] == []
+        assert _sent(two) == {} and {change for _, change in _drift(two)} == {"revised"}
         assert any("only where it changes a digest" in line for line in one["limitations"])
 
     @pytest.mark.parametrize("version", [0, 3, "2", None, True])

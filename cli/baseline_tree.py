@@ -90,6 +90,18 @@ def _is_feature(name: str) -> bool:
     return not is_starter_feature(name) and not name.startswith(".")
 
 
+def features_at(target: Path, commit: str) -> list[str]:
+    """The features a commit holds, without starters and hidden directories.
+
+    Raises `tree_identity.Unavailable`.
+    """
+    return [
+        name
+        for name in tree_identity.directories_at(target, commit, _FEATURES)
+        if _is_feature(name)
+    ]
+
+
 def check(
     target: Path,
     stated: str | None = None,
@@ -105,11 +117,7 @@ def check(
     target = Path(target).resolve()
     try:
         baseline = baseline_tag.resolve(target, stated)
-        at_tag = [
-            name
-            for name in tree_identity.directories_at(target, baseline.commit, _FEATURES)
-            if _is_feature(name)
-        ]
+        at_tag = features_at(target, baseline.commit)
     except baseline_tag.BaselineError as exc:
         raise CheckError(str(exc)) from None
     except tree_identity.Unavailable as exc:

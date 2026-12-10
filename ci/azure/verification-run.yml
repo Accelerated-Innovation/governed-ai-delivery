@@ -175,6 +175,12 @@ stages:
                 echo "##vso[task.logissue type=warning]Nothing can be sent to the graph. The run summary lists why."
                 exit 0
               fi
+              if [ "$status" -eq 3 ]; then
+                # A feature's definition changed since the baseline. The run is set
+                # aside, so the next step finds none and nothing is posted.
+                mv "$run" "${OUTPUT_DIRECTORY}/verification-run.not-posted.json"
+                echo "##vso[task.logissue type=error]A feature's definition changed since the baseline tag. Nothing is posted until a person tags a new baseline. The run summary names the features."
+              fi
               exit "$status"
             condition: succeededOrFailed()
             env:

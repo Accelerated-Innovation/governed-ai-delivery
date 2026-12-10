@@ -54,6 +54,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- **`govkit verification-run build` stops when a feature's definition changed
+  since the baseline** (#306, ADR 0038). Every feature's scenarios and
+  criteria are compared with the baseline tag, whether or not they have
+  results. A feature that differs is left out whole with the new reason
+  `definition-changed`, the document lists each requirement as `added`,
+  `revised` or `removed` under `drift`, and the command exits with the new
+  status 3. Before, a changed result was left out, the rest of the feature was
+  sent and the command exited 0. Both `verification-run.yml` templates fail
+  the build step on status 3 and post nothing.
 - **`ci/{github,azure}/verification-run.yml` take a client identifier and
   secret, and no stored token** (#308). Replace the
   `GOVKIT_PDG_SERVICE_TOKEN` secret with `GOVKIT_PDG_SERVICE_CLIENT_ID` and

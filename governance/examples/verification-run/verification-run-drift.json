@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "kind": "govkit.verification-run",
+  "contract_version": 1,
+  "revision_digest_contract_version": 2,
+  "request": null,
+  "features": [
+    {
+      "name": "07_invoice_approval",
+      "evidence": "current",
+      "sent": 0,
+      "left_out": 1
+    }
+  ],
+  "left_out": [
+    {
+      "feature": "07_invoice_approval",
+      "requirement_id": null,
+      "kind": null,
+      "reason": "definition-changed"
+    }
+  ],
+  "scores_left_out": [],
+  "drift": [
+    {
+      "feature": "07_invoice_approval",
+      "requirement_id": "07_invoice_approval#scenario:approval-routing-when-manager-absent",
+      "kind": "test",
+      "change": "added"
+    },
+    {
+      "feature": "07_invoice_approval",
+      "requirement_id": "07_invoice_approval#scenario:routing-completes-within-200-ms-at-p95",
+      "kind": "test",
+      "change": "revised"
+    }
+  ],
+  "summary": {
+    "features": 1,
+    "sent": 0,
+    "left_out": 1,
+    "reasons": {
+      "not-in-baseline": 0,
+      "revision-changed": 0,
+      "no-result": 0,
+      "results-not-current": 0,
+      "tree-not-clean": 0,
+      "feature-unreadable": 0,
+      "baseline-unreadable": 0,
+      "skips-unmarked": 0,
+      "definition-changed": 1
+    },
+    "scores": {
+      "sent": 0,
+      "left_out": 0,
+      "reasons": {
+        "several-measurements": 0,
+        "metric-or-unit-not-stated": 0,
+        "metric-not-accepted": 0,
+        "currency-not-stated": 0,
+        "value-not-accepted": 0
+      }
+    },
+    "drift": {
+      "features": 1,
+      "changes": {
+        "added": 1,
+        "revised": 1,
+        "removed": 0
+      }
+    }
+  },
+  "limitations": [
+    "The request is a projection of local result files. It is not proof that tests ran.",
+    "The baseline was read from the tag in this checkout. The graph decides what it indexed and may still refuse the run.",
+    "A feature whose scenarios or criteria differ from the baseline tag is left out whole. The comparison is by identifier and revision digest; it does not judge the change.",
+    "The baseline's revision digest contract version was stated by the caller, not read from the graph. A wrong one is refused only where it changes a digest that is sent.",
+    "A score is included only for an evaluation result with exactly one measurement the graph accepts. A score that is left out is listed, and its outcome is still sent.",
+    "A graph that reports verification run contract version 1 accepts no score. Whether this one does is asked when the run is posted, not here."
+  ]
+}
