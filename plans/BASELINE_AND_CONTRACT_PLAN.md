@@ -253,7 +253,7 @@ Three engine packages already merged (the engine's pull request 335) are in step
 
 | ID | Issue | State | Evidence |
 |---|---|---|---|
-| B1 | #296 | in review, not merged | The rule, the six planning skills and the eleven Codex `AGENTS.md` files read `authority.source` from `.govkit/marker.json`, identically for all three agents. `govkit doctor` D021 warns when the copy in `skill_context.yaml` differs. `tests/test_behavior_contract_rule.py`, `tests/test_planning_skills_contract.py`, `tests/test_doctor.py` (D021) and `tests/wheel_authority_source_smoke.py` (six installs, three agents, from a clean wheel). Not tried with a running agent |
+| B1 | #296 | in review (pull request 325), not merged | The rule, the six planning skills and the eleven Codex `AGENTS.md` files read `authority.source` from `.govkit/marker.json`, identically for all three agents. `govkit doctor` D021 warns when the copy in `skill_context.yaml` differs. `tests/test_behavior_contract_rule.py`, `tests/test_planning_skills_contract.py`, `tests/test_doctor.py` (D021) and `tests/wheel_authority_source_smoke.py` (six installs, three agents, from a clean wheel). Not tried with a running agent |
 | B2 | #308 | open | |
 | B3 | #309 | open | |
 | B3a | #306 | open | |
