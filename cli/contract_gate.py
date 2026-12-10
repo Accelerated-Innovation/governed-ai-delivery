@@ -287,6 +287,8 @@ def run(
             f"{COMMITMENTS_DIR}/{key}/{OLD_CONTRACT_FILE} has the old file name; "
             f"rename it to {CONTRACT_FILE}"
         )
+        # Still in the tree, so not a removal: the rename is its one problem.
+        present.add(key)
 
     if base_ref:
         _check_removals(target, base_ref, present, fetch, report)

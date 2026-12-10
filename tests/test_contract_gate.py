@@ -462,6 +462,24 @@ def test_deleting_a_commitment_held_under_the_old_file_name_is_refused(project):
     assert any("support-response-approval" in p for p in report.problems)
 
 
+def test_a_package_still_under_the_old_file_name_is_not_called_removed(project):
+    """It is at the base and in the tree under the old name: one problem, the rename."""
+    fetch = remembering_fetcher(project, authorizes=True)
+    package = project / "commitments" / "support-response-approval"
+    (package / "contract.json").rename(package / "baseline.json")
+    _git(project, "add", "-A")
+    _git(project, "commit", "-m", "commitment under the old file name")
+    base = subprocess.run(
+        ["git", "-C", str(project), "rev-parse", "HEAD"],
+        check=True, capture_output=True, text=True,
+    ).stdout.strip()
+
+    report = contract_gate.run(project, fetch=fetch, base_ref=base)
+
+    assert not report.ok
+    assert len(report.problems) == 1 and "old file name" in report.problems[0]
+
+
 def test_a_commitment_the_pdg_no_longer_authorizes_may_be_removed(project):
     """Retirement has a designed path: invalidate it in the graph, then the
     file can go. Refusing that too would make the repository a place
