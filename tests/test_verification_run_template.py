@@ -17,7 +17,7 @@ import yaml
 
 from cli import paths, pdg_signin, verification_push
 from cli.schema_validation import validate_document
-from tests.test_verification_run import TAG, _git, _results, repo  # noqa: F401
+from tests.test_verification_run import TAG, _commit, _git, _results, repo  # noqa: F401
 
 PROVIDERS = ["github", "azure"]
 BUILD, POST = "Build the verification run", "Post the verification run"
@@ -231,7 +231,7 @@ def test_the_two_templates_run_the_same_scripts():
     def commands(provider, name):
         lines = _script(_named(provider, name)).splitlines()
         # The summary and the notice are each provider's own.
-        own = ("GITHUB_STEP_SUMMARY", "::notice", "##vso", "summary")
+        own = ("GITHUB_STEP_SUMMARY", "::notice", "::error", "##vso", "summary")
         return [line.strip() for line in lines if not any(mark in line for mark in own)]
 
     assert commands("github", BUILD) == commands("azure", BUILD)
@@ -309,6 +309,29 @@ def test_nothing_to_send_passes_with_a_notice_and_posts_nothing(provider, repo, 
     posted = _run(provider, POST, repo, scratch)
     assert posted.returncode == 0, posted.stdout + posted.stderr
     assert "Nothing was sent to the graph." in posted.stdout
+
+
+@pytest.mark.parametrize("provider", PROVIDERS)
+def test_drift_fails_the_build_step_and_posts_nothing(provider, repo, scratch):  # noqa: F811
+    # Another feature is unchanged and has results, so a request is built; the
+    # job must still stop before the post (#306).
+    other = repo / "features" / "08_refunds"
+    other.mkdir()
+    (other / "acceptance.feature").write_text(
+        "Feature: Refunds\n\n  Scenario: One\n    Given x\n", encoding="utf-8"
+    )
+    _commit(repo)
+    _results(repo)
+    built = _run(provider, BUILD, repo, scratch)
+    assert built.returncode == 3, built.stdout + built.stderr
+    assert "1 feature(s) changed since the baseline" in built.stdout
+    assert "08_refunds: 1 added" in built.stdout
+    assert "Nothing is posted until a person tags a new baseline" in built.stdout
+    assert not (scratch / "verification-run.json").exists()
+    set_aside = json.loads((scratch / "verification-run.not-posted.json").read_text())
+    assert set_aside["request"]["results"] and set_aside["drift"]
+    posted = _run(provider, POST, repo, scratch)
+    assert posted.returncode == 1 and "No verification run was built" in posted.stdout
 
 
 @pytest.mark.parametrize("provider", PROVIDERS)

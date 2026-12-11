@@ -17,12 +17,12 @@ govkit verification-run build --target . \
 ```
 
 ```
-Verification run: 3 result(s) to send from 1 feature(s); 5 left out.
-  1 left out: not-in-baseline
-  1 left out: revision-changed
+Verification run: 5 result(s) to send from 1 feature(s); 3 left out.
   3 left out: no-result
   2 score(s) to send; 0 sent as an outcome only.
 ```
+
+**A feature whose definition changed since the baseline sends nothing, and the command exits 3.** See [A definition that changed since the baseline](#a-definition-that-changed-since-the-baseline).
 
 The command reads every feature under `features/`, apart from starter features. It needs the target to be inside a Git repository that holds the baseline tag. It opens no connection and writes nothing in the target.
 
@@ -56,7 +56,7 @@ The graph computes a scenario's revision digest under a contract version, and a 
 - **GovKit cannot read the version here.** The build opens no connection, so you state it. The default is 2.
 - **Find it in the graph.** The graph's feature read and verification read report `revision_digest_contract_version` for a baseline. Its health address reports the version a new baseline gets, not a held baseline's.
 - **The whole build uses it.** The working tree's digests and the tag's are both computed under the stated version, so the comparison is the one the graph makes for that baseline.
-- **Under version 1 a `Background` edit is not seen,** here or in the graph. Under version 2 it changes every scenario below it, and each is left out as `revision-changed` until the next baseline.
+- **Under version 1 a `Background` edit is not seen,** here or in the graph. Under version 2 it changes every scenario below it: each is `revised`, and the feature sends nothing until the next baseline.
 - **Under version 2 a misplaced `Background` is refused.** A feature file with a second `Background` at one level, or one after that level's first scenario, cannot be identified. See [scenario identity](EVIDENCE_REPORT.md#scenario-identity).
 - **A wrong version is refused only where it changes a digest.** Where a `Background` in the baseline's feature file governs a scenario in the run (the feature's own, or the one in that scenario's `Rule`), the graph answers `VERIFICATION_REVISION_MISMATCH` and records nothing. A scenario that no `Background` governs has the same digest under both versions, so for a run of such scenarios the graph cannot tell.
 - **Stating 1 for a version 2 baseline can hide a change.** If a `Background` that governs a scenario was added since the baseline, version 1 does not see it. GovKit sends the result and the graph accepts it, for a scenario that version 2 holds as changed. Stating 2 for a version 1 baseline has no such case: the result is left out or the run is refused. Leave the setting unset unless the graph reports version 1 for the baseline.
@@ -72,6 +72,7 @@ The document is `govkit.verification-run` (`governance/schemas/verification-run.
 - **`contract_version`** is the lowest verification run contract version of the graph that accepts the request: 2 when a result holds a measurement, otherwise 1.
 - **`left_out`** lists what is not in the request, with a reason. An entry without an identifier covers a whole feature.
 - **`scores_left_out`** lists results that are in the request with an outcome and no score, with a reason.
+- **`drift`** lists every scenario and criterion added, revised or removed since the baseline tag, by identifier. A feature named there sent nothing.
 - **`features`** lists every feature that was read, with how many of its results are sent and left out.
 - **`summary`** counts results, scores and reasons.
 
@@ -102,15 +103,37 @@ Any other score is not sent. The result still travels with its outcome, and the 
 - **A test result carries no score.**
 - **A score is the project's data.** The metric name and the value leave the repository when the run is posted. Nothing else from the results file does.
 
+## A definition that changed since the baseline
+
+Results are recorded against the baseline's definition. When a feature's `acceptance.feature` or `eval_criteria.yaml` differs from the baseline tag, the baseline no longer describes what was built, so `build` treats the feature as drifted:
+
+- **Every feature is compared,** whether or not it has results. A scenario added since the baseline may have no test yet, and no result would name it.
+- **The comparison is by identifier and revision digest,** under the stated revision digest contract version. It is the comparison of [`govkit baseline check`](BASELINE_CHECK.md). A comment or a reordering is not a change.
+- **A drifted feature sends nothing.** It is left out whole with `definition-changed`, and `drift` lists each requirement as `added`, `revised` or `removed`. The list holds identifiers and codes, never a step or a title.
+- **A feature that is new since the baseline is drift,** and so is one the baseline holds and the tree does not.
+- **The command exits 3,** even when other features were built. Their results are still in `request`.
+- **What to do:** a person tags a new baseline, the graph indexes it, and the build runs against it. GovKit creates no tag.
+
+```
+Verification run: 5 result(s) to send from 2 feature(s); 1 left out.
+  1 left out: definition-changed
+1 feature(s) changed since the baseline baseline/2026-12-05 and send nothing:
+  08_refunds: 2 added, 1 revised
+A definition that changed after the baseline needs a new baseline before its results are sent. A person tags it; GovKit creates no tag.
+```
+
+The check does not judge the change. Any difference is drift, whether it strengthens or weakens the feature. A side that cannot be read is not drift: the feature keeps `feature-unreadable` or `baseline-unreadable`.
+
 ## Why a result is left out
 
-The graph refuses a whole run when one result names a scenario or criterion that its baseline does not hold, or holds at another revision. GovKit therefore compares each result with the baseline tag in your checkout first. A result that would be refused is left out and listed, and the others are still sent.
+The graph refuses a whole run when one result names a scenario or criterion that its baseline does not hold, or holds at another revision. GovKit therefore compares each feature with the baseline tag in your checkout first.
 
 | Reason | Meaning | What to do |
 |---|---|---|
 | `no-result` | The scenario or criterion has no result: it is missing or owed | Run the test or the evaluation |
-| `not-in-baseline` | The baseline tag does not hold this scenario or criterion | It is new. It reaches the graph after the next baseline |
-| `revision-changed` | The baseline holds it with different text | It was edited. It reaches the graph after the next baseline |
+| `definition-changed` | The feature's scenarios or criteria differ from the baseline tag. The whole feature is left out | A person tags a new baseline. See the section above |
+| `not-in-baseline` | The baseline tag does not hold this scenario or criterion | `build` now reports this as `definition-changed`. The code remains for a caller of the projection |
+| `revision-changed` | The baseline holds it with different text | The same |
 | `results-not-current` | The results are stale, unrecorded or cannot be checked | Run the tests and `govkit evidence --record` again |
 | `tree-not-clean` | The results were recorded from a tree with uncommitted changes | Commit, then run the tests and record again |
 | `skips-unmarked` | A result file counts skipped tests it does not mark, so a pass cannot be told from a skip | Make the runner mark skipped tests |
@@ -128,6 +151,9 @@ In the graph, a scenario that was left out shows as `unverified`, or as `stale` 
 | 0 | A request was built |
 | 1 | Nothing can be sent. The document is still written, with `request` null |
 | 2 | The run could not start: a stated fact was refused, the tag does not exist, or the output could not be written |
+| 3 | A feature's definition changed since the baseline. The document is still written; `request` holds the other features' results, or is null |
+
+Status 3 comes before 0 and 1. Posting a document built with status 3 sends only the features that did not drift; the pipeline templates do not post it.
 
 ## Posting the run
 
@@ -212,6 +238,7 @@ When the graph refuses a run, the command prints the status, the graph's reason 
 - Only the last step receives the client identifier and secret. No token is stored.
 - Failing tests do not stop the run: a failed result is still a result.
 - Nothing to send passes with a notice. A refusal, a refused sign-in, or no answer, fails the job.
+- A definition that changed since the baseline fails the build step, and nothing is posted: the step sets the run aside as `verification-run.not-posted.json`, so the post step finds none. The job summary names the features.
 
 | Setting | Kind | Meaning |
 |---|---|---|

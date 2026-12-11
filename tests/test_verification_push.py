@@ -385,7 +385,7 @@ class TestCommand:
     def test_a_recorded_run_exits_0(self, run, monkeypatch, capsys):
         code, out, _, graph = _run(monkeypatch, capsys, run)
         assert code == 0 and len(graph.calls) == 1
-        assert "recorded run github:1234567890-1 with 3 result(s)" in out
+        assert "recorded run github:1234567890-1 with 5 result(s)" in out
 
     def test_a_run_already_held_exits_0(self, run, monkeypatch, capsys):
         code, out, _, _ = _run(monkeypatch, capsys, run, _Graph(status=200))
@@ -407,7 +407,7 @@ class TestCommand:
         assert sent == vp.without_measurements(_document()["request"])
         assert "measurement" not in graph.calls[0].data.decode()
         assert "contract version 1, which accepts no score" in out
-        assert "recorded run github:1234567890-1 with 3 result(s)" in out
+        assert "recorded run github:1234567890-1 with 5 result(s)" in out
 
     def test_a_run_without_scores_does_not_ask(self, run, monkeypatch, capsys):
         document = _document()

@@ -173,8 +173,10 @@ def register(subparsers) -> None:
         "build",
         help=(
             "Project the recorded results of every feature into one verification run. "
-            "Sends nothing. Exits 0 when a request was built, 1 when nothing can be "
-            "sent and 2 when the run could not start."
+            "A feature whose scenarios or criteria differ from the baseline tag sends "
+            "nothing. Sends nothing itself. Exits 0 when a request was built, 1 when "
+            "nothing can be sent, 2 when the run could not start and 3 when a feature's "
+            "definition changed since the baseline, whatever else was built."
         ),
     )
     build.add_argument("--target", default=".", help=paths.TARGET_HELP)

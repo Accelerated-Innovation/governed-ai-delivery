@@ -170,6 +170,12 @@ jobs:
             echo "::notice title=Verification run::Nothing can be sent to the graph. The job summary lists why."
             exit 0
           fi
+          if [ "$status" -eq 3 ]; then
+            # A feature's definition changed since the baseline. The run is set
+            # aside, so the next step finds none and nothing is posted.
+            mv "$run" "${OUTPUT_DIRECTORY}/verification-run.not-posted.json"
+            echo "::error title=Verification run::A feature's definition changed since the baseline tag. Nothing is posted until a person tags a new baseline. The job summary names the features."
+          fi
           exit "$status"
 
       # The only step that receives the client identifier and secret.
