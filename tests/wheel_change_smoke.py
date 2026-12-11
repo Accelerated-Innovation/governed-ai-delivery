@@ -488,6 +488,15 @@ def feature_answer(write, git, invoke, args, posture):
     assert codes(weakened)[0] == ("escalate", "definition-changed"), weakened["reasons"]
     assert ("continue", "result-failed") in codes(weakened)
 
+    # With a baseline tag the same definition is also compared with the tag (B3b).
+    git("tag", "baseline/smoke")
+    drifted = invoke(args, expected=3)
+    assert ("escalate", "definition-not-baselined") in codes(drifted), drifted["reasons"]
+    assert change_conformance.parse_feature_verdict(drifted) == drifted
+    stated = invoke([*args, "--baseline", "baseline/smoke"], expected=3)
+    assert ("escalate", "definition-not-baselined") in codes(stated), stated["reasons"]
+    git("tag", "-d", "baseline/smoke")
+
     unknown = subprocess.run(command + args[:-1] + ["nowhere"], capture_output=True, text=True)
     assert unknown.returncode == 2 and unknown.stdout == "", unknown
 

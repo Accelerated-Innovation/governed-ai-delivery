@@ -183,6 +183,7 @@
       "type": "string",
       "enum": [
         "definition-changed",
+        "definition-not-baselined",
         "protected-changed",
         "result-error",
         "evidence-unreadable",
