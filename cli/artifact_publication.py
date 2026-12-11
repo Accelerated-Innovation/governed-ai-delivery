@@ -14,7 +14,7 @@ def publish_assessment(document, target, output):
     publish_lines((document,), target, output)
 
 
-def _stated(output) -> Path:
+def stated(output) -> Path:
     """The absolute path a person named, with each `..` read as text.
 
     `../run.json` is the usual way to name a file beside the target. A `..` is
@@ -36,11 +36,16 @@ def _stated(output) -> Path:
                 kept.append(part)
             elif len(kept) > 1 and Path(*kept).is_symlink():
                 same = False
+            elif len(kept) > 1 and not Path(*kept).is_dir():
+                raise DocumentError(
+                    "Assessment output passes through a path that is not a directory"
+                )
             elif len(kept) > 1:
                 kept.pop()
     except FileNotFoundError:
         raise DocumentError("Assessment output directory does not exist") from None
-    except OSError as exc:
+    except (OSError, RuntimeError) as exc:
+        # Before Python 3.13 a link that leads back to itself is a RuntimeError.
         raise DocumentError(
             f"Assessment output directory cannot be read: {type(exc).__name__}"
         ) from None
@@ -51,7 +56,7 @@ def _stated(output) -> Path:
 
 def publish_lines(documents, target, output):
     """The same, with one JSON document on each line (JSON Lines)."""
-    target, output = Path(target).resolve(), _stated(output)
+    target, output = Path(target).resolve(), stated(output)
     if output.resolve().is_relative_to(target):
         raise DocumentError("Assessment output must be outside the assessed repository")
     data = "".join(canonical_json(document) + "\n" for document in documents).encode()
