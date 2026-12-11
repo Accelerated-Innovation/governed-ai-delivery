@@ -83,6 +83,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   status 3. Before, a changed result was left out, the rest of the feature was
   sent and the command exited 0. Both `verification-run.yml` templates fail
   the build step on status 3 and post nothing.
+- **`govkit conform --feature` compares the definition with the baseline tag**
+  (#307, ADR 0039). When the repository has a `baseline/*` tag behind the
+  current commit, the feature's scenarios and criteria are compared with the
+  same files at that tag as the required check `baseline:definition`. Any
+  difference answers `escalate` with the new reason
+  `definition-not-baselined`. `--baseline TAG` names another tag, and without
+  `--base` the baseline's commit is the base. A repository with no such tag is
+  judged as before, with unchanged output. The `loop-engineering` feature and
+  goal skills name the new reason.
 - **The commitment side is renamed from "baseline" to "contract"** (#310).
   "Baseline" now means only the `baseline/*` Git tag. There is no
   compatibility layer: the old names are gone, so change each one you use.

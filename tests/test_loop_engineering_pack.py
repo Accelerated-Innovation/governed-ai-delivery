@@ -957,3 +957,21 @@ class TestHeadlessCommandQuoting:
                     found += 1
                     assert "'" not in block, guide
         assert found == 2
+
+
+class TestTheBaselineTag:
+    """The loop passes a baseline only when the person names one (B3b, #307)."""
+
+    def test_the_feature_loop_names_the_option_and_the_code(self):
+        guide = _text("references", "feature-loop.md")
+        assert "Add `--baseline <tag>` only when the person named a baseline tag." in guide
+        assert "`definition-not-baselined` means" in guide
+        assert "never create, move or delete a tag" in guide
+        assert "Do not create, move or delete a Git tag." in _text("SKILL.md")
+
+    def test_the_goal_prompt_carries_it_only_when_stated(self):
+        prompt = (
+            ROOT / "skills" / "govkit-loop-engineering-goal" / "references" / "goal-prompt.md"
+        ).read_text(encoding="utf-8")
+        assert "| Baseline tag | Only a tag the person names. Never propose one." in prompt
+        assert "- Baseline tag: <tag the person named, or none>" in prompt

@@ -180,6 +180,21 @@ def test_a_shallow_clone_without_the_tag_says_it_is_shallow(repo, tmp_path):  # 
     assert "shallow" in str(none.value)
 
 
+def test_a_shallow_clone_that_holds_the_tag_off_its_history_cannot_say_no_baseline(
+    repo, tmp_path  # noqa: F811
+):
+    _git(repo, "tag", "baseline/1")
+    _commit(repo, "b.txt")
+    clone = tmp_path / "shallow"
+    _git(tmp_path, "clone", "-q", "--depth", "1", repo.as_uri(), str(clone))
+    assert baseline_tag.hidden_by_shallow(clone) is None  # the tag was not fetched
+    _git(clone, "fetch", "-q", "--depth", "1", "origin", "tag", "baseline/1")
+    hidden = baseline_tag.hidden_by_shallow(clone)
+    assert hidden.code == baseline_tag.UNAVAILABLE and "shallow" in str(hidden)
+    assert "baseline/1" in str(hidden) and "--baseline" in str(hidden)
+    assert baseline_tag.hidden_by_shallow(repo) is None  # a full clone
+
+
 def test_a_full_clone_without_a_tag_does_not_mention_shallow(repo):  # noqa: F811
     with pytest.raises(baseline_tag.BaselineError) as none:
         baseline_tag.resolve(repo)

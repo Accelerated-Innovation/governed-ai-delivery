@@ -238,7 +238,7 @@ A change is rarely one file. Changing a schema means updating starter templates 
 - **`definition_change.py` is separate.** It stays on digest contract version 1 and compares with `--base`.
 - **Public contract.** `CODES` in both modules, the option names and the exit codes (0, 1, 2): add, never rename.
 - **One guidance block.** The section `## Baseline tag (skip unless this project has one)` is byte-identical in the behavior-contract rule, the four planning skills and the level 4 and 5 entry instructions of all three agents; `tests/test_baseline_guidance.py` keeps it so. It applies only when the project has a `baseline/*` tag. The rule's opening exempts the section from the rule's own graph condition; keep that. Exit 0 is worded as what the check compares: do not restore "every definition equals the baseline".
-- **Not yet.** `verification-run build` uses the comparer against the tag it is given (ADR 0038); `conform --feature` (#307) and the pipeline templates (#312) do not use the resolver.
+- **Not yet.** `verification-run build` uses the comparer against the tag it is given (ADR 0038) and `conform --feature` uses the resolver (ADR 0039); the pipeline templates (#312) do not use the resolver.
 - **Not verified.** No test shows that an agent follows the guidance.
 - **Keep aligned.** `tests/test_baseline_tag.py`, `tests/test_baseline_drift.py`, `tests/test_baseline_tree.py`, `tests/test_baseline_guidance.py` and `tests/wheel_baseline_smoke.py` (all three agents).
 
@@ -291,16 +291,17 @@ A change is rarely one file. Changing a schema means updating starter templates 
 
 - **No feature option, no change.** Without `--feature` the report, the output and the exit status are byte-identical. `change-results` itself gains only the `evidence:feature` check; the answer is a separate `govkit.feature-verdict` document that holds both reports.
 - **Order.** A weakened definition or protected file, or evidence in error, escalates first. Then anything the agent can do is `continue`. Then anything else not passing is `escalate`. Unknown is never done.
+- **The baseline tag (ADR 0039).** With a judged feature, `baseline:definition` compares its definition with the nearest `baseline/*` tag, or the tag `--baseline` names, through `baseline_tree` and `baseline_drift`. Any difference is `definition-not-baselined`, in the group that escalates first; that placement is a maintainer decision. No tag and no stated tag adds no check and changes no output. A tag that cannot be chosen, or a side that cannot be read, is unknown and never a pass. `--baseline` without a feature is refused. Without `--base`, the baseline's commit is the base. A shallow clone that holds a `baseline/*` tag off its history is unknown, also when another tag is reachable (`baseline_tag.hidden_by_shallow`); a stated tag is exempt; one that holds none is read as no baseline, a maintainer decision to confirm. The identifier is reserved only when the check is added.
 - **Who can act.** Failed, missing free, stale and unrecorded results are the agent's. Skipped, owed and not-compared results, and required checks without a pass, are a person's. Do not move a reason between the groups without a maintainer decision.
 - **The evidence is read before any check runs.** A command `conform` executes must not supply the results it is judged by.
 - **Not a gate.** `evidence:feature` passes on result files as a local check. Do not describe a local done as proof that tests ran, or as approval.
 - **Public contract.** `CODES`, the states and the exit codes (0, 1, 3; 2 for a run that could not start): add, never rename.
-- **Keep aligned.** The schema, the bundled example (it must replay through `parse_feature_verdict`), `tests/test_feature_verdict.py`, `tests/test_change_verdict.py` and the `feature_answer` pilot in `tests/wheel_change_smoke.py`.
+- **Keep aligned.** The schema, the bundled example (it must replay through `parse_feature_verdict`), `tests/test_feature_verdict.py`, `tests/test_change_verdict.py`, `tests/test_change_baseline.py` and the `feature_answer` pilot in `tests/wheel_change_smoke.py`.
 
 `inspect_change(changed_features=True)` judges every feature the captured change touches in one run (ADR 0030). The generated pipeline turns it on with the setting `"features": "changed"`.
 
 - **Off by default.** Without the setting, the rendered file, its inputs, the binding and the results are byte-identical; the paired goldens must not change.
-- **Named checks.** Each judged feature gets `evidence:feature[<name>]` and `feature:<identifier>[<name>]`. A single `--feature NAME` run keeps the unnamed forms. `_SCOPED` is the one place that reads the form.
+- **Named checks.** Each judged feature gets `evidence:feature[<name>]` and `feature:<identifier>[<name>]`, and `baseline:definition[<name>]` when a baseline tag resolves. A single `--feature NAME` run keeps the unnamed forms. `_SCOPED` is the one place that reads the form.
 - **Selection is the engine's.** It comes from `change.paths`, and only paths under `features/` select a feature. Do not add a caller input that lists or narrows features.
 - **The record stays.** Standard output is the change-results record and the exit status is 0 or 1. Answers go to the optional `feature_output` file as one `govkit.feature-verdicts` document and to standard error. There is no overall state across features.
 - **Keep aligned.** `feature-verdicts.schema.json` reuses the reason, state and exit definitions of `feature-verdict.schema.json`; the bundled `feature-verdicts.json` must replay through `parse_feature_verdicts`; `tests/test_change_verdicts.py`, `tests/test_pipeline_features.py` and `feature_pilot` in `tests/wheel_pipeline_smoke.py` (both providers).
