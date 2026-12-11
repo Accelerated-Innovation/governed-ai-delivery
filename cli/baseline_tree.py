@@ -42,16 +42,37 @@ class _Unreadable(Exception):
 
 
 def _tree_file(path: Path) -> bytes | None:
+    """The bytes of a regular file of at most `MAX_BYTES`, or None when there is none.
+
+    The path could be replaced between a look at it and a read by name. So it
+    is opened once without following a link where the platform allows, the
+    open file is what gets checked, and the read stops one byte past the
+    limit so a file that grows meanwhile is still refused.
+    """
     try:
-        status = os.lstat(path)
+        if stat.S_ISLNK(os.lstat(path).st_mode):
+            raise _Unreadable
+        flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+        descriptor = os.open(path, flags | getattr(os, "O_BINARY", 0))
     except FileNotFoundError:
         return None
     except OSError:
         raise _Unreadable from None
-    if not stat.S_ISREG(status.st_mode) or status.st_size > MAX_BYTES:
-        raise _Unreadable
     try:
-        with open(path, "rb") as handle:
+        try:
+            opened = os.fdopen(descriptor, "rb")
+        except BaseException:
+            os.close(descriptor)  # No file object owns it yet.
+            raise
+        with opened as handle:
+            status = os.fstat(handle.fileno())
+            if not stat.S_ISREG(status.st_mode) or status.st_size > MAX_BYTES:
+                raise _Unreadable
+            # Not every platform refuses a link at open, so the path is looked
+            # at again: it must still be the file that was opened.
+            named = os.lstat(path)
+            if stat.S_ISLNK(named.st_mode) or not os.path.samestat(status, named):
+                raise _Unreadable
             data = handle.read(MAX_BYTES + 1)
     except OSError:
         raise _Unreadable from None

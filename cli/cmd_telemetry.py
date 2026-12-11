@@ -14,12 +14,8 @@ import sys
 from pathlib import Path
 
 from . import paths, telemetry_export
-from .artifact_publication import publish_lines
-
-
-def _plain(path: Path) -> str:
-    """The path with `.` and `..` read as text, as the artifact writer reads it."""
-    return os.path.normpath(path)
+from .artifact_publication import publish_lines, stated
+from .schema_validation import DocumentError
 
 
 def cmd_build(args: argparse.Namespace) -> None:
@@ -27,7 +23,15 @@ def cmd_build(args: argparse.Namespace) -> None:
     if not target.is_dir():
         _refuse(f"target directory '{target}' does not exist.")
     logs, metrics = Path(args.logs_output).absolute(), Path(args.metrics_output).absolute()
-    if not args.logs_output or not args.metrics_output or _plain(logs) == _plain(metrics):
+    if not args.logs_output or not args.metrics_output:
+        _refuse("the logs and the metrics need two different output files.")
+    try:
+        # Each stated path is read the way the writer reads it, so that a path
+        # through a link is called that, and is not mistaken for the other file.
+        same = stated(logs) == stated(metrics)
+    except DocumentError as exc:
+        _refuse(f"an output cannot be used: {exc}.")
+    if same:
         _refuse("the logs and the metrics need two different output files.")
     try:
         telemetry_export.check_count(len(args.report))

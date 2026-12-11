@@ -10,6 +10,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- **Changing an accepted profile.** When `govkit profile apply --profile` is
+  refused because `.govkit/profile.yaml` differs from the profile given, the
+  message
+  now names the protected file and the supported step: edit that file, then
+  preview and apply without `--profile`. The protection itself is unchanged
+  (ADR 0002). (#318)
 - **A relative output path with `..` is accepted** (#317). `govkit
   verification-run build --output ../run.json`, the form the guide shows, was
   refused as if the file were inside the target. The same holds for every

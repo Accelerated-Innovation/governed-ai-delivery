@@ -22,6 +22,16 @@ The target must already exist. Preview reads the input and the two metadata dest
 
 The preview identifies `create`, `preserve`, `update`, and `protected` operations. An existing semantically identical profile is preserved byte for byte, including comments. A different destination profile is protected: reconcile/edit that project-owned profile explicitly and preview again. Generated resolution records can be refreshed only when their content is a valid canonical record that replays consistently. Hand-edited, malformed, or unrelated content is protected; there is no force-overwrite option. Repeated application preserves unchanged files and modification times.
 
+### Change an accepted profile
+
+`.govkit/profile.yaml` is project-owned, so `govkit profile apply --profile other.yaml` never replaces it with a different profile. The refusal names the protected file and this step:
+
+1. Edit `.govkit/profile.yaml` itself.
+2. Run `govkit profile preview --target .` and read the operations: the profile is `preserve` and the resolution record is `update`.
+3. Run `govkit profile apply --target .`.
+
+`--profile` is for the first profile of a target, or for a file equal to the accepted one. A protected `.govkit/resolution.json` is a different case: its content is not a record GovKit generated, and it has to be reconciled by hand.
+
 Symlinks in the metadata destinations are refused. In-process apply rejects changed source/destination content, stages replacements before writing, and rolls back completed replacements on caught write failures. Individual replacements are atomic; this is not a cross-process transaction or crash-recovery journal. Do not run concurrent writers against the same metadata paths.
 
 Optional `--agent`, `--type`, `--ci`, and `--stack` values assert choices already present in the profile. Different values, including filling an unknown through a flag, fail with an instruction to edit the accepted profile. Maturity levels are not accepted on this path. Legacy flag-only commands retain their existing behavior.

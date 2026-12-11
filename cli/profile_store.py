@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import os
+import shlex
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -127,6 +128,26 @@ def preview_materialization(
         raise ProfileError(f"Cannot preview profile metadata: {exc}") from exc
 
 
+def _refusal(preview: ProfilePreview) -> str:
+    """Name each protected file and the step that changes an accepted profile."""
+    protected = [op.path for op in preview.operations if op.action == "protected"]
+    message = "Profile metadata is protected: " + ", ".join(protected) + "."
+    if _PROFILE in protected:
+        target = shlex.quote(str(preview.target))
+        message += (
+            f" {_PROFILE} differs from the profile given and is never overwritten from another"
+            f" file. To change the accepted profile, edit {preview.target / _PROFILE} itself,"
+            f" then run `govkit profile preview --target {target}` and"
+            f" `govkit profile apply --target {target}` without --profile."
+        )
+    if _RESOLUTION in protected:
+        message += (
+            f" {_RESOLUTION} is not a record GovKit generated; reconcile it explicitly"
+            " before applying."
+        )
+    return message
+
+
 def apply_profile(preview: ProfilePreview) -> None:
     """Apply an explicit fresh preview, preserving edits and the legacy marker.
 
@@ -142,9 +163,7 @@ def apply_profile(preview: ProfilePreview) -> None:
     if not current.resolution.ready:
         raise ProfileError("Profile has unresolved decisions; reconcile them before applying")
     if any(op.action == "protected" for op in current.operations):
-        raise ProfileError(
-            "Profile metadata is protected; edit/reconcile it explicitly before applying"
-        )
+        raise ProfileError(_refusal(current))
     pending = [op for op in current.operations if op.action != "preserve"]
     if not pending:
         return
