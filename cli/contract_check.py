@@ -1,4 +1,4 @@
-"""Check a working tree against an approved baseline — increment 10.
+"""Check a working tree against an approved contract — increment 10.
 
 Supplies the two sides the classifier compares. The **approved** side comes
 from the immutable revision `sources[].revision` pins; the **current** side
@@ -7,7 +7,7 @@ a recorded digest can say *different*, never *which clause moved*, and the
 response in this system is tiered by exactly that.
 
 **Consistency, not authority.** This answers *the working tree still says what
-the baseline recorded*. Whether that baseline **currently carries authority**
+the contract recorded*. Whether that contract **currently carries authority**
 is the engine's question (increment 11). Conflating them would let a locally
 consistent tree read as authorized, which is the same error as inferring a
 commitment from a card state.
@@ -26,7 +26,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from cli import spec_closure, spec_diff
-from cli.baseline import validate_baseline
+from cli.behavior_contract import validate_contract
 
 SUPPORTED_VERSIONS = (1,)
 
@@ -128,14 +128,14 @@ def _closure(text: str, kind: str, slug: str) -> tuple[spec_closure.Closure | No
     return spec_closure.closure(doc, element), None
 
 
-def approved_digest(baseline: dict, entry: dict, roots: dict[str, Path]) -> str | None:
-    """The digest of an entry's closure at the revision the baseline pins.
+def approved_digest(contract: dict, entry: dict, roots: dict[str, Path]) -> str | None:
+    """The digest of an entry's closure at the revision the contract pins.
 
-    Exposed so a baseline can be issued with digests that mean something,
+    Exposed so a contract can be issued with digests that mean something,
     rather than hand-authored ones that mean nothing — which is what the
     fixtures carried before this existed.
     """
-    resolved = _resolve_entry(baseline, entry, roots)
+    resolved = _resolve_entry(contract, entry, roots)
     return None if resolved.closure_then is None else spec_closure.content_digest(
         resolved.closure_then
     )
@@ -148,7 +148,7 @@ class _Resolved:
     refusals: list[str] = field(default_factory=list)
 
 
-def _resolve_entry(baseline: dict, entry: dict, roots: dict[str, Path]) -> _Resolved:
+def _resolve_entry(contract: dict, entry: dict, roots: dict[str, Path]) -> _Resolved:
     """Both sides of one reference, or the reasons neither could be had."""
     out = _Resolved()
     ref = entry.get("ref", "")
@@ -159,11 +159,11 @@ def _resolve_entry(baseline: dict, entry: dict, roots: dict[str, Path]) -> _Reso
     source_key, feature_key = match["source"], match["feature"]
     kind, slug = match["kind"], match["slug"]
 
-    sources = {s.get("source_key"): s for s in baseline.get("sources") or ()}
+    sources = {s.get("source_key"): s for s in contract.get("sources") or ()}
     source = sources.get(source_key)
     if source is None:
         out.refusals.append(
-            f"{ref}: names source {source_key!r}, which the baseline does not declare"
+            f"{ref}: names source {source_key!r}, which the contract does not declare"
         )
         return out
 
@@ -224,7 +224,7 @@ def _resolve_entry(baseline: dict, entry: dict, roots: dict[str, Path]) -> _Reso
     return out
 
 
-def check(baseline: dict, roots: dict[str, Path]) -> Report:
+def check(contract: dict, roots: dict[str, Path]) -> Report:
     """Compare every selected behavior against the revision it was approved at.
 
     `roots` maps a source key to a local checkout. Nothing is fetched: a
@@ -234,45 +234,45 @@ def check(baseline: dict, roots: dict[str, Path]) -> Report:
     """
     report = Report()
 
-    version = baseline.get("version")
+    version = contract.get("version")
     if version not in SUPPORTED_VERSIONS:
         report.refusals.append(
-            f"unsupported baseline version {version!r}; this checker understands "
+            f"unsupported contract version {version!r}; this checker understands "
             f"{list(SUPPORTED_VERSIONS)}"
         )
         return report
 
     # Increment 01 built this and nothing called it, so a document with no
-    # sources and no selection exited zero — success reported for a baseline
+    # sources and no selection exited zero — success reported for a contract
     # with no approved scope at all. Moving revisions and duplicate source
     # declarations went the same way.
-    errors, _warnings = validate_baseline(baseline)
+    errors, _warnings = validate_contract(contract)
     if errors:
-        report.refusals.extend(f"baseline is not valid: {e}" for e in errors)
+        report.refusals.extend(f"contract is not valid: {e}" for e in errors)
         return report
 
     # Constraints are approved scope too. Iterating only selected_behavior
     # meant a changed NFR, evaluation, design or agent-authority obligation
     # reported clean.
-    entries = list(baseline.get("selected_behavior") or ())
-    entries += list(baseline.get("constraints") or ())
+    entries = list(contract.get("selected_behavior") or ())
+    entries += list(contract.get("constraints") or ())
     if not entries:
-        # "Nothing to check" must not report as "nothing wrong". A baseline
+        # "Nothing to check" must not report as "nothing wrong". A contract
         # with no approved scope exited zero, which is the most confident
         # possible way to say nothing at all.
         #
-        # `validate_baseline` does not catch this: the emptiness rule lives in
-        # the JSON Schema, which this baseline path does not execute.
+        # `validate_contract` does not catch this: the emptiness rule lives in
+        # the JSON Schema, which this contract path does not execute.
         # Profile schema validation is separate, so the refusal belongs here too.
         report.refusals.append(
-            "the baseline selects no behavior and declares no constraints, so there is "
+            "the contract selects no behavior and declares no constraints, so there is "
             "no approved scope to check against"
         )
         return report
 
     for entry in entries:
         ref = entry.get("ref", "")
-        resolved = _resolve_entry(baseline, entry, roots)
+        resolved = _resolve_entry(contract, entry, roots)
         if resolved.refusals:
             report.refusals.extend(resolved.refusals)
             continue
@@ -289,7 +289,7 @@ def check(baseline: dict, roots: dict[str, Path]) -> Report:
             if actual != recorded:
                 report.refusals.append(
                     f"{ref}: the recorded content_digest does not match the closure at "
-                    f"the approved revision. The baseline's own record of what it covers "
+                    f"the approved revision. The contract's own record of what it covers "
                     f"cannot be trusted."
                 )
                 continue

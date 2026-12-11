@@ -66,8 +66,8 @@ identifier exists. Rename the scenario and every reference silently means someth
 or nothing. An identifier survives rewording; a name does not.
 
 **When they stop being optional.** If your project commits to behavior through a decision
-service, they are **required**. A behavioral baseline binds the exact Rules and scenarios
-an approval covers, and `govkit validate-baseline` refuses a *derived* identifier — one a
+service, they are **required**. A behavior contract binds the exact Rules and scenarios
+an approval covers, and `govkit validate-contract` refuses a *derived* identifier — one a
 tool slugified from an element's name — precisely because that slug changes when the name
 does. **Readable is not
 approvable.**

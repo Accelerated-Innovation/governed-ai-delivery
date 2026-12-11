@@ -6,7 +6,7 @@
 """Every commitment in a repository, checked the same way — increment 13A.
 
 The gate that shipped with increment 11's placement asks one question about
-one hand-configured baseline. At a protected boundary that is three problems:
+one hand-configured contract. At a protected boundary that is three problems:
 
 - **It checks one path.** A repository with four commitments gates one of
   them, and which one depends on a template variable somebody edited once.
@@ -17,7 +17,7 @@ one hand-configured baseline. At a protected boundary that is three problems:
   and equivalence between two copies of a shell snippet is a hope.
 
 So the checking lives here, and both providers call it. Discovery follows
-`commitments/<key>/baseline.json` — the layout `behavioral_baseline.schema
+`commitments/<key>/contract.json` — the layout `behavior_contract.schema
 .json` already defines — which also settles the case the plan calls out
 directly: a code change whose contract files were untouched is still checked
 against every commitment in the repository, because a pull request author's
@@ -38,20 +38,26 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import baseline_check
+from . import contract_check
 from .authority_check import Outcome, PdgUnreachable, verify
 
 COMMITMENTS_DIR = "commitments"
-BASELINE_FILE = "baseline.json"
-#: The id the decision service assigned, recorded beside the baseline rather
+CONTRACT_FILE = "contract.json"
+#: The contract's file name before #310. Nothing reads it; a package that still
+#: holds only this file is reported, so it does not go unchecked in silence.
+OLD_CONTRACT_FILE = "baseline.json"
+#: A base revision from before the rename holds the old name. Only the key is
+#: taken from it, so a package deleted with the rename is still asked about.
+_AT_BASE = frozenset({CONTRACT_FILE, OLD_CONTRACT_FILE})
+#: The id the decision service assigned, recorded beside the contract rather
 #: than inside it. Inside, it would change the digest — and the digest is what
 #: the approval binds, so recording the id an approval returned would break
-#: the binding to the baseline that id was issued for.
+#: the binding to the contract that id was issued for.
 #:
-#: This is increment 11's design, finally built: "the baseline names no
+#: This is increment 11's design, finally built: "the contract names no
 #: decision ... a local pointer names the commitment and the PDG adjudicates
 #: it". Until a live run against discovery-engine on 2026-09-19, the gate used
-#: `baseline.commitment_key` as the id, and the engine assigns its own
+#: `contract.commitment_key` as the id, and the engine assigns its own
 #: (`cmt-<uuid>`) at approval — so every real commitment 404'd and reported as
 #: NOT AUTHORIZED. The gate would have failed every approved change.
 POINTER_FILE = "commitment.json"
@@ -83,8 +89,8 @@ class PackageResult:
     """
 
     key: str
-    baseline_path: Path
-    drift: baseline_check.Report | None = None
+    contract_path: Path
+    drift: contract_check.Report | None = None
     authorized: bool | None = None
     authority_detail: str = ""
     error: str | None = None
@@ -109,7 +115,7 @@ class GateReport:
 
 
 def discover(target: Path) -> list[Path]:
-    """Every `commitments/<key>/baseline.json`, in a stable order.
+    """Every `commitments/<key>/contract.json`, in a stable order.
 
     Sorted because a gate whose output reorders between runs makes a diff of
     two runs useless, which is exactly how a new failure hides among
@@ -120,11 +126,25 @@ def discover(target: Path) -> list[Path]:
         return []
     return sorted(
         (
-            package / BASELINE_FILE
+            package / CONTRACT_FILE
             for package in root.iterdir()
-            if package.is_dir() and (package / BASELINE_FILE).is_file()
+            if package.is_dir() and (package / CONTRACT_FILE).is_file()
         ),
         key=lambda p: p.parent.name,
+    )
+
+
+def renamed(target: Path) -> list[str]:
+    """Each package that holds only the file name used before #310."""
+    root = Path(target) / COMMITMENTS_DIR
+    if not root.is_dir():
+        return []
+    return sorted(
+        package.name
+        for package in root.iterdir()
+        if package.is_dir()
+        and (package / OLD_CONTRACT_FILE).is_file()
+        and not (package / CONTRACT_FILE).is_file()
     )
 
 
@@ -171,7 +191,7 @@ def discover_at(target: Path, ref: str) -> list[str]:
     keys = set()
     for line in listing.splitlines():
         parts = line.strip().split("/")
-        if len(parts) == 3 and parts[0] == COMMITMENTS_DIR and parts[2] == BASELINE_FILE:
+        if len(parts) == 3 and parts[0] == COMMITMENTS_DIR and parts[2] in _AT_BASE:
             keys.add(parts[1])
     return sorted(keys)
 
@@ -184,14 +204,14 @@ def _load(path: Path) -> tuple[dict | None, str | None]:
     except ValueError as malformed:
         return None, f"{path.name} is not valid JSON: {malformed}"
     if not isinstance(data, dict):
-        return None, f"{path.name} does not contain a baseline object"
+        return None, f"{path.name} does not contain a contract object"
     return data, None
 
 
 def _pointer(package: Path) -> tuple[str | None, str | None]:
     """The commitment id recorded for this package, or why it cannot be read.
 
-    Absent is not an error: a baseline with no pointer is a well-formed
+    Absent is not an error: a contract with no pointer is a well-formed
     proposal nobody has approved, and `verify` already reports that as a
     definite *not authorized*. Unreadable is different — the package's state
     cannot be established — and collapsing the two would report a verdict
@@ -214,21 +234,21 @@ def _pointer(package: Path) -> tuple[str | None, str | None]:
     return commitment_id, None
 
 
-def _roots_for(baseline: dict, target: Path, supplied: dict[str, Path]) -> dict[str, Path]:
+def _roots_for(contract: dict, target: Path, supplied: dict[str, Path]) -> dict[str, Path]:
     """Where each declared source is checked out.
 
-    A single-source baseline is the repository being gated, so the common
+    A single-source contract is the repository being gated, so the common
     case needs no argument. Anything more needs a checkout per source, and
     those are supplied by the caller — the gate cannot invent one, and a
-    source it cannot reach comes back as a refusal from `baseline_check`,
+    source it cannot reach comes back as a refusal from `contract_check`,
     which is the honest answer: not "no differences", but "I could not look".
 
     Supplying checkouts is what makes a cross-repository contract checkable
-    at all. Without it every schema-valid multi-source baseline failed an
+    at all. Without it every schema-valid multi-source contract failed an
     enforced gate for want of an argument, which is the gate rejecting valid
     contracts rather than catching bad ones.
     """
-    sources = baseline.get("sources")
+    sources = contract.get("sources")
     if not isinstance(sources, list) or not sources:
         return {}
     keys = [
@@ -259,13 +279,21 @@ def run(
     target = Path(target)
     supplied = roots or {}
     report = GateReport()
-    baselines = discover(target)
-    present = {path.parent.name for path in baselines}
+    contracts = discover(target)
+    present = {path.parent.name for path in contracts}
+
+    for key in renamed(target):
+        report.problems.append(
+            f"{COMMITMENTS_DIR}/{key}/{OLD_CONTRACT_FILE} has the old file name; "
+            f"rename it to {CONTRACT_FILE}"
+        )
+        # Still in the tree, so not a removal: the rename is its one problem.
+        present.add(key)
 
     if base_ref:
         _check_removals(target, base_ref, present, fetch, report)
 
-    if not baselines:
+    if not contracts:
         if require_commitments:
             # "Nothing to check" passing is the failure this gate exists to
             # prevent: green because it was never configured is
@@ -276,29 +304,29 @@ def run(
             )
         return report
 
-    for path in baselines:
-        result = PackageResult(key=path.parent.name, baseline_path=path)
+    for path in contracts:
+        result = PackageResult(key=path.parent.name, contract_path=path)
         report.packages.append(result)
 
-        baseline, error = _load(path)
-        if baseline is None:
+        contract, error = _load(path)
+        if contract is None:
             result.error = error
-            # No baseline means no digest, so any answer about authority
+            # No contract means no digest, so any answer about authority
             # would be about a commitment id and nothing else. Claiming it
             # authorized is the forgery path increment 11 closed.
-            result.authority_detail = "not checked: the baseline could not be read"
+            result.authority_detail = "not checked: the contract could not be read"
             continue
 
         # Contained per package. `_load` accepts any JSON object and the
         # checks below assume shapes under it, so one structurally invalid
-        # baseline used to raise out of the whole run — every later package
+        # contract used to raise out of the whole run — every later package
         # then went unchecked *and unreported*, which at a gate is the worst
         # of both: no answer, and no sign that an answer is missing.
         try:
-            result.drift = baseline_check.check(baseline, _roots_for(baseline, target, supplied))
+            result.drift = contract_check.check(contract, _roots_for(contract, target, supplied))
         except Exception as broken:  # noqa: BLE001 - one bad file must not end the run
-            result.error = f"the baseline could not be checked: {broken}"
-            result.authority_detail = "not checked: the baseline could not be checked"
+            result.error = f"the contract could not be checked: {broken}"
+            result.authority_detail = "not checked: the contract could not be checked"
             continue
 
         commitment_id, pointer_error = _pointer(path.parent)
@@ -308,7 +336,7 @@ def run(
             continue
 
         try:
-            outcome = verify(baseline, commitment_id=commitment_id, fetch=fetch)
+            outcome = verify(contract, commitment_id=commitment_id, fetch=fetch)
         except NoSuchCommitment as absent:
             result.authorized = False
             result.authority_detail = str(absent)

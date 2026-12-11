@@ -124,7 +124,7 @@ def test_the_github_gate_definition_cannot_be_edited_by_the_branch_it_gates():
 
 def test_the_github_gate_checks_out_the_pull_request_without_its_credentials():
     """`pull_request_target` checks out the *base* by default, which would
-    verify the wrong tree — the gate must read the baseline the pull request
+    verify the wrong tree — the gate must read the contract the pull request
     proposes. So the merge ref is explicit.
 
     And `persist-credentials: false`, because that event's token is
@@ -186,7 +186,7 @@ def test_both_templates_say_what_happens_to_a_fork_pull_request(path):
 
 @pytest.mark.parametrize("path", [GITHUB, AZURE])
 def test_the_gate_checks_every_commitment_not_one_configured_path(path):
-    """`verify-authority` answers about one baseline a variable points at.
+    """`verify-authority` answers about one contract a variable points at.
     A repository with four commitments gated one of them, and local drift
     was never checked at all — authority is about the approval, and the
     working tree can say something else entirely.
@@ -200,8 +200,8 @@ def test_the_gate_checks_every_commitment_not_one_configured_path(path):
 def test_no_placeholder_survives_in_a_shipped_gate(path):
     """`CHANGE_ME` in a required check is a gate that fails for everyone who
     installs it or, worse, points at whatever path somebody typed once.
-    Discovery replaces it: `commitments/<key>/baseline.json` is the layout
-    the baseline schema already defines."""
+    Discovery replaces it: `commitments/<key>/contract.json` is the layout
+    the contract schema already defines."""
     body = path.read_text(encoding="utf-8")
 
     assert "CHANGE_ME" not in body
@@ -235,7 +235,7 @@ def test_both_providers_pass_the_same_flags():
 def test_the_gate_documents_the_pointer_it_requires(path):
     """The gate reads `commitments/<key>/commitment.json` for the id the
     decision service assigned. A template that documents only
-    `baseline.json` sends adopters to build a package the gate will report
+    `contract.json` sends adopters to build a package the gate will report
     as unauthorized — and the failure looks like a withdrawn approval
     rather than a missing file."""
     body = path.read_text(encoding="utf-8")
@@ -247,7 +247,7 @@ def test_the_ci_readme_documents_the_package_layout():
     readme = pathlib.Path("ci/README.md").read_text(encoding="utf-8")
 
     assert "commitment.json" in readme
-    assert "baseline.json" in readme
+    assert "contract.json" in readme
 
 
 # ---------------------------------------------------------------------------

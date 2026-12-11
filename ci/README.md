@@ -215,7 +215,7 @@ A critical distinction in this governance framework: some checks enforce **actua
 | Code quality metrics | l3-quality-gate | SonarQube duplication and complexity |
 | Governing artifact coverage | fix-lane-gate | Source changed in the PR is accounted for by a fix record or a feature |
 | Fix record correspondence | fix-lane-gate | A fix record's `surface.paths` matches what the diff actually changed, and the diff carries a test |
-| PDG authority | pdg-authority-gate | `govkit verify-contract` checks **every** commitment in the repository — `commitments/<key>/baseline.json` — for both local drift and current authority, so a code change whose contract files were untouched is still gated, and a repository with four commitments does not gate one of them. The same command with the same flags runs on both providers, which is what makes their outcomes equivalent rather than merely similar. `--base-ref` lets it refuse a commitment deleted from the tree while the PDG still says it authorizes work: retirement is invalidation, not `rm`. Fails closed on drift, on withdrawal, and when the answer cannot be obtained — a gate that passes while the PDG is unreachable is not a gate. **Install only if you have a PDG**; without one, leave it out and `govkit validate-baseline` remains fully useful on its own |
+| PDG authority | pdg-authority-gate | `govkit verify-contract` checks **every** commitment in the repository — `commitments/<key>/contract.json` — for both local drift and current authority, so a code change whose contract files were untouched is still gated, and a repository with four commitments does not gate one of them. The same command with the same flags runs on both providers, which is what makes their outcomes equivalent rather than merely similar. `--base-ref` lets it refuse a commitment deleted from the tree while the PDG still says it authorizes work: retirement is invalidation, not `rm`. Fails closed on drift, on withdrawal, and when the answer cannot be obtained — a gate that passes while the PDG is unreachable is not a gate. **Install only if you have a PDG**; without one, leave it out and `govkit validate-contract` remains fully useful on its own |
 | ADR approval attestation | adr-approval-gate | An ADR changed in the PR that claims `Accepted` carries an approving review from an approver in `governance/approval_policy.yaml`, submitted against the head commit |
 | Measured quality evidence | evidence-gate | `govkit evidence` reads the test report and axe results and gives a verdict per rubric dimension. Unmeasured dimensions report INCONCLUSIVE, which is **not** a pass. A test run with skipped tests is INCONCLUSIVE for Working |
 | Features the change touches | evidence-gate | After the tests, `govkit evidence --record` ties the result files to the commit, and `govkit evidence --changed-since <base>` reports every `features/<name>/` directory with a changed file: each scenario against the test bound to it and each criterion against its measured score. Anything but a pass fails the job. A change that touches no feature directory judges none, and a feature it does not touch is not judged. Binding is verified with pytest-bdd only |
@@ -277,19 +277,23 @@ The gate discovers packages under `commitments/`, and each one takes **two**
 files:
 
 ```
-commitments/<key>/baseline.json     what behavior was approved, bound to
+commitments/<key>/contract.json     what behavior was approved, bound to
                                     immutable source revisions
 commitments/<key>/commitment.json   {"commitment_id": "..."} — the id the
                                     decision service assigned
 ```
 
-The pointer is deliberately a separate file. `baseline.json` is digested and
+The pointer is deliberately a separate file. `contract.json` is digested and
 the digest is what the approval binds, so writing the returned id into the
-baseline would change the digest and break the binding to the very baseline
+contract would change the digest and break the binding to the very contract
 that id was issued for.
 
+The contract's file was `baseline.json` before #310. Nothing reads that
+name now: a package that still holds only `baseline.json` fails the gate
+with a message that says to rename it.
+
 A package with no `commitment.json` names no decision and is reported **not
-authorized** rather than skipped — a baseline is a well-formed proposal until
+authorized** rather than skipped — a contract is a well-formed proposal until
 something authorizes it. If a gate reports a package you believe is approved
 as unauthorized, check that the pointer exists and holds the id the decision
 service returned.

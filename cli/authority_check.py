@@ -1,4 +1,4 @@
-"""Is this baseline currently authorized? — increment 11.
+"""Is this contract currently authorized? — increment 11.
 
 **Three outcomes, never two.** Authorized, not authorized, and *could not
 determine*. The third exists because conflating it with rejection tells
@@ -12,16 +12,16 @@ performance: an invalidation is precisely what a cache would hide. The whole
 point of the invalidation path is that authority can be withdrawn, and a
 cached "yes" makes withdrawal take effect never.
 
-**Authority is not consistency.** `govkit validate-baseline` answers whether
+**Authority is not consistency.** `govkit validate-contract` answers whether
 the working tree still says what was approved — entirely locally, no PDG
 needed, which is what an open-source adopter without one still gets. This
 answers whether that approval is still current, and nothing local can.
 
-**The baseline names no decision.** Increment 01 rejects a baseline that
+**The contract names no decision.** Increment 01 rejects a contract that
 asserts its own approval, so a local pointer names the commitment and the PDG
 adjudicates it. Forging the pointer does not forge authority: it yields a
 commitment that either does not exist or binds something other than this
-baseline, which is why the comparison below is of the binding and not merely
+contract, which is why the comparison below is of the binding and not merely
 of the status.
 """
 
@@ -31,7 +31,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
 
-from cli.baseline import compute_digest
+from cli.behavior_contract import compute_digest
 
 SUPPORTED_CONTRACT_VERSIONS = (1,)
 
@@ -52,8 +52,8 @@ class Result:
     detail: str
 
 
-def _binding_mismatch(baseline: dict, status: dict) -> str | None:
-    """Whether the commitment the pointer names actually binds *this* baseline.
+def _binding_mismatch(contract: dict, status: dict) -> str | None:
+    """Whether the commitment the pointer names actually binds *this* contract.
 
     Checked field by field rather than as a whole, because the useful thing to
     report is which part disagrees: a wrong revision is a replay, a wrong
@@ -62,31 +62,31 @@ def _binding_mismatch(baseline: dict, status: dict) -> str | None:
 
     **A field that is absent is a mismatch, not a match.** Treating missing
     values as nothing-to-compare meant a near-empty document plus any real
-    commitment id passed as authorized — an incomplete baseline borrowing
+    commitment id passed as authorized — an incomplete contract borrowing
     someone else's approval.
     """
-    sources = baseline.get("sources") or []
-    expected_opportunity = (baseline.get("opportunity") or {}).get("opportunity_ref")
+    sources = contract.get("sources") or []
+    expected_opportunity = (contract.get("opportunity") or {}).get("opportunity_ref")
 
     if not expected_opportunity or not sources:
         return (
-            "this baseline does not declare the opportunity and sources a commitment "
+            "this contract does not declare the opportunity and sources a commitment "
             "binds, so there is nothing to verify it against"
         )
 
     if status.get("opportunity_ref") != expected_opportunity:
         return (
             f"the commitment binds opportunity {status.get('opportunity_ref')!r}, "
-            f"and this baseline is for {expected_opportunity!r}"
+            f"and this contract is for {expected_opportunity!r}"
         )
-    # The digest of the *whole baseline artifact*, which is what the PDG
+    # The digest of the *whole contract artifact*, which is what the PDG
     # binds — `compute_digest`, not a per-element `content_digest`. Comparing
     # against the element digests rejected every valid approval, and the first
     # tests hid it by feeding one constant into both sides.
-    expected_digest = compute_digest(baseline)
+    expected_digest = compute_digest(contract)
     if status.get("baseline_digest") != expected_digest:
         return (
-            "the commitment binds a different baseline digest than this baseline "
+            "the commitment binds a different contract digest than this contract "
             "computes"
         )
     for source in sources:
@@ -94,25 +94,25 @@ def _binding_mismatch(baseline: dict, status: dict) -> str | None:
             if status.get("source_revision") != source.get("revision"):
                 return (
                     f"the commitment binds revision "
-                    f"{str(status.get('source_revision'))[:12]}… and this baseline "
+                    f"{str(status.get('source_revision'))[:12]}… and this contract "
                     f"declares {str(source.get('revision'))[:12]}…"
                 )
             return None
     if sources:
         return (
             f"the commitment binds scope {status.get('source_scope')!r}, which this "
-            f"baseline does not declare as a source"
+            f"contract does not declare as a source"
         )
     return None
 
 
 def verify(
-    baseline: dict,
+    contract: dict,
     *,
     commitment_id: str | None,
     fetch: Callable[[str], dict],
 ) -> Result:
-    """Ask the PDG, then check that its answer is about *this* baseline.
+    """Ask the PDG, then check that its answer is about *this* contract.
 
     `fetch` is the bounded client seam: it either returns the status payload
     or raises `PdgUnreachable`. Keeping the HTTP out of here is what lets the
@@ -124,7 +124,7 @@ def verify(
         # definite answer, not an inability to reach one.
         return Result(
             Outcome.NOT_AUTHORIZED,
-            "no commitment is recorded for this baseline, so nothing authorizes work",
+            "no commitment is recorded for this contract, so nothing authorizes work",
         )
 
     try:
@@ -146,7 +146,7 @@ def verify(
             f"does not understand; authority is unknown",
         )
 
-    mismatch = _binding_mismatch(baseline, status)
+    mismatch = _binding_mismatch(contract, status)
     if mismatch:
         return Result(Outcome.NOT_AUTHORIZED, mismatch)
 

@@ -1,9 +1,9 @@
-# Behavioral baseline — contract specification
+# Behavior contract — contract specification
 
-Contract version **1**. Schema: [`behavioral_baseline.schema.json`](behavioral_baseline.schema.json).
-Conformance fixtures: [`../fixtures/behavioral-baseline/`](../fixtures/behavioral-baseline/).
+Contract version **1**. Schema: [`behavior_contract.schema.json`](behavior_contract.schema.json).
+Conformance fixtures: [`../fixtures/behavior-contract/`](../fixtures/behavior-contract/).
 
-A baseline records **exactly which behavior a product commitment approved**, bound to immutable
+A contract records **exactly which behavior a product commitment approved**, bound to immutable
 source revisions. It is the artifact a validator diffs a working tree against, and the artifact
 whose digest an authoritative decision binds.
 
@@ -13,10 +13,10 @@ digest, what the digest covers, and how a selection resolves.
 
 ---
 
-## 1. What a baseline is not
+## 1. What a contract is not
 
 **It is not an approval.** No property means "approved", `additionalProperties` is `false`
-throughout, and a document carrying `approved: true` fails validation. A baseline that validates
+throughout, and a document carrying `approved: true` fails validation. A contract that validates
 is a well-formed *proposal of scope*. Whether it currently authorizes work is a different
 question, answered by the decision service, freshly, at the boundary that needs the answer — never
 by a field, a file, a cached result, or a green badge.
@@ -26,7 +26,7 @@ Definition Graph and are referenced by opaque id. Copying them here would create
 copy of something that already has an owner.
 
 **It is not a second copy of the specification.** Rules and scenarios live in versioned
-`acceptance.feature` artifacts. A baseline references them and records a digest of what it
+`acceptance.feature` artifacts. A contract references them and records a digest of what it
 referenced; it never restates them.
 
 ---
@@ -36,8 +36,8 @@ referenced; it never restates them.
 `version` is an integer. This contract is version **1**.
 
 A consumer holds an explicit list of supported versions and rejects anything outside it with a
-**named error** — "this baseline is version N, this tool understands 1" — not a pile of schema
-violations. A baseline from the future is newer, not malformed, and saying so is the difference
+**named error** — "this contract is version N, this tool understands 1" — not a pile of schema
+violations. A contract from the future is newer, not malformed, and saying so is the difference
 between a useful message and a wall of noise. The version check short-circuits: a consumer must
 not report field-level errors against a shape it does not understand, because those messages would
 be confidently wrong about fields that may mean something else in that version.
@@ -53,7 +53,7 @@ invalidate every digest already recorded against a decision, so each takes a new
 ### 3.1 The rule
 
 ```
-digest = "sha256:" + hex( SHA-256( canonical_bytes(baseline) ) )
+digest = "sha256:" + hex( SHA-256( canonical_bytes(contract) ) )
 ```
 
 `canonical_bytes` is produced by, in order:
@@ -63,16 +63,16 @@ digest = "sha256:" + hex( SHA-256( canonical_bytes(baseline) ) )
    both satisfy `"type": "integer"`, but they serialize as `1` and `1.0`. Booleans are excluded
    explicitly, because `bool` subclasses `int` in Python and `true` must never become `1`.
 3. **Normalize every string to Unicode NFC.** A macOS checkout can hand over NFD where Linux hands
-   over NFC for the same characters; without this the same baseline digests differently on two
+   over NFC for the same characters; without this the same contract digests differently on two
    machines, which is precisely the cross-consumer disagreement a digest exists to rule out.
 4. **Sort every array** by each element's own canonical JSON serialization. Every array in a
-   baseline is a *set* — the order someone listed two scenarios in is not part of what was
+   contract is a *set* — the order someone listed two scenarios in is not part of what was
    approved.
 5. **Serialize** as JSON with keys sorted by Unicode code point, separators `,` and `:` with no
    whitespace, and non-ASCII emitted literally (not `\u`-escaped).
 6. **Encode** UTF-8.
 
-Reference implementation: `cli/baseline.py` (`canonical_form`, `canonical_bytes`,
+Reference implementation: `cli/behavior_contract.py` (`canonical_form`, `canonical_bytes`,
 `compute_digest`). `canonical_bytes` is exposed deliberately — a digest mismatch tells you two
 implementations disagree, but not where, and the bytes do.
 
@@ -109,7 +109,7 @@ distinction is not cosmetic:
 
 | `kind` | `revision` must be | Why |
 |---|---|---|
-| `repository` | a 40- or 64-character hex commit SHA | A git tag such as `v1.2.3` **can be moved**. Accepting one would let approved content change without the baseline or its digest changing — precisely what the binding exists to prevent. |
+| `repository` | a 40- or 64-character hex commit SHA | A git tag such as `v1.2.3` **can be moved**. Accepting one would let approved content change without the contract or its digest changing — precisely what the binding exists to prevent. |
 | `package` | a released version (`1.2.3`, `v1.2.3-rc.1`) | Immutable by the registry's own contract. |
 
 `main`, a branch name, or a tag on a repository source is rejected.
@@ -138,11 +138,11 @@ qualification is the `<source-key>/<feature-key>` prefix and nothing else.
 
 The `source-key` segment is what makes two features carrying the same local slug in different
 repositories resolve distinctly. Every reference's source-key must name an entry in `sources`, or
-the reference is unresolvable and the baseline is rejected.
+the reference is unresolvable and the contract is rejected.
 
 ### 4.1 Authored versus derived identity
 
-| `id_source` | Meaning | In a new baseline |
+| `id_source` | Meaning | In a new contract |
 |---|---|---|
 | `tag` | An author wrote `@rule:<slug>` / `@scenario:<slug>` in the Gherkin | **Required** |
 | `derived` | A tool slugified the element's name; `repo_ingest.py` records this | **Rejected** |
@@ -176,7 +176,7 @@ Two obligations follow, and both are consumer requirements, not suggestions:
    not remove the control — it removes the demonstration, and a scope-completeness check should
    say so.
 
-Edits to *unselected* scenarios in the same file do not change the baseline digest, and a consumer
+Edits to *unselected* scenarios in the same file do not change the contract digest, and a consumer
 should report them separately rather than as drift — provided they provably do not touch the
 closure of anything selected.
 
@@ -216,7 +216,7 @@ a path relative to a source tree.
 
 | Fixture set | Assert |
 |---|---|
-| `valid/support-response.baseline.json` | conforms to the schema; passes every cross-field check |
+| `valid/support-response.contract.json` | conforms to the schema; passes every cross-field check |
 | `valid/support-response.digest` | your implementation computes exactly this digest |
 | `digest-vectors/same--*.json` | digest equals the golden vector |
 | `digest-vectors/differs--*.json` | digest differs from the golden vector |
@@ -233,6 +233,6 @@ source, a derived identifier, the same ref both selected and excluded, a duplica
 declared `kind` disagreeing with its ref, a blocking unresolved question, a duplicate
 `source_key`, a duplicate exclusion, and an exclusion naming an undeclared source.
 
-**Do not "fix" a baseline to make it pass.** A validator is read-only: it never rewrites a spec,
+**Do not "fix" a contract to make it pass.** A validator is read-only: it never rewrites a spec,
 adds a missing identifier during enforcement, or silently upgrades a manifest. One that repairs
 its input cannot detect drift, because it erases the drift it exists to find.

@@ -12,13 +12,13 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-"""Behavioral baseline — the portable contract half.
+"""Behavior contract — the portable half.
 
-A baseline records exactly which behavior a product commitment approved,
+A contract records exactly which behavior a product commitment approved,
 bound to immutable source revisions. This module owns two things about it
 that have to be identical in every consumer, or the contract is not shared:
 
-1. **Canonical form and digest.** Two consumers handed the same baseline must
+1. **Canonical form and digest.** Two consumers handed the same contract must
    compute the same digest, and a consumer handed a re-indented or re-ordered
    copy must compute the *same* digest as for the original. Formatting is not
    part of what was approved; content is.
@@ -27,14 +27,14 @@ that have to be identical in every consumer, or the contract is not shared:
    relationships between fields, which a schema does not see.
 
 **What this module cannot do, by construction.** It cannot tell you whether a
-baseline is approved. Nothing here reads authority, and nothing in the schema
+contract is approved. Nothing here reads authority, and nothing in the schema
 can assert it — that answer comes from the decision service, freshly, at the
-boundary that needs it. This module proves a baseline is *well-formed and
+boundary that needs it. This module proves a contract is *well-formed and
 internally consistent*, which is the same split `cli/approval.py` draws
 between what the working tree can prove and what only CI can.
 
 Read-only by construction: nothing here writes, normalizes-in-place, or
-repairs a baseline. A validator that fixes its input cannot be used to detect
+repairs a contract. A validator that fixes its input cannot be used to detect
 drift, because it would erase the drift it exists to find.
 
 The `(issues, warnings)` return shape follows `cli/fixes.py` and
@@ -50,7 +50,7 @@ import unicodedata
 from typing import Any
 
 # Versions this build of govkit understands. An unsupported version is a
-# named error, never a pile of schema violations: a baseline from the future
+# named error, never a pile of schema violations: a contract from the future
 # is not malformed, it is newer than this tool.
 SUPPORTED_VERSIONS: tuple[int, ...] = (1,)
 
@@ -81,17 +81,17 @@ def _normalize(value: Any) -> Any:
     """Recursively put a decoded JSON value into canonical form.
 
     Three normalizations, each covering a way two honest copies of the same
-    baseline can differ on disk:
+    contract can differ on disk:
 
     - **Whole numbers → int.** `1` and `1.0` are the same number and both pass
       `"type": "integer"`, but they serialize differently. Booleans are
       excluded explicitly because `bool` subclasses `int`.
     - **Strings → Unicode NFC.** A macOS checkout can hand you NFD where Linux
-      hands you NFC for the same characters. Without this, the same baseline
+      hands you NFC for the same characters. Without this, the same contract
       digests differently on two developers' machines, which is exactly the
       cross-consumer disagreement the digest exists to rule out.
     - **Objects → key order dropped.** Handled at serialization by `sort_keys`.
-    - **Arrays → sorted by canonical content.** Every array in a baseline is a
+    - **Arrays → sorted by canonical content.** Every array in a contract is a
       *set*: the order someone listed two scenarios in is not part of what was
       approved. Sorting by each element's own canonical serialization gives a
       total order without special-casing per field.
@@ -106,7 +106,7 @@ def _normalize(value: Any) -> Any:
     if isinstance(value, float) and value.is_integer():
         # `1` and `1.0` are the same number and both satisfy JSON Schema's
         # `"type": "integer"`, but json.dumps writes them as "1" and "1.0".
-        # Without this, two baselines that differ only in how a producer
+        # Without this, two contracts that differ only in how a producer
         # spelled a whole number digest differently — the exact cross-consumer
         # disagreement the digest exists to rule out.
         return int(value)
@@ -129,28 +129,28 @@ def _stable_key(value: Any) -> str:
     return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 
 
-def canonical_form(baseline: dict) -> dict:
-    """The normative content of `baseline`, canonicalized.
+def canonical_form(contract: dict) -> dict:
+    """The normative content of `contract`, canonicalized.
 
     Drops the non-normative keys, then normalizes. The input is not mutated.
     """
-    normative = {k: v for k, v in baseline.items() if k not in NON_NORMATIVE_KEYS}
+    normative = {k: v for k, v in contract.items() if k not in NON_NORMATIVE_KEYS}
     return _normalize(normative)
 
 
-def canonical_bytes(baseline: dict) -> bytes:
+def canonical_bytes(contract: dict) -> bytes:
     """The exact byte sequence the digest is taken over.
 
     Separate from `compute_digest` so a consumer in another language can be
     tested against these bytes directly — a digest mismatch tells you two
     implementations disagree, but not where, and the bytes do.
     """
-    canonical = canonical_form(baseline)
+    canonical = canonical_form(contract)
     text = json.dumps(canonical, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return text.encode("utf-8")
 
 
-def compute_digest(baseline: dict) -> str:
+def compute_digest(contract: dict) -> str:
     """`sha256:<hex>` over the canonical bytes.
 
     Stable across key order, array order, indentation, trailing whitespace,
@@ -158,7 +158,7 @@ def compute_digest(baseline: dict) -> str:
     stable across a changed scenario, Examples row, Background, constraint,
     exclusion or source revision, all of which are.
     """
-    return DIGEST_PREFIX + hashlib.sha256(canonical_bytes(baseline)).hexdigest()
+    return DIGEST_PREFIX + hashlib.sha256(canonical_bytes(contract)).hexdigest()
 
 
 def _ref_kind(ref: str) -> str | None:
@@ -173,35 +173,35 @@ def _ref_source(ref: str) -> str:
     return ref.partition("/")[0]
 
 
-def _all_behavior_entries(baseline: dict) -> list[tuple[str, dict]]:
+def _all_behavior_entries(contract: dict) -> list[tuple[str, dict]]:
     """Every behaviorRef in the document, tagged with the field it came from."""
     entries: list[tuple[str, dict]] = []
     for field in ("selected_behavior", "constraints"):
-        for entry in baseline.get(field, []) or []:
+        for entry in contract.get(field, []) or []:
             if isinstance(entry, dict):
                 entries.append((field, entry))
     return entries
 
 
-def check_version(baseline: dict) -> list[str]:
+def check_version(contract: dict) -> list[str]:
     """Version support, as its own named check.
 
-    Split out so callers can refuse an unsupported baseline *before* running
+    Split out so callers can refuse an unsupported contract *before* running
     reference checks whose messages would be meaningless against a shape this
     build does not understand.
     """
-    version = baseline.get("version")
+    version = contract.get("version")
     if version in SUPPORTED_VERSIONS:
         return []
     supported = ", ".join(str(v) for v in SUPPORTED_VERSIONS)
     return [
-        f"Unsupported baseline version {version!r}: this govkit understands "
-        f"version(s) {supported}. A newer baseline needs a newer govkit — it is "
+        f"Unsupported contract version {version!r}: this govkit understands "
+        f"version(s) {supported}. A newer contract needs a newer govkit — it is "
         f"not malformed."
     ]
 
 
-def check_sources(baseline: dict) -> list[str]:
+def check_sources(contract: dict) -> list[str]:
     """Source declarations must be unambiguous and must stay inside themselves.
 
     Two checks the schema cannot make. It can require each field's shape, but
@@ -211,7 +211,7 @@ def check_sources(baseline: dict) -> list[str]:
     issues: list[str] = []
     seen: set[str] = set()
 
-    for source in baseline.get("sources", []) or []:
+    for source in contract.get("sources", []) or []:
         if not isinstance(source, dict):
             continue
         key = source.get("source_key", "")
@@ -249,7 +249,7 @@ def _escapes_source(path: str) -> bool:
     return any(segment in ("", ".", "..") for segment in path.split("/"))
 
 
-def check_references(baseline: dict) -> tuple[list[str], list[str]]:
+def check_references(contract: dict) -> tuple[list[str], list[str]]:
     """Reference integrity and identity rules. Returns `(issues, warnings)`.
 
     These are the relationships a JSON Schema cannot see: whether a reference
@@ -260,11 +260,11 @@ def check_references(baseline: dict) -> tuple[list[str], list[str]]:
     warnings: list[str] = []
 
     declared = {
-        s.get("source_key") for s in baseline.get("sources", []) or [] if isinstance(s, dict)
+        s.get("source_key") for s in contract.get("sources", []) or [] if isinstance(s, dict)
     }
 
     seen: dict[str, str] = {}
-    for field, entry in _all_behavior_entries(baseline):
+    for field, entry in _all_behavior_entries(contract):
         ref = entry.get("ref", "")
 
         source = _ref_source(ref)
@@ -306,7 +306,7 @@ def check_references(baseline: dict) -> tuple[list[str], list[str]]:
             seen[ref] = field
 
     excluded_refs: set[str] = set()
-    for excluded in baseline.get("exclusions", []) or []:
+    for excluded in contract.get("exclusions", []) or []:
         if not isinstance(excluded, dict):
             continue
         ref = excluded.get("ref", "")
@@ -336,23 +336,23 @@ def check_references(baseline: dict) -> tuple[list[str], list[str]]:
     return issues, warnings
 
 
-def check_commitment_readiness(baseline: dict) -> list[str]:
+def check_commitment_readiness(contract: dict) -> list[str]:
     """Blocking unresolved questions. Returns issues.
 
     Separate from reference integrity because it answers a different question:
-    not 'is this baseline well-formed' but 'is it finished enough to put in
-    front of a human for a decision'. A baseline can be perfectly well-formed
+    not 'is this contract well-formed' but 'is it finished enough to put in
+    front of a human for a decision'. A contract can be perfectly well-formed
     and still not ready.
     """
     blocking = [
         q.get("question", "<unstated>")
-        for q in baseline.get("unresolved_questions", []) or []
+        for q in contract.get("unresolved_questions", []) or []
         if isinstance(q, dict) and q.get("blocks_commitment")
     ]
     return [f"Unresolved question blocks commitment: {question}" for question in blocking]
 
 
-def validate_baseline(baseline: dict) -> tuple[list[str], list[str]]:
+def validate_contract(contract: dict) -> tuple[list[str], list[str]]:
     """Every non-schema check, in one call. Returns `(issues, warnings)`.
 
     Version is checked first and short-circuits: running reference checks
@@ -361,14 +361,14 @@ def validate_baseline(baseline: dict) -> tuple[list[str], list[str]]:
     that version.
 
     Schema conformance is the caller's job — this takes an already-parsed
-    document and never reads a file, so it can be run against a baseline that
+    document and never reads a file, so it can be run against a contract that
     arrived over an API just as easily as one on disk.
     """
-    version_issues = check_version(baseline)
+    version_issues = check_version(contract)
     if version_issues:
         return version_issues, []
 
-    issues, warnings = check_references(baseline)
-    issues.extend(check_sources(baseline))
-    issues.extend(check_commitment_readiness(baseline))
+    issues, warnings = check_references(contract)
+    issues.extend(check_sources(contract))
+    issues.extend(check_commitment_readiness(contract))
     return issues, warnings

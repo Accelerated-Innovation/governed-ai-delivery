@@ -151,7 +151,7 @@ def test_a_pdg_project_with_no_commitments_fails_an_enforced_gate(
 def _add_commitment(target, key="support-response-approval"):
     package = target / "commitments" / key
     package.mkdir(parents=True, exist_ok=True)
-    (package / "baseline.json").write_text(json.dumps({
+    (package / "contract.json").write_text(json.dumps({
         "version": 1,
         "commitment_key": key,
         "opportunity": {"opportunity_ref": "OPP-1", "outcome": "x"},
@@ -204,7 +204,7 @@ def test_a_non_https_endpoint_is_a_configuration_error_not_a_traceback(
 
 
 def test_checkouts_for_a_cross_repository_contract_can_be_supplied(marked):
-    """`--source key=path`, the same spelling `validate-baseline` uses.
+    """`--source key=path`, the same spelling `validate-contract` uses.
     Without it a multi-source contract cannot pass an enforced gate at all."""
     import argparse
 

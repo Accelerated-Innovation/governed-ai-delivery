@@ -1355,7 +1355,7 @@ def _authority_line(target: Path) -> str:
         )
     return (
         "  authority: none — this project does not verify against a PDG. "
-        "`govkit validate-baseline` still checks the spec against its approved "
+        "`govkit validate-contract` still checks the spec against its approved "
         "revision."
     )
 

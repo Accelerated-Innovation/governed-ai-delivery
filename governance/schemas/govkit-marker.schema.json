@@ -142,7 +142,7 @@
     "authority": {
       "type": "object",
       "additionalProperties": false,
-      "description": "Whether this project verifies its baselines against a PDG. Absent means it does not, which is the default and the state most projects using GovKit are in \u2014 `govkit verify-authority` then reports not applicable rather than failing. The endpoint and credential are deliberately NOT recorded here: an endpoint read from the repository, paired with a credential from the environment, would let a pull request collect the token.",
+      "description": "Whether this project verifies its contracts against a PDG. Absent means it does not, which is the default and the state most projects using GovKit are in \u2014 `govkit verify-authority` then reports not applicable rather than failing. The endpoint and credential are deliberately NOT recorded here: an endpoint read from the repository, paired with a credential from the environment, would let a pull request collect the token.",
       "properties": {
         "source": {
           "type": "string",

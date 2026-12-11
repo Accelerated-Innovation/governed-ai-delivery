@@ -17,19 +17,19 @@ and where most projects are — **skip this section entirely**: nothing in it
 applies, and you should not mention it.
 
 If it is `pdg`, this feature's behavior is a **versioned commitment**.
-An approved baseline binds its Rules and scenarios to an exact revision, and
+An approved contract binds its Rules and scenarios to an exact revision, and
 what somebody approved is that revision — not the working tree in front of
 you, and not your reading of it. The governing rule is the one govkit
 installed as `behavior-contract`; it is already loaded, and it is binding.
 
 Before relying on anything in the feature folder:
 
-- Run the `validate-baseline` and `verify-authority` checks exactly as that
-  rule specifies them. Both need `--target` and `--baseline`, and
+- Run the `validate-contract` and `verify-authority` checks exactly as that
+  rule specifies them. Both need `--target` and `--contract`, and
   `verify-authority` also needs `--commitment` — omit it and the answer is
   *not authorized* about the pointer you did not supply, which says nothing
   about your work.
-- **Check `sources` in the baseline first.** More than one entry means the
+- **Check `sources` in the contract first.** More than one entry means the
   contract spans repositories and every one of them needs its own
   `--source <source_key>=<path>` checkout. Without them you get refusals
   about missing sources, which are not a verdict on the contract.

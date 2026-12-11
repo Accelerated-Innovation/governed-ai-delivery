@@ -51,7 +51,7 @@ from .cmd_stack import register as _register_stack
 from .cmd_telemetry import register as _register_telemetry
 from .cmd_upgrade import register as _register_upgrade
 from .cmd_validate import register as _register_validate
-from .cmd_validate_baseline import register as _register_validate_baseline
+from .cmd_validate_contract import register as _register_validate_contract
 from .cmd_verdict import register as _register_verdict
 from .cmd_verification_run import register as _register_verification_run
 from .cmd_verify_authority import register as _register_verify_authority
@@ -85,7 +85,7 @@ _REGISTRARS = (
     _register_doctor,
     _register_calibrate,
     _register_validate,
-    _register_validate_baseline,
+    _register_validate_contract,
     _register_verify_authority,
     _register_verify_contract,
     _register_inspect_package,
