@@ -196,3 +196,79 @@ def test_release_cache_and_lock_are_not_read_as_current_policy_or_modified(
     after = snapshot(target)
     assert after[".govkit/releases.json"] == before[".govkit/releases.json"]
     assert after[".govkit/lock.json"] == before[".govkit/lock.json"]
+
+
+def _other_profile(tmp_path):
+    document = profile_document()
+    document["integrations"]["ci"] = "azure"
+    other = tmp_path / "other.yaml"
+    other.write_text(yaml.safe_dump(document))
+    return other
+
+
+def test_a_different_profile_file_is_refused_with_the_supported_step(tmp_path):
+    source, target = setup(tmp_path)
+    apply_profile(preview_materialization(source, target))
+    before = snapshot(target)
+    preview = preview_materialization(_other_profile(tmp_path), target)
+    with pytest.raises(ProfileError) as refusal:
+        apply_profile(preview)
+    message = str(refusal.value)
+    assert "protected" in message
+    assert ".govkit/profile.yaml" in message
+    assert "edit" in message and "without --profile" in message
+    # The step names the target that was refused, not the current directory.
+    assert f"govkit profile preview --target {target}" in message
+    assert f"govkit profile apply --target {target}" in message
+    assert f"edit {target / '.govkit/profile.yaml'} itself" in message
+    assert snapshot(target) == before
+
+
+def test_a_file_that_is_not_a_profile_is_not_called_one(tmp_path):
+    source, target = setup(tmp_path)
+    (target / ".govkit").mkdir()
+    (target / ".govkit/profile.yaml").write_text("user-owned content")
+    with pytest.raises(ProfileError) as refusal:
+        apply_profile(preview_materialization(source, target))
+    message = str(refusal.value)
+    assert "holds a different profile" not in message
+    assert ".govkit/profile.yaml differs from the profile given" in message
+    assert "without --profile" in message
+
+
+def test_the_supported_step_quotes_a_target_with_a_space(tmp_path):
+    source, _ = setup(tmp_path)
+    target = tmp_path / "my repo"
+    target.mkdir()
+    apply_profile(preview_materialization(source, target))
+    with pytest.raises(ProfileError) as refusal:
+        apply_profile(preview_materialization(_other_profile(tmp_path), target))
+    assert f"govkit profile apply --target '{target}'" in str(refusal.value)
+
+
+def test_the_supported_step_changes_an_accepted_profile(tmp_path):
+    source, target = setup(tmp_path)
+    apply_profile(preview_materialization(source, target))
+    accepted = target / ".govkit/profile.yaml"
+    accepted.write_bytes(_other_profile(tmp_path).read_bytes())
+    preview = preview_materialization(accepted, target)
+    assert {op.path: op.action for op in preview.operations} == {
+        ".govkit/profile.yaml": "preserve",
+        ".govkit/resolution.json": "update",
+    }
+    apply_profile(preview)
+    assert (
+        load_resolution(target / ".govkit/resolution.json").profile_digest
+        == preview.resolution.profile_digest
+    )
+
+
+def test_a_protected_resolution_record_is_named_without_the_profile_step(tmp_path):
+    source, target = setup(tmp_path)
+    (target / ".govkit").mkdir()
+    (target / ".govkit/resolution.json").write_text("user-owned content")
+    with pytest.raises(ProfileError) as refusal:
+        apply_profile(preview_materialization(source, target))
+    message = str(refusal.value)
+    assert ".govkit/resolution.json" in message and "protected" in message
+    assert "without --profile" not in message

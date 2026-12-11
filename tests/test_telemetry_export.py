@@ -492,6 +492,33 @@ class TestTheCommand:
         )  # fmt: skip
         assert code == 2 and "two different output files" in said
 
+    def test_an_output_through_a_link_is_said_to_be_one(self, tmp_path, monkeypatch, capsys):
+        """`link/../a.jsonl` reads as `a.jsonl` and names another file: say link, not equal."""
+        target = tmp_path / "target"
+        target.mkdir()
+        (tmp_path / "other" / "deep").mkdir(parents=True)
+        (tmp_path / "link").symlink_to(tmp_path / "other" / "deep", target_is_directory=True)
+        code, _, said = _run(
+            monkeypatch, capsys, "--target", target, "--report", REPORT,
+            "--logs-output", tmp_path / "link" / ".." / "a.jsonl",
+            "--metrics-output", tmp_path / "a.jsonl",
+        )  # fmt: skip
+        assert code == 2 and "link" in said and "two different output files" not in said
+        assert not (tmp_path / "a.jsonl").exists()
+
+    def test_an_output_through_a_link_to_itself_is_refused(self, tmp_path, monkeypatch, capsys):
+        """A link that names itself cannot be followed: exit 2, never a traceback."""
+        target = tmp_path / "target"
+        target.mkdir()
+        (tmp_path / "link").symlink_to(tmp_path / "link")
+        code, _, said = _run(
+            monkeypatch, capsys, "--target", target, "--report", REPORT,
+            "--logs-output", tmp_path / "link" / ".." / "a.jsonl",
+            "--metrics-output", tmp_path / "b.jsonl",
+        )  # fmt: skip
+        assert code == 2 and "an output cannot be used" in said
+        assert not (tmp_path / "a.jsonl").exists()
+
     def test_two_spellings_of_one_file_are_one_output(self, tmp_path, monkeypatch, capsys):
         target = tmp_path / "target"
         (tmp_path / "out").mkdir()

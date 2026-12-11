@@ -90,3 +90,11 @@ def test_a_missing_directory_is_not_called_a_link(target):
         publish_assessment({"a": 1}, target, "../missing/../gone/run.json")
     assert "link" not in str(refused.value)
     assert "does not exist" in str(refused.value)
+
+
+def test_a_parent_segment_after_a_file_is_refused(target):
+    # `not-a-directory/..` cannot be followed on disk, whatever it reads as.
+    (target.parent / "not-a-directory").write_text("a file", encoding="utf-8")
+    with pytest.raises(DocumentError, match="not a directory"):
+        publish_assessment({"a": 1}, target, "../not-a-directory/../run.json")
+    assert not (target.parent / "run.json").exists()
