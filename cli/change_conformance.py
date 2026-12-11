@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import os
 import re
-import shlex
 import subprocess
 import sys
 from dataclasses import dataclass, replace
@@ -669,9 +668,8 @@ def _baseline_check(target, feature, baseline, trouble, proof):
                     "error",
                     "change",
                     f"{len(found) - _BASELINE_NAMED} more since baseline {baseline.tag} not "
-                    "listed; for the same target, run "
-                    f"govkit baseline check --feature {shlex.quote(feature)} "
-                    f"--baseline {shlex.quote(baseline.tag)}",
+                    f"listed: at most {_BASELINE_NAMED} are named. Compare {location} with "
+                    "the tag in Git to see the rest",
                     _BASELINE_ACTION,
                     location,
                     proof,

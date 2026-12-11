@@ -234,8 +234,8 @@ def test_more_differences_than_are_named_are_counted(tmp_path, monkeypatch):
     outcome = result(report, CHECK).outcome
     assert outcome.state is State.FAIL
     assert [f.message for f in outcome.findings] == [
-        f"1 more since baseline {TAG} not listed; for the same target, run "
-        f"govkit baseline check --feature {FEATURE} --baseline {TAG}"
+        f"1 more since baseline {TAG} not listed: at most 0 are named. Compare "
+        f"features/{FEATURE} with the tag in Git to see the rest"
     ]
 
 
