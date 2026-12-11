@@ -201,7 +201,7 @@ A change is rarely one file. Changing a schema means updating starter templates 
 - **Public contract.** `CODES`, `DRIFT_CODES`, the document kind, the option names and the exit codes (0, 1, 2, 3): add, never rename.
 - **Keep aligned.** The schema, `CODES`, `SCORE_CODES` and `DRIFT_CODES` (tests keep them equal), the two bundled examples (each must equal the real output for its inputs), `tests/test_verification_run.py` and `verification_run` in `tests/wheel_evidence_smoke.py`.
 
-`verification_push.py` backs `govkit verification-run push` (ADR 0032): the one write GovKit makes to the graph.
+`verification_push.py` backs `govkit verification-run push` (ADR 0032): one of the two writes GovKit makes to the graph. `baseline_publish.py` is the other.
 
 - **Explicit and separate.** It posts the `request` of a built document and nothing else. `build` never posts, and `pdg_client.py` stays read-only.
 - **It asks `/health` only for a request that carries a score,** judged from the request and not from the stated `contract_version`, without the token. An engine on version 1, or one whose body states no version, gets the request without its measurements; removing them is the only change `push` makes to a request. No answer there is exit 3 with nothing posted.
@@ -238,9 +238,17 @@ A change is rarely one file. Changing a schema means updating starter templates 
 - **`definition_change.py` is separate.** It stays on digest contract version 1 and compares with `--base`.
 - **Public contract.** `CODES` in both modules, the option names and the exit codes (0, 1, 2): add, never rename.
 - **One guidance block.** The section `## Baseline tag (skip unless this project has one)` is byte-identical in the behavior-contract rule, the four planning skills and the level 4 and 5 entry instructions of all three agents; `tests/test_baseline_guidance.py` keeps it so. It applies only when the project has a `baseline/*` tag. The rule's opening exempts the section from the rule's own graph condition; keep that. Exit 0 is worded as what the check compares: do not restore "every definition equals the baseline".
+- **`baseline_publish.py` is the one module here that opens a connection** (ADR 0040, `docs/BASELINE_PUBLISH.md`). It backs `govkit baseline publish`, the second write GovKit makes to the graph.
+  - It sends the repository and the tag and nothing else, through `pdg_transport` and `pdg_signin` with the write credential. Never add a file, a digest or a count to the request.
+  - The repository is the `--repository` option. Never read it from a Git remote.
+  - GovKit creates no tag, pushes none and does not ask the Git host for one.
+  - The report is read as data. Print counts, the commit, a plain package name and a reason from `REASONS`; never a path, a response body or the token.
+  - `REPOSITORY`, `COUNTS` and `REASONS` are copied from `discovery-engine` (`src/engine/api/schemas.py`). Do not loosen them.
+  - `CODES` and the exit statuses (0, 1, 2, 3) are public contracts.
+  - `check` must stay offline; a test keeps it so. No test reaches a real graph.
 - **Not yet.** `verification-run build` uses the comparer against the tag it is given (ADR 0038) and `conform --feature` uses the resolver (ADR 0039); the pipeline templates (#312) do not use the resolver.
 - **Not verified.** No test shows that an agent follows the guidance.
-- **Keep aligned.** `tests/test_baseline_tag.py`, `tests/test_baseline_drift.py`, `tests/test_baseline_tree.py`, `tests/test_baseline_guidance.py` and `tests/wheel_baseline_smoke.py` (all three agents).
+- **Keep aligned.** `tests/test_baseline_tag.py`, `tests/test_baseline_drift.py`, `tests/test_baseline_tree.py`, `tests/test_baseline_guidance.py`, `tests/test_baseline_publish.py` and `tests/wheel_baseline_smoke.py` (all three agents).
 
 ### Development Token record
 

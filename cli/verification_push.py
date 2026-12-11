@@ -2,7 +2,8 @@
 # Licensed under the Apache License, Version 2.0.
 """Post a built verification run to the Product Definition Graph.
 
-This is the one place GovKit writes to the graph. It sends the `request` of a
+This is one of the two places GovKit writes to the graph; `baseline_publish`
+is the other. It sends the `request` of a
 `govkit.verification-run` document, as built, and nothing else. The one
 exception removes: a graph that reports verification run contract version 1
 accepts no measurement, so the request goes without them.

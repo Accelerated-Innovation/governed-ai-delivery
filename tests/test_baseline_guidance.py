@@ -92,6 +92,13 @@ class TestTheBlock:
         assert "a person's step" in block
         assert "Never create, move or delete a `baseline/*` tag" in block
 
+    def test_publishing_a_baseline_waits_for_the_person(self, block):
+        flat = " ".join(block.split())
+        assert (
+            "Never create, move or delete a `baseline/*` tag yourself, and never run "
+            "`govkit baseline publish` unless the person says so." in flat
+        )
+
     def test_it_says_to_run_the_check_before_building(self, block):
         assert "**Run `govkit baseline check` before building.**" in block
         assert "govkit baseline check --feature <feature name>" in block
