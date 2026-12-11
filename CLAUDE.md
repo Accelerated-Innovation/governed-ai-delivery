@@ -195,10 +195,11 @@ A change is rarely one file. Changing a schema means updating starter templates 
 - **Copied rules.** The patterns and limits come from `discovery-engine` (`src/engine/domain/verification.py` and `findings.py`), contract version 2. Do not loosen them.
 - **Scores (ADR 0035).** Only an evaluation result that passed or failed, with exactly one measurement inside the engine's bounds, carries it. Any other score travels as an outcome only and is listed in `scores_left_out`; never leave the result out for its score, and never choose among several. `SCORE_CODES` is a public contract. No currency code is sent: do not add one without the field in the results file.
 - **`contract_version` is the lowest version that accepts the request,** 2 only when a result carries a measurement. `build` never asks the engine which it accepts.
-- **The baseline is the tag.** `tree_identity.tag_commit` reads only `refs/tags/`; `file_at` refuses links, directories and large files. A result the tag does not hold at that revision is left out, never sent.
+- **The baseline is the tag.** `tree_identity.tag_commit` reads only `refs/tags/`; `file_at` refuses links, directories and large files. A feature the tag does not hold at the same revisions is left out whole, never sent.
 - **What counts.** Only results whose record is current and whose recorded tree was clean. The commit and `executed_at` come from the record, so a rebuilt run is identical. Do not use the clock.
-- **Public contract.** `CODES`, the document kind, the option names and the exit codes (0, 1, 2): add, never rename.
-- **Keep aligned.** The schema, `CODES` and `SCORE_CODES` (a test keeps them equal), the bundled example (it must equal the real output for its inputs), `tests/test_verification_run.py` and `verification_run` in `tests/wheel_evidence_smoke.py`.
+- **Drift stops the build (ADR 0038).** Every feature is compared with the tag through `baseline_drift.py`, whether or not it has results. A feature with a requirement added, revised or removed sends nothing (`definition-changed`), `drift` lists the changes by identifier, and the exit status is 3 whatever else was built. A side that cannot be read is not drift. Do not go back to sending the rest of a drifted feature, and do not make 3 pass in a template.
+- **Public contract.** `CODES`, `DRIFT_CODES`, the document kind, the option names and the exit codes (0, 1, 2, 3): add, never rename.
+- **Keep aligned.** The schema, `CODES`, `SCORE_CODES` and `DRIFT_CODES` (tests keep them equal), the two bundled examples (each must equal the real output for its inputs), `tests/test_verification_run.py` and `verification_run` in `tests/wheel_evidence_smoke.py`.
 
 `verification_push.py` backs `govkit verification-run push` (ADR 0032): one of the two writes GovKit makes to the graph. `baseline_publish.py` is the other.
 
@@ -245,7 +246,7 @@ A change is rarely one file. Changing a schema means updating starter templates 
   - `REPOSITORY`, `COUNTS` and `REASONS` are copied from `discovery-engine` (`src/engine/api/schemas.py`). Do not loosen them.
   - `CODES` and the exit statuses (0, 1, 2, 3) are public contracts.
   - `check` must stay offline; a test keeps it so. No test reaches a real graph.
-- **Not yet.** `verification-run build` (#306), `conform --feature` (#307) and the pipeline templates (#312) do not use the resolver.
+- **Not yet.** `verification-run build` uses the comparer against the tag it is given (ADR 0038); `conform --feature` (#307) and the pipeline templates (#312) do not use the resolver.
 - **Not verified.** No test shows that an agent follows the guidance.
 - **Keep aligned.** `tests/test_baseline_tag.py`, `tests/test_baseline_drift.py`, `tests/test_baseline_tree.py`, `tests/test_baseline_guidance.py`, `tests/test_baseline_publish.py` and `tests/wheel_baseline_smoke.py` (all three agents).
 

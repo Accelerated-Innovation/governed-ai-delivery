@@ -43,6 +43,18 @@
         "revision_digest": "98e6e58260763d51f9b7b8691c9741503135204abfe848f3992c882514d1c5b7",
         "kind": "test",
         "result": "passed"
+      },
+      {
+        "requirement_id": "07_invoice_approval#scenario:approval-routing-when-manager-absent",
+        "revision_digest": "d3d485d2752583786c6f6f0c4f7440d476280d2e1f7a02943d59314bafb9b776",
+        "kind": "test",
+        "result": "skipped"
+      },
+      {
+        "requirement_id": "07_invoice_approval#scenario:routing-completes-within-200-ms-at-p95",
+        "revision_digest": "e7b0299edc66c780efa919bc988c58f0f9e0cc0ec78ce2c96ef1f3771b031e78",
+        "kind": "test",
+        "result": "failed"
       }
     ]
   },
@@ -50,8 +62,8 @@
     {
       "name": "07_invoice_approval",
       "evidence": "current",
-      "sent": 3,
-      "left_out": 5
+      "sent": 5,
+      "left_out": 3
     }
   ],
   "left_out": [
@@ -72,34 +84,24 @@
       "requirement_id": "07_invoice_approval#scenario:a-rejected-invoice-returns-to-its-author",
       "kind": "test",
       "reason": "no-result"
-    },
-    {
-      "feature": "07_invoice_approval",
-      "requirement_id": "07_invoice_approval#scenario:approval-routing-when-manager-absent",
-      "kind": "test",
-      "reason": "not-in-baseline"
-    },
-    {
-      "feature": "07_invoice_approval",
-      "requirement_id": "07_invoice_approval#scenario:routing-completes-within-200-ms-at-p95",
-      "kind": "test",
-      "reason": "revision-changed"
     }
   ],
   "scores_left_out": [],
+  "drift": [],
   "summary": {
     "features": 1,
-    "sent": 3,
-    "left_out": 5,
+    "sent": 5,
+    "left_out": 3,
     "reasons": {
-      "not-in-baseline": 1,
-      "revision-changed": 1,
+      "not-in-baseline": 0,
+      "revision-changed": 0,
       "no-result": 3,
       "results-not-current": 0,
       "tree-not-clean": 0,
       "feature-unreadable": 0,
       "baseline-unreadable": 0,
-      "skips-unmarked": 0
+      "skips-unmarked": 0,
+      "definition-changed": 0
     },
     "scores": {
       "sent": 2,
@@ -111,11 +113,20 @@
         "currency-not-stated": 0,
         "value-not-accepted": 0
       }
+    },
+    "drift": {
+      "features": 0,
+      "changes": {
+        "added": 0,
+        "revised": 0,
+        "removed": 0
+      }
     }
   },
   "limitations": [
     "The request is a projection of local result files. It is not proof that tests ran.",
     "The baseline was read from the tag in this checkout. The graph decides what it indexed and may still refuse the run.",
+    "A feature whose scenarios or criteria differ from the baseline tag is left out whole. The comparison is by identifier and revision digest; it does not judge the change.",
     "The baseline's revision digest contract version was stated by the caller, not read from the graph. A wrong one is refused only where it changes a digest that is sent.",
     "A score is included only for an evaluation result with exactly one measurement the graph accepts. A score that is left out is listed, and its outcome is still sent.",
     "A graph that reports verification run contract version 1 accepts no score. Whether this one does is asked when the run is posted, not here."
