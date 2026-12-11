@@ -41,8 +41,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   reads the tag from the Git host, so push it first. GovKit creates no tag.
   The address and the credential are the environment settings
   `verification-run push` uses. Exit 0: indexed at the local tag's commit.
-  Exit 1: the graph refused, indexed another commit (`commit-differs`) or left
-  a package out (`package-failed`). Exit 2: nothing was sent. Exit 3: no usable
+  Exit 1: the sign-in or the graph refused, or the graph indexed another
+  commit (`commit-differs`) or left a package out (`package-failed`). Exit 2: nothing was sent. Exit 3: no usable
   answer; running it again is safe. This is the second write GovKit makes to
   the graph. No test reaches a real graph. The baseline tag guidance of all
   three agents now says never to run it unless the person says so; run

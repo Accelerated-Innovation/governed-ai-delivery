@@ -48,7 +48,7 @@ Publishing the same baseline again is safe. The first line then reads `The graph
 | Status | Meaning |
 |---|---|
 | 0 | The graph indexed the tag at your local tag's commit, and left no package out |
-| 1 | The graph refused, indexed another commit, or left a package out |
+| 1 | The sign-in or the graph refused, or the graph indexed another commit or left a package out |
 | 2 | The request could not start. Nothing was sent |
 | 3 | No usable answer. Whether the baseline was indexed is not known; run it again |
 
