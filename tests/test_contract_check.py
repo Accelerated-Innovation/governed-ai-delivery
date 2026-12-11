@@ -1,7 +1,7 @@
-"""Checking a working tree against an approved baseline — increment 10.
+"""Checking a working tree against an approved contract — increment 10.
 
 The classifier is a pure function over two closures. This is what supplies
-them: the *approved* side comes from the immutable revision the baseline pins,
+them: the *approved* side comes from the immutable revision the contract pins,
 the *current* side from the working tree. That is what `sources[].revision`
 is for — a digest alone could say "different" but never which clause moved.
 
@@ -16,7 +16,7 @@ import subprocess
 
 import pytest
 
-from cli import baseline_check
+from cli import contract_check
 
 FEATURE = """\
 Feature: Response approval
@@ -60,8 +60,8 @@ def _git_init(repo):
     _git(repo, "config", "user.name", "test")
 
 
-def baseline_for(revision: str, **overrides) -> dict:
-    baseline = {
+def contract_for(revision: str, **overrides) -> dict:
+    contract = {
         "version": 1,
         "commitment_key": "support-response-approval",
         "sources": [{
@@ -77,8 +77,8 @@ def baseline_for(revision: str, **overrides) -> dict:
             "id_source": "tag",
         }],
     }
-    baseline.update(overrides)
-    return baseline
+    contract.update(overrides)
+    return contract
 
 
 def edit(repo, old: str, new: str) -> None:
@@ -91,7 +91,7 @@ def edit(repo, old: str, new: str) -> None:
 def test_an_untouched_working_tree_reports_no_differences(source):
     repo, revision = source
 
-    report = baseline_check.check(baseline_for(revision), {"support-app": repo})
+    report = contract_check.check(contract_for(revision), {"support-app": repo})
 
     assert report.differences == []
     assert report.refusals == []
@@ -102,7 +102,7 @@ def test_a_changed_then_is_reported_with_its_clause_and_reference(source):
     repo, revision = source
     edit(repo, "Then the send is refused", "Then the send is queued")
 
-    report = baseline_check.check(baseline_for(revision), {"support-app": repo})
+    report = contract_check.check(contract_for(revision), {"support-app": repo})
 
     assert report.ok is False
     assert [(d.ref, d.role) for d in report.differences] == [
@@ -116,7 +116,7 @@ def test_a_formatting_only_edit_is_accepted(source):
     edit(repo, "      Then the send is refused", "          Then the send is refused   ")
     edit(repo, "  Background:", "  # the shared precondition\n  Background:")
 
-    report = baseline_check.check(baseline_for(revision), {"support-app": repo})
+    report = contract_check.check(contract_for(revision), {"support-app": repo})
 
     assert report.differences == [], [d.detail for d in report.differences]
     assert report.ok is True
@@ -126,7 +126,7 @@ def test_a_semantic_change_names_what_it_voids(source):
     repo, revision = source
     edit(repo, "Given a representative is signed in", "Given an administrator is signed in")
 
-    report = baseline_check.check(baseline_for(revision), {"support-app": repo})
+    report = contract_check.check(contract_for(revision), {"support-app": repo})
 
     assert "development_token" in report.voided
     assert "consequence_class" in report.voided, "an actor change needs the upstream question"
@@ -141,7 +141,7 @@ def test_deleting_the_tag_does_not_remove_the_approved_behavior(source):
     repo, revision = source
     edit(repo, "    @scenario:unapproved-blocked\n", "")
 
-    report = baseline_check.check(baseline_for(revision), {"support-app": repo})
+    report = contract_check.check(contract_for(revision), {"support-app": repo})
 
     assert report.ok is False
     assert any("unresolvable" in r.lower() for r in report.refusals), report.refusals
@@ -152,7 +152,7 @@ def test_deleting_the_whole_scenario_is_a_refusal_not_a_clean_report(source):
     path = repo / "features" / "response-approval.feature"
     path.write_text(FEATURE.split("    @scenario:")[0], encoding="utf-8")
 
-    report = baseline_check.check(baseline_for(revision), {"support-app": revision and repo})
+    report = contract_check.check(contract_for(revision), {"support-app": revision and repo})
 
     assert report.ok is False
     assert report.refusals
@@ -167,7 +167,7 @@ def test_a_scenario_gutted_to_nothing_is_reported_structurally(source):
     edit(repo, "      When the representative sends it", "      when the representative sends it")
     edit(repo, "      Then the send is refused", "      then the send is refused")
 
-    report = baseline_check.check(baseline_for(revision), {"support-app": repo})
+    report = contract_check.check(contract_for(revision), {"support-app": repo})
 
     assert report.ok is False
     assert any("no steps" in r for r in report.refusals), report.refusals
@@ -177,10 +177,10 @@ def test_a_scenario_gutted_to_nothing_is_reported_structurally(source):
 
 def test_a_reference_naming_an_undeclared_source_is_refused(source):
     repo, revision = source
-    baseline = baseline_for(revision)
-    baseline["selected_behavior"][0]["ref"] = "other-app/response-approval#scenario:x"
+    contract = contract_for(revision)
+    contract["selected_behavior"][0]["ref"] = "other-app/response-approval#scenario:x"
 
-    report = baseline_check.check(baseline, {"support-app": repo})
+    report = contract_check.check(contract, {"support-app": repo})
 
     assert any("source" in r.lower() for r in report.refusals), report.refusals
 
@@ -189,18 +189,18 @@ def test_a_feature_key_escaping_its_source_is_refused(source):
     """Path traversal. The feature key resolves under the source's own path
     and must not reach outside it."""
     repo, revision = source
-    baseline = baseline_for(revision)
-    baseline["selected_behavior"][0]["ref"] = "support-app/../../etc/passwd#scenario:x"
+    contract = contract_for(revision)
+    contract["selected_behavior"][0]["ref"] = "support-app/../../etc/passwd#scenario:x"
 
-    report = baseline_check.check(baseline, {"support-app": repo})
+    report = contract_check.check(contract, {"support-app": repo})
 
     assert any("outside" in r.lower() or "traversal" in r.lower() for r in report.refusals)
 
 
-def test_an_unsupported_baseline_version_is_refused(source):
+def test_an_unsupported_contract_version_is_refused(source):
     repo, revision = source
 
-    report = baseline_check.check(baseline_for(revision, version=99), {"support-app": repo})
+    report = contract_check.check(contract_for(revision, version=99), {"support-app": repo})
 
     assert report.ok is False
     assert any("version" in r.lower() for r in report.refusals), report.refusals
@@ -213,7 +213,7 @@ def test_a_revision_that_is_not_in_the_checkout_is_refused_not_assumed(source):
     repo, _revision = source
     absent = "0" * 40
 
-    report = baseline_check.check(baseline_for(absent), {"support-app": repo})
+    report = contract_check.check(contract_for(absent), {"support-app": repo})
 
     assert report.ok is False
     assert any("revision" in r.lower() for r in report.refusals), report.refusals
@@ -222,7 +222,7 @@ def test_a_revision_that_is_not_in_the_checkout_is_refused_not_assumed(source):
 def test_a_source_with_no_local_checkout_is_refused(source):
     repo, revision = source
 
-    report = baseline_check.check(baseline_for(revision), {})
+    report = contract_check.check(contract_for(revision), {})
 
     assert report.ok is False
     assert any("checkout" in r.lower() for r in report.refusals), report.refusals
@@ -241,7 +241,7 @@ def test_the_check_leaves_the_working_tree_exactly_as_it_found_it(source):
         for p in repo.rglob("*.feature")
     ))
 
-    baseline_check.check(baseline_for(revision), {"support-app": repo})
+    contract_check.check(contract_for(revision), {"support-app": repo})
 
     after = json.dumps(sorted(
         (str(p.relative_to(repo)), p.read_text(encoding="utf-8"))
@@ -254,15 +254,15 @@ def test_the_check_leaves_the_working_tree_exactly_as_it_found_it(source):
 
 def test_a_tampered_recorded_digest_is_caught(source):
     """`content_digest` exists to be tamper evidence — the module docstring
-    says so — and nothing compared it. A baseline whose recorded digest was
+    says so — and nothing compared it. A contract whose recorded digest was
     altered reported clean whenever the revision and the working tree agreed,
     which is precisely the "manifest edited to hide an altered scenario" the
     brief names."""
     repo, revision = source
-    baseline = baseline_for(revision)
-    baseline["selected_behavior"][0]["content_digest"] = "sha256:" + "0" * 64
+    contract = contract_for(revision)
+    contract["selected_behavior"][0]["content_digest"] = "sha256:" + "0" * 64
 
-    report = baseline_check.check(baseline, {"support-app": repo})
+    report = contract_check.check(contract, {"support-app": repo})
 
     assert report.ok is False
     assert any("digest" in r.lower() for r in report.refusals), report.refusals
@@ -270,26 +270,26 @@ def test_a_tampered_recorded_digest_is_caught(source):
 
 def test_a_matching_recorded_digest_is_accepted(source):
     """The positive control. A comparison that rejected everything would pass
-    the test above and block every honest baseline."""
+    the test above and block every honest contract."""
     repo, revision = source
-    baseline = baseline_for(revision)
-    approved = baseline_check.approved_digest(baseline, baseline["selected_behavior"][0],
+    contract = contract_for(revision)
+    approved = contract_check.approved_digest(contract, contract["selected_behavior"][0],
                                               {"support-app": repo})
-    baseline["selected_behavior"][0]["content_digest"] = approved
+    contract["selected_behavior"][0]["content_digest"] = approved
 
-    report = baseline_check.check(baseline, {"support-app": repo})
+    report = contract_check.check(contract, {"support-app": repo})
 
     assert report.ok is True, report.refusals
 
 
-def test_a_baseline_that_fails_its_own_schema_is_refused(source):
-    """increment 01 built `validate_baseline` and this never called it, so a
+def test_a_contract_that_fails_its_own_schema_is_refused(source):
+    """increment 01 built `validate_contract` and this never called it, so a
     document with no sources and no selection exited zero — reporting success
-    for a baseline with no approved scope at all."""
+    for a contract with no approved scope at all."""
     repo, revision = source
     empty = {"version": 1, "commitment_key": "k", "sources": [], "selected_behavior": []}
 
-    report = baseline_check.check(empty, {"support-app": repo})
+    report = contract_check.check(empty, {"support-app": repo})
 
     assert report.ok is False
     assert report.refusals
@@ -308,10 +308,10 @@ def test_a_symlinked_feature_file_cannot_escape_the_source(source, tmp_path):
     directory.mkdir()
     (directory / "a.feature").symlink_to(outside)
 
-    baseline = baseline_for(revision)
-    baseline["selected_behavior"][0]["ref"] = "support-app/sneaky#scenario:unapproved-blocked"
+    contract = contract_for(revision)
+    contract["selected_behavior"][0]["ref"] = "support-app/sneaky#scenario:unapproved-blocked"
 
-    report = baseline_check.check(baseline, {"support-app": repo})
+    report = contract_check.check(contract, {"support-app": repo})
 
     assert report.ok is False
     assert any("outside" in r.lower() for r in report.refusals), report.refusals
@@ -322,10 +322,10 @@ def test_a_package_source_is_refused_with_its_own_reason(source):
     reachable" sends the reader to look for a commit that was never supposed
     to exist."""
     repo, revision = source
-    baseline = baseline_for(revision)
-    baseline["sources"][0].update({"kind": "package", "revision": "1.2.3"})
+    contract = contract_for(revision)
+    contract["sources"][0].update({"kind": "package", "revision": "1.2.3"})
 
-    report = baseline_check.check(baseline, {"support-app": repo})
+    report = contract_check.check(contract, {"support-app": repo})
 
     assert report.ok is False
     assert any("package" in r.lower() for r in report.refusals), report.refusals
@@ -350,15 +350,15 @@ def test_a_changed_constraint_is_reported(source):
     revision = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"],
                               check=True, capture_output=True, text=True).stdout.strip()
 
-    baseline = baseline_for(revision)
-    baseline["constraints"] = [{
+    contract = contract_for(revision)
+    contract["constraints"] = [{
         "ref": "support-app/response-approval#nfr:response-under-two-seconds",
         "kind": "nfr",
         "id_source": "tag",
     }]
     edit(repo, "within two seconds", "within ten seconds")
 
-    report = baseline_check.check(baseline, {"support-app": repo})
+    report = contract_check.check(contract, {"support-app": repo})
 
     assert report.ok is False
     assert any("nfr:response-under-two-seconds" in d.ref for d in report.differences), \
@@ -376,7 +376,7 @@ def test_reordering_steps_across_roles_is_a_change(source):
         "      When the representative sends it\n      Given a drafted response\n",
     )
 
-    report = baseline_check.check(baseline_for(revision), {"support-app": repo})
+    report = contract_check.check(contract_for(revision), {"support-app": repo})
 
     assert report.ok is False, "a reordered step sequence reported clean"
 
@@ -388,11 +388,11 @@ def test_a_missing_parser_refuses_rather_than_crashing(source, monkeypatch):
     repo, revision = source
 
     def unavailable(_text):
-        raise baseline_check.spec_closure.ParserUnavailable("gherkin-official is not installed")
+        raise contract_check.spec_closure.ParserUnavailable("gherkin-official is not installed")
 
-    monkeypatch.setattr(baseline_check.spec_closure, "parse_feature", unavailable)
+    monkeypatch.setattr(contract_check.spec_closure, "parse_feature", unavailable)
 
-    report = baseline_check.check(baseline_for(revision), {"support-app": repo})
+    report = contract_check.check(contract_for(revision), {"support-app": repo})
 
     assert report.ok is False
     assert any("gherkin" in r.lower() for r in report.refusals), report.refusals

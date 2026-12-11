@@ -3,7 +3,7 @@
 # PURPOSE: Refuse to merge behavior the PDG does not currently authorize.
 #
 # JOBS:
-#   pdg-authority — ask the PDG whether the commitment this baseline names
+#   pdg-authority — ask the PDG whether the commitment this contract names
 #                   still authorizes work, and fail closed if it does not or
 #                   if the answer cannot be obtained
 #
@@ -24,8 +24,8 @@
 #
 # WHAT IT CHECKS:
 #   `govkit verify-contract` asks both questions about EVERY commitment in
-#   the repository — `commitments/<key>/baseline.json`, the layout the
-#   baseline schema defines — rather than one path a variable points at:
+#   the repository — `commitments/<key>/contract.json`, the layout the
+#   contract schema defines — rather than one path a variable points at:
 #
 #     drift      does the working tree still say what was approved? Local,
 #                deterministic, no network.
@@ -148,19 +148,19 @@
 # THE COMMITMENT PACKAGE, AND THE POINTER THE GATE NEEDS:
 #   Each package is a directory under `commitments/`, and it takes two files:
 #
-#     commitments/<key>/baseline.json     what behavior was approved, bound
+#     commitments/<key>/contract.json     what behavior was approved, bound
 #                                         to immutable source revisions
 #     commitments/<key>/commitment.json   {"commitment_id": "..."} — the id
 #                                         the decision service assigned when
 #                                         it recorded the approval
 #
-#   The pointer is a separate file on purpose. `baseline.json` is digested,
+#   The pointer is a separate file on purpose. `contract.json` is digested,
 #   and the digest is what the approval binds — so writing the returned id
-#   into the baseline would change the digest and break the binding to the
-#   very baseline that id was issued for.
+#   into the contract would change the digest and break the binding to the
+#   very contract that id was issued for.
 #
 #   A package with no pointer names no decision, so it is reported NOT
-#   AUTHORIZED rather than skipped: a baseline is a well-formed proposal
+#   AUTHORIZED rather than skipped: a contract is a well-formed proposal
 #   until something authorizes it.
 #
 # WHY `--base-ref`:
@@ -186,7 +186,7 @@
 # NOT APPLICABLE IF YOU HAVE NO PDG:
 #   GovKit is open source and most projects using it have no PDG at all. Do
 #   not install this gate; `.govkit/marker.json` leaves `authority` absent and
-#   `govkit validate-baseline` remains fully useful on its own.
+#   `govkit validate-contract` remains fully useful on its own.
 
 # AZURE FORM: variable groups supply the secrets. Link a group that defines
 # GOVKIT_PDG_URL and GOVKIT_PDG_TOKEN, and mark the token secret so it is not

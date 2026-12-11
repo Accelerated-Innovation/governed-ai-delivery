@@ -258,7 +258,7 @@ Three engine packages already merged (the engine's pull request 335) are in step
 | B3 | #309 | merged (pull request 328) | Resolver, comparer, `govkit baseline check`, guidance for all three agents, ADR 0037. `verification-run build`, `conform --feature` and the pipeline templates do not use it yet |
 | B3a | #306 | merged (pull request 334) | `build` compares every feature with the baseline tag, withholds a drifted feature whole (`definition-changed`), lists `drift` and exits 3. Both templates post nothing on 3. ADR 0038 |
 | B3b | #307 | merged (pull request 335) | `baseline:definition` joins a judged feature's checks when a baseline tag resolves; `definition-not-baselined` escalates first; `--baseline` overrides; no tag adds nothing. ADR 0039. Refinement answers: derived from Git with an override, never a file in the tree; escalate with its own code; one comparer serves `build` too |
-| B3c | #310 | open | |
+| B3c | #310 | merged (pull request 336) | Command, option, file, schema, fixtures, modules, the rule and six skills of all three agents. No compatibility layer; `verify-contract` names a package left under `baseline.json`. `aipos-feature-create` still names `baseline.json` at 439b68e and must change in step (D20) |
 | B4 | #311 | in review (pull request 337), not merged | `baseline_publish.py`, `govkit baseline publish`, ADR 0040, `docs/BASELINE_PUBLISH.md`, one guidance sentence for all three agents. The engine route exists (`POST /v1/requirements/ingest`, discovery-engine 07d597a). Counts are not compared and the digest contract version is not printed; no test reaches a real graph |
 | B5 | #312 | blocked: engine package 38 (#337), engine package 39 (#338) | |
 | B6 | #313 | blocked: engine package 37 (#336) | |

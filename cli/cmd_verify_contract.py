@@ -6,11 +6,11 @@
 """govkit verify-contract — every commitment in this repository, one command.
 
 The seam both CI providers call. `verify-authority` answers one question
-about one baseline a human pointed it at; this answers both questions about
+about one contract a human pointed it at; this answers both questions about
 every commitment package in the tree, which is what a protected boundary
 needs: the acceptance criterion is that *spec drift, invalidation, missing
 evidence, changed enforcement policy, or an untrusted checker* cannot get
-past it, and four of those five are invisible to a single-baseline check.
+past it, and four of those five are invisible to a single-contract check.
 
 Exit codes are the contract, because a shell step reads nothing else:
 
@@ -21,7 +21,7 @@ Exit codes are the contract, because a shell step reads nothing else:
 
 `1` and `2` are kept apart on purpose. A failing gate means look at the
 change; a misconfigured gate means look at the pipeline, and conflating them
-sends people to re-approve baselines that are fine.
+sends people to re-approve contracts that are fine.
 """
 
 from __future__ import annotations
@@ -49,9 +49,9 @@ def _fetch_via(base_url: str, token: str):
 
 
 def _checkouts(args: argparse.Namespace) -> dict[str, Path]:
-    """`--source key=path`, repeatable — the spelling `validate-baseline` uses.
+    """`--source key=path`, repeatable — the spelling `validate-contract` uses.
 
-    A baseline may span independent repositories, and a multi-source contract
+    A contract may span independent repositories, and a multi-source contract
     with no way to supply the other checkouts cannot pass an enforced gate at
     all. A mapping with no path is a pipeline typo: refused, rather than
     guessed at, because guessing means silently checking the wrong tree.
@@ -91,7 +91,7 @@ def cmd_verify_contract(args: argparse.Namespace) -> None:
             sys.exit(1)
         print(
             "not applicable: this project does not verify against a PDG.\n"
-            "`govkit validate-baseline` still checks each spec against its approved "
+            "`govkit validate-contract` still checks each spec against its approved "
             "revision, which needs no PDG."
         )
         sys.exit(0)
@@ -126,7 +126,7 @@ def cmd_verify_contract(args: argparse.Namespace) -> None:
         # No credential means the question could not be asked. Undetermined,
         # which fails an enforced gate and advises an unenforced one — never
         # "not authorized", which would send someone to re-approve a
-        # baseline whose only problem is a missing token.
+        # contract whose only problem is a missing token.
         def fetch(commitment_id: str) -> dict:
             raise PdgUnreachable(
                 f"no verification credential: set {TOKEN_ENV} to a read-only PDG token"
@@ -182,8 +182,8 @@ def register(subparsers) -> None:
         action="append",
         metavar="KEY=PATH",
         help="Checkout for a declared source, repeatable. Required "
-        "when a baseline spans more than one source; a "
-        "single-source baseline defaults to --target.",
+        "when a contract spans more than one source; a "
+        "single-source contract defaults to --target.",
     )
     p.add_argument(
         "--base-ref",

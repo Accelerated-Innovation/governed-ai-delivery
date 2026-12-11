@@ -3,12 +3,12 @@
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
-"""Inspect an existing feature package and draft a baseline from it.
+"""Inspect an existing feature package and draft a contract from it.
 
 WHAT THE PLAN ASKS FOR
     "An explicit conversion/inspection path for existing packages: preserve
     IDs where authored; flag derived identities; retain history and require
-    a real decision for the new baseline" — and, in the same breath, "never
+    a real decision for the new contract" — and, in the same breath, "never
     convert an old 'Committed' label into a new approval automatically".
 
     There is no 'Committed' label in govkit to convert, so that lands as
@@ -17,7 +17,7 @@ WHAT THE PLAN ASKS FOR
     until a person supplies the parts only a person can.
 
 WHY UNTAGGED ELEMENTS ARE FLAGGED RATHER THAN CONVERTED
-    Increment 01 made a baseline reject `id_source: derived`: a slug taken
+    Increment 01 made a contract reject `id_source: derived`: a slug taken
     from an element's name changes when the name does, so it cannot bind an
     approval. Inventing derived identities here would produce drafts refused
     later — or, worse, accepted and unstable. So the useful output is
@@ -41,7 +41,7 @@ from . import spec_closure
 
 FEATURE_FILE = "acceptance.feature"
 
-#: Straight from `behavioral_baseline.schema.json`. Validating here means a
+#: Straight from `behavior_contract.schema.json`. Validating here means a
 #: run either refuses or produces something the schema can accept — rather
 #: than succeeding and handing back a draft that is rejected later. It also
 #: closes the path question: `../other` is not a slug, so it never reaches
@@ -127,7 +127,7 @@ def inspect(target: Path, feature_key: str, *, source_key: str) -> Report:
     if dirty:
         raise NotInspectable(
             f"{relative} has uncommitted or ignored changes. The draft pins a commit, "
-            "and a baseline naming a revision the text was never in binds something "
+            "and a contract naming a revision the text was never in binds something "
             "nobody can retrieve."
         )
     revision = _run(target, "rev-parse", "HEAD")
@@ -155,7 +155,7 @@ def inspect(target: Path, feature_key: str, *, source_key: str) -> Report:
             needs_identity.append(
                 f"{kind}: {_name(node)!r} has no authored identity. Add "
                 f"@{kind}:<slug> to the source and re-run; a derived identifier "
-                f"changes when the name does and a baseline refuses it."
+                f"changes when the name does and a contract refuses it."
             )
             continue
         for _found_kind, slug in authored:

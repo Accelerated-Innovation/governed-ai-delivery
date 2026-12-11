@@ -13,7 +13,7 @@ So the digest covers the **closure**, not the body: a scenario's effective
 steps after `Background` inheritance, its `Examples` rows, its docstrings and
 tables, its `Rule`'s text, and its inherited tags. Digesting the body alone
 would let a changed `Background` alter approved behavior silently
-(BEHAVIORAL_BASELINE_CONTRACT §5), and would flag extracting a shared `Given`
+(BEHAVIOR_CONTRACT §5), and would flag extracting a shared `Given`
 into a `Background` — a refactor the test explicitly calls editorial.
 
 **The digest says *different*, never *why*.** Classification by clause role
@@ -102,7 +102,7 @@ def parse_feature(text: str) -> dict[str, Any]:
         from gherkin.parser import Parser
     except ImportError as missing:  # pragma: no cover - environment, not logic
         raise ParserUnavailable(
-            "gherkin-official is required to validate a baseline against a working tree. "
+            "gherkin-official is required to validate a contract against a working tree. "
             "Install it (pip install 'gherkin-official>=32,<40'); this check refuses rather "
             "than falling back to a shallow parse, which would answer with the wrong closure."
         ) from missing
@@ -340,7 +340,7 @@ def content_digest(c: Closure) -> str:
     """Tamper evidence for the recorded selection — not a classifier.
 
     What it is *for*: making "a manifest edited to hide an altered scenario"
-    detectable, so the baseline's claim about its own coverage can be checked
+    detectable, so the contract's claim about its own coverage can be checked
     rather than trusted. What decides the tiered response is the differ.
 
     The element's **name is excluded**. Renaming a scenario changes no step

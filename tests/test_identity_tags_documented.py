@@ -1,16 +1,16 @@
-"""The payload documents the identifiers a baseline requires.
+"""The payload documents the identifiers a contract requires.
 
 `GHERKIN_TAGS.md` and `GHERKIN_CONVENTIONS.md` are **copied into every target
 repository** by `govkit apply`. For most projects they are the only Gherkin
 guidance that ever arrives.
 
 Until now neither mentioned `@rule:` or `@scenario:` — the identifiers a
-behavioral baseline requires and whose absence it refuses (`id_source:
-derived` is rejected by `validate_baseline` — note the schema *permits* it,
+behavior contract requires and whose absence it refuses (`id_source:
+derived` is rejected by `validate_contract` — note the schema *permits* it,
 because the field has to be able to express it). A team following
 the installed conventions exactly authored none of them, and the entire
 behavior contract was unreachable to them: `inspect-package` flags every
-element and a baseline can bind nothing.
+element and a contract can bind nothing.
 
 The rule with teeth has to ship with the thing that enforces it. This test is
 what keeps it shipped.
@@ -27,7 +27,7 @@ import pytest
 DOCS = pathlib.Path("docs/backend/architecture")
 TAGS = DOCS / "GHERKIN_TAGS.md"
 CONVENTIONS = DOCS / "GHERKIN_CONVENTIONS.md"
-SCHEMA = pathlib.Path("governance/schemas/behavioral_baseline.schema.json")
+SCHEMA = pathlib.Path("governance/schemas/behavior_contract.schema.json")
 
 SECTION = "## Identity Tags"
 
@@ -75,13 +75,13 @@ def test_a_derived_identifier_is_actually_refused():
     value of the `id_source` enum, and has to be, or the field could not
     express a derived identity at all.
 
-    The refusal is in `validate_baseline` — the cross-field checker — and
+    The refusal is in `validate_contract` — the cross-field checker — and
     that is where it has to be tested. Two layers, two jobs; asserting
     against the wrong one is how a guarantee quietly stops holding.
     """
-    from cli.baseline import validate_baseline
+    from cli.behavior_contract import validate_contract
 
-    baseline = {
+    contract = {
         "version": 1,
         "commitment_key": "k",
         "opportunity": {"opportunity_ref": "O", "outcome": "x"},
@@ -92,17 +92,17 @@ def test_a_derived_identifier_is_actually_refused():
                                "content_digest": "sha256:" + "0" * 64}],
     }
 
-    errors, _ = validate_baseline(baseline)
+    errors, _ = validate_contract(contract)
 
     assert any("derived" in error for error in errors), errors
 
 
-def test_the_same_baseline_with_an_authored_identifier_passes():
+def test_the_same_contract_with_an_authored_identifier_passes():
     """The other half. A refusal test that never sees the accepting case
     cannot distinguish "refuses derived" from "refuses everything"."""
-    from cli.baseline import validate_baseline
+    from cli.behavior_contract import validate_contract
 
-    baseline = {
+    contract = {
         "version": 1,
         "commitment_key": "k",
         "opportunity": {"opportunity_ref": "O", "outcome": "x"},
@@ -113,7 +113,7 @@ def test_the_same_baseline_with_an_authored_identifier_passes():
                                "content_digest": "sha256:" + "0" * 64}],
     }
 
-    errors, _ = validate_baseline(baseline)
+    errors, _ = validate_contract(contract)
 
     assert not errors, errors
 

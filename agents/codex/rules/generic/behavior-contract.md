@@ -14,7 +14,7 @@ These rules apply to all files in the project, **conditionally**.
 ## What a behavior contract changes
 
 Under a contract, the feature's behavior is a **versioned commitment**, not a
-description of it. A *baseline* binds the exact Rules and scenarios to an
+description of it. A *contract* binds the exact Rules and scenarios to an
 immutable source revision by digest, and somebody with product authority
 approved **that** revision — not the working tree you are looking at, and not
 your reading of it.
@@ -28,28 +28,28 @@ Two things follow, and they are the whole rule:
 
 ## Before planning or implementing
 
-**1. Load the approved baseline** named in the feature's commitment package,
+**1. Load the approved contract** named in the feature's commitment package,
 and plan from it rather than from the feature folder alone. Both commands
 below need its path; neither has a default.
 
 **2. Check the working tree against it.** Local, no network:
 
 ```
-govkit validate-baseline --target . --baseline <path to the approved baseline>
+govkit validate-contract --target . --contract <path to the approved contract>
 ```
 
-**If the baseline lists more than one entry under `sources`, that form
-refuses.** A cross-repository baseline needs a checkout for each one, named
+**If the contract lists more than one entry under `sources`, that form
+refuses.** A cross-repository contract needs a checkout for each one, named
 by its `source_key`, and the flag repeats:
 
 ```
-govkit validate-baseline --target . --baseline <path> \
+govkit validate-contract --target . --contract <path> \
   --source <source_key>=<path to that checkout> \
   --source <source_key>=<path to that checkout>
 ```
 
 `--target` stands in for a single source and only for a single source. Read
-`sources` in the baseline before assuming the short form applies — the
+`sources` in the contract before assuming the short form applies — the
 refusals you get otherwise are about missing checkouts, not about drift.
 
 If it reports drift, **stop**: the spec in front of you is not the spec that
@@ -58,7 +58,7 @@ was approved, and everything you would plan from it inherits that.
 **3. Check that the approval is still current:**
 
 ```
-govkit verify-authority --target . --baseline <same path> --commitment <id>
+govkit verify-authority --target . --contract <same path> --commitment <id>
 ```
 
 Run it again after any change to the feature's Gherkin — an approval can be

@@ -3,13 +3,13 @@
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
-"""govkit verify-authority — is this baseline currently authorized by the PDG?
+"""govkit verify-authority — is this contract currently authorized by the PDG?
 
 **Opt-in, and off by default.** GovKit is open source and most projects using
 it have no PDG. `.govkit/marker.json` records `authority.source`, absent
 meaning `none`, and a project in that state gets *not applicable* — not a
 failure, not a warning, not a degraded mode. The question does not arise, and
-everything local still works: `govkit validate-baseline` answers whether the
+everything local still works: `govkit validate-contract` answers whether the
 spec drifted from what was approved without touching a network.
 
 **"No PDG" and "PDG unreachable" are different states.** Conflating them is
@@ -105,19 +105,19 @@ def cmd_verify_authority(args: argparse.Namespace) -> None:
         print(
             "not applicable: this project does not verify against a PDG "
             "(.govkit/marker.json has no authority.source = pdg).\n"
-            "`govkit validate-baseline` still checks the spec against its approved "
+            "`govkit validate-contract` still checks the spec against its approved "
             "revision, which needs no PDG."
         )
         sys.exit(0)
 
-    baseline_path = Path(args.baseline).resolve()
-    if not baseline_path.is_file():
-        print(f"baseline file not found: {baseline_path}", file=sys.stderr)
+    contract_path = Path(args.contract).resolve()
+    if not contract_path.is_file():
+        print(f"contract file not found: {contract_path}", file=sys.stderr)
         sys.exit(2)
     try:
-        baseline = json.loads(baseline_path.read_text(encoding="utf-8"))
+        contract = json.loads(contract_path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as unreadable:
-        print(f"baseline file could not be read: {unreadable}", file=sys.stderr)
+        print(f"contract file could not be read: {unreadable}", file=sys.stderr)
         sys.exit(2)
 
     base_url = os.environ.get(URL_ENV)
@@ -134,7 +134,7 @@ def cmd_verify_authority(args: argparse.Namespace) -> None:
     if not token:
         # Undetermined, not rejection: no credential means the question could
         # not be asked, and answering "not authorized" would send someone to
-        # re-approve a baseline that is fine.
+        # re-approve a contract that is fine.
         result = Result(
             Outcome.UNDETERMINED,
             f"no verification credential: set {TOKEN_ENV} to a read-only PDG token",
@@ -148,7 +148,7 @@ def cmd_verify_authority(args: argparse.Namespace) -> None:
             return status
 
         try:
-            result = verify(baseline, commitment_id=args.commitment, fetch=fetch)
+            result = verify(contract, commitment_id=args.commitment, fetch=fetch)
         except _NoSuchCommitment as absent:
             result = Result(
                 Outcome.NOT_AUTHORIZED,
@@ -192,17 +192,17 @@ def register(subparsers) -> None:
     """Register the `verify-authority` subcommand and its arguments."""
     p = subparsers.add_parser(
         "verify-authority",
-        help="Check whether the PDG currently authorizes this baseline",
+        help="Check whether the PDG currently authorizes this contract",
     )
     p.add_argument("--target", required=True, help=paths.TARGET_HELP)
-    p.add_argument("--baseline", required=True, help="Path to the baseline JSON")
+    p.add_argument("--contract", required=True, help="Path to the contract JSON")
     p.add_argument(
         "--require-authority", action="store_true",
         help="Fail if this project is not configured to verify against a PDG. For a "
              "protected boundary, so a change to the marker cannot disable the gate.",
     )
     p.add_argument("--commitment", default=None,
-                   help="The commitment id the PDG recorded for this baseline")
+                   help="The commitment id the PDG recorded for this contract")
     p.add_argument(
         "--enforce", action="store_true",
         help="Fail closed: exit non-zero unless the PDG confirms current authority. "

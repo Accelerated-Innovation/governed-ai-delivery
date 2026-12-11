@@ -104,6 +104,34 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `--base` the baseline's commit is the base. A repository with no such tag is
   judged as before, with unchanged output. The `loop-engineering` feature and
   goal skills name the new reason.
+- **The commitment side is renamed from "baseline" to "contract"** (#310).
+  "Baseline" now means only the `baseline/*` Git tag. There is no
+  compatibility layer: the old names are gone, so change each one you use.
+  - Command: `govkit validate-baseline` is `govkit validate-contract`.
+  - Option: `--baseline <path>` is `--contract <path>` on
+    `govkit validate-contract` and `govkit verify-authority`. The `--baseline`
+    option of `govkit baseline check`, `govkit verification-run build`,
+    `govkit discover` and `govkit maintain` is a different option and is
+    unchanged.
+  - File: `commitments/<key>/baseline.json` is
+    `commitments/<key>/contract.json`. Rename the file in each package.
+    `govkit verify-contract` fails with a message that names a package still
+    holding only the old file. The file's content and digest do not change.
+  - Schema: `governance/schemas/behavioral_baseline.schema.json` is
+    `behavior_contract.schema.json`, its guide
+    `BEHAVIORAL_BASELINE_CONTRACT.md` is `BEHAVIOR_CONTRACT.md`, and the
+    fixtures folder `governance/fixtures/behavioral-baseline/` is
+    `behavior-contract/`.
+  - Modules: `cli/baseline.py` is `cli/behavior_contract.py`,
+    `cli/baseline_check.py` is `cli/contract_check.py` and
+    `cli/cmd_validate_baseline.py` is `cli/cmd_validate_contract.py`.
+  - Guidance: the behavior-contract rule and the six planning and preflight
+    skills of all three agents name the new command, option and file. Run
+    `govkit upgrade` to receive them.
+  - Unchanged: the `baseline_digest` field the graph answers with, and every
+    setting name.
+  - The `aipos-feature-create` skill, outside this repository, still names
+    `baseline.json` at its commit 439b68e and must change in step.
 - **`ci/{github,azure}/verification-run.yml` take a client identifier and
   secret, and no stored token** (#308). Replace the
   `GOVKIT_PDG_SERVICE_TOKEN` secret with `GOVKIT_PDG_SERVICE_CLIENT_ID` and
