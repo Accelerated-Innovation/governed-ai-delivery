@@ -255,7 +255,7 @@ Three engine packages already merged (the engine's pull request 335) are in step
 |---|---|---|---|
 | B1 | #296 | merged (pull request 325) | The rule, the six planning skills and the eleven Codex `AGENTS.md` files read `authority.source` from `.govkit/marker.json`, identically for all three agents. `govkit doctor` D021 warns when the copy in `skill_context.yaml` differs. `tests/test_behavior_contract_rule.py`, `tests/test_planning_skills_contract.py`, `tests/test_doctor.py` (D021) and `tests/wheel_authority_source_smoke.py` (six installs, three agents, from a clean wheel). Not tried with a running agent |
 | B2 | #308 | merged (pull request 326) | `cli/pdg_transport.py` carries every call; `pdg_client.py` and `verification_push.py` use it and keep their messages and exit statuses. `cli/pdg_signin.py` exchanges client credentials for a token; `verification-run push` uses it. Both templates take the client identifier and secret and no stored token. ADR 0036. `tests/test_pdg_transport.py`, `tests/test_pdg_signin.py`, `tests/test_verification_push.py`, `tests/test_verification_run_template.py`, `verification_run` in `tests/wheel_evidence_smoke.py`. No identity provider and no graph was reached. Open in ADR 0036: the setting names, sign-in for the read credential, the `resource` check |
-| B3 | #309 | in review (pull request 328), not merged | Resolver, comparer, `govkit baseline check`, guidance for all three agents, ADR 0037. `verification-run build`, `conform --feature` and the pipeline templates do not use it yet |
+| B3 | #309 | merged (pull request 328) | Resolver, comparer, `govkit baseline check`, guidance for all three agents, ADR 0037. `verification-run build`, `conform --feature` and the pipeline templates do not use it yet |
 | B3a | #306 | open | |
 | B3b | #307 | open | |
 | B3c | #310 | open | |
@@ -266,7 +266,7 @@ Three engine packages already merged (the engine's pull request 335) are in step
 | B7 | #314 | blocked: engine package 41 (#340) | |
 | B8 | #315 | open | |
 | B9 | #316 | merged (pull request 331) | Schema, two examples, doctor D022 (a warning), `docs/DEVELOPMENT_TOKEN.md`. The fields are copied from `aipos-plugins` at commit 439b68e. `conform --feature` does not read a token |
-| B10 | #322 | in review (pull request 329), not merged | Pack 2.0.0 names `claude-code` alone. Refinement answers: the existing `agents` manifest field is used; refused at resolution; an earlier Codex or Copilot install keeps its files and a later apply is refused; the skill sources are unchanged |
+| B10 | #322 | merged (pull request 329) | Pack 2.0.0 names `claude-code` alone. Refinement answers: the existing `agents` manifest field is used; refused at resolution (a profile that pins the earlier version gets `unavailable-pin` first, where no source holds that version, as with the bundled catalog); an earlier Codex or Copilot install keeps its files and a later apply is refused; the skill sources are unchanged |
 | — | #317 | merged (pull request 330) | Reproduced: the bound output directory refused any `..`. A `..` is now accepted where it names the same directory read as text and followed on disk |
-| — | #318 | in review (pull request 332), not merged | The refusal is deliberate (ADR 0002); the message and the guide now name the supported step. |
+| — | #318 | merged (pull request 332) | The refusal is deliberate (ADR 0002); the message and the guide now name the supported step. |
 | — | #319, #320 | open | |
