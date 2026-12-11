@@ -44,7 +44,8 @@ def stated(output) -> Path:
                 kept.pop()
     except FileNotFoundError:
         raise DocumentError("Assessment output directory does not exist") from None
-    except OSError as exc:
+    except (OSError, RuntimeError) as exc:
+        # Before Python 3.13 a link that leads back to itself is a RuntimeError.
         raise DocumentError(
             f"Assessment output directory cannot be read: {type(exc).__name__}"
         ) from None
