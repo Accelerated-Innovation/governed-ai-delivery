@@ -1,6 +1,6 @@
 # Baseline and contract plan
 
-Status: in progress. B1 is in review; nothing else is implemented. Section 9 is the record.
+Status: in progress. B1 to B4, B9 and B10 are merged; B5 to B7 wait for the engine; B8, #319 and #320 are open. Section 9 is the record.
 Plan version: 0.6.
 Prepared: 2026-12-09. Revised: 2026-12-10 (D15 to D22, Section 5.7).
 Baseline inspected: govkit 0.24.0, commit 649b097; `discovery-engine` `main` after its pull request 335, read-only.
@@ -259,7 +259,7 @@ Three engine packages already merged (the engine's pull request 335) are in step
 | B3a | #306 | merged (pull request 334) | `build` compares every feature with the baseline tag, withholds a drifted feature whole (`definition-changed`), lists `drift` and exits 3. Both templates post nothing on 3. ADR 0038 |
 | B3b | #307 | merged (pull request 335) | `baseline:definition` joins a judged feature's checks when a baseline tag resolves; `definition-not-baselined` escalates first; `--baseline` overrides; no tag adds nothing. ADR 0039. Refinement answers: derived from Git with an override, never a file in the tree; escalate with its own code; one comparer serves `build` too |
 | B3c | #310 | merged (pull request 336) | Command, option, file, schema, fixtures, modules, the rule and six skills of all three agents. No compatibility layer; `verify-contract` names a package left under `baseline.json`. `aipos-feature-create` still names `baseline.json` at 439b68e and must change in step (D20) |
-| B4 | #311 | in review (pull request 337), not merged | `baseline_publish.py`, `govkit baseline publish`, ADR 0040, `docs/BASELINE_PUBLISH.md`, one guidance sentence for all three agents. The engine route exists (`POST /v1/requirements/ingest`, discovery-engine 07d597a). Counts are not compared and the digest contract version is not printed; no test reaches a real graph |
+| B4 | #311 | merged (pull request 337) | `baseline_publish.py`, `govkit baseline publish`, ADR 0040, `docs/BASELINE_PUBLISH.md`, one guidance sentence for all three agents. The engine route exists (`POST /v1/requirements/ingest`, discovery-engine 07d597a). Counts are not compared and the digest contract version is not printed; no test reaches a real graph |
 | B5 | #312 | blocked: engine package 38 (#337), engine package 39 (#338) | |
 | B6 | #313 | blocked: engine package 37 (#336) | |
 | B6a | #305 | blocked: engine package 34 | |
