@@ -46,6 +46,7 @@ from pathlib import Path
 
 from . import (
     baseline_drift,
+    baseline_tree,
     evidence_record,
     evidence_report,
     scenario_identity,
@@ -60,6 +61,7 @@ SCHEMA = "verification-run"
 CONTRACT_VERSION = 2
 MEASUREMENT_VERSION = 2  # the first contract version that accepts a measurement
 RESULT_BUDGET = 5000
+_NAMED = 50  # features named in the account before the rest are counted
 ARTIFACT_REFERENCE_MAX = 2048
 BUILD_REFERENCE_MAX = 2048
 TAG_MAX = 255
@@ -81,6 +83,7 @@ TREE_NOT_CLEAN = "tree-not-clean"
 FEATURE_UNREADABLE = "feature-unreadable"
 BASELINE_UNREADABLE = "baseline-unreadable"
 SKIPS_UNMARKED = "skips-unmarked"
+DEFINITION_CHANGED = "definition-changed"
 # A public contract: add, never rename.
 CODES = (
     NOT_IN_BASELINE,
@@ -91,7 +94,10 @@ CODES = (
     FEATURE_UNREADABLE,
     BASELINE_UNREADABLE,
     SKIPS_UNMARKED,
+    DEFINITION_CHANGED,
 )
+# How a requirement differs from its baseline. A public contract: add, never rename.
+DRIFT_CODES = (baseline_drift.ADDED, baseline_drift.REVISED, baseline_drift.REMOVED)
 SEVERAL_MEASUREMENTS = "several-measurements"
 METRIC_OR_UNIT_NOT_STATED = "metric-or-unit-not-stated"
 METRIC_NOT_ACCEPTED = "metric-not-accepted"
@@ -105,12 +111,15 @@ SCORE_CODES = (
     CURRENCY_NOT_STATED,
     VALUE_NOT_ACCEPTED,
 )
-EXIT_BUILT, EXIT_NOTHING, EXIT_REFUSED = 0, 1, 2
+# 3 comes first: a feature drifted, whether or not another feature's results were built.
+EXIT_BUILT, EXIT_NOTHING, EXIT_REFUSED, EXIT_DRIFTED = 0, 1, 2, 3
 
 LIMITATIONS = (
     "The request is a projection of local result files. It is not proof that tests ran.",
     "The baseline was read from the tag in this checkout. The graph decides what it "
     "indexed and may still refuse the run.",
+    "A feature whose scenarios or criteria differ from the baseline tag is left out whole. "
+    "The comparison is by identifier and revision digest; it does not judge the change.",
     "The baseline's revision digest contract version was stated by the caller, not read "
     "from the graph. A wrong one is refused only where it changes a digest that is sent.",
     "A score is included only for an evaluation result with exactly one measurement the "
@@ -214,12 +223,17 @@ def project(
     baselines: Mapping[str, dict | None],
     facts: Facts,
     record: Mapping | None,
+    drift: Sequence[baseline_drift.Difference] = (),
 ) -> dict:
     """The verification-run document for these evidence reports. Raises `RunError`.
 
     Pure. `baselines` maps a feature's name to `baseline_of` for it; `record`
-    is the evidence record the reports were checked against, or None.
+    is the evidence record the reports were checked against, or None. `drift`
+    is every requirement added, revised or removed since the baseline: a
+    feature it names sends nothing.
     """
+    drift = [d for d in drift if d.code in DRIFT_CODES]
+    drifted = {d.feature for d in drift}
     results: list[dict] = []
     left_out: list[dict] = []
     scores_left_out: list[dict] = []
@@ -244,7 +258,9 @@ def project(
                 "version than the baseline's"
             )
         before = len(results), len(left_out)
-        reason = _feature_reason(report, record)
+        # The definition is judged before the results: results for a definition
+        # the baseline does not hold are not the baseline's results.
+        reason = DEFINITION_CHANGED if name in drifted else _feature_reason(report, record)
         if reason is not None:
             leave(name, reason)
         else:
@@ -315,6 +331,15 @@ def project(
         "features": features,
         "left_out": left_out,
         "scores_left_out": scores_left_out,
+        "drift": [
+            {
+                "feature": d.feature,
+                "requirement_id": d.requirement_id,
+                "kind": d.kind,
+                "change": d.code,
+            }
+            for d in sorted(drift, key=lambda d: (d.feature, d.requirement_id))
+        ],
         "summary": {
             "features": len(features),
             "sent": len(results),
@@ -327,6 +352,10 @@ def project(
                     code: sum(1 for entry in scores_left_out if entry["reason"] == code)
                     for code in SCORE_CODES
                 },
+            },
+            "drift": {
+                "features": len(drifted),
+                "changes": {code: sum(1 for d in drift if d.code == code) for code in DRIFT_CODES},
             },
         },
         "limitations": list(LIMITATIONS),
@@ -404,7 +433,9 @@ def _measurement(result: Mapping) -> tuple[dict | None, str | None]:
 
 
 def exit_code(document: Mapping) -> int:
-    """0 when a request was built, 1 when there is nothing that can be sent."""
+    """3 when a feature drifted, else 0 for a built request and 1 for nothing to send."""
+    if document.get("drift"):
+        return EXIT_DRIFTED
     return EXIT_BUILT if document["request"] is not None else EXIT_NOTHING
 
 
@@ -414,16 +445,21 @@ def build(
     *,
     observe=None,
     read: Callable[[str], bytes | None] | None = None,
+    listed: Sequence[str] | None = None,
 ) -> dict:
     """Read the target's features and its baseline tag, and project them. Raises `RunError`.
 
-    `observe` identifies the working tree, and `read(path)` returns the bytes
-    a path under the target has at the baseline, or None. Both default to Git.
+    `observe` identifies the working tree, `read(path)` returns the bytes a
+    path under the target has at the baseline, or None, and `listed` names the
+    features the baseline holds. All default to Git; a caller that gives
+    `read` and no `listed` states that the baseline holds no other feature.
     """
     target = Path(target).resolve()
     if read is None:
         try:
             commit = tree_identity.tag_commit(target, facts.baseline_tag)
+            if listed is None:
+                listed = baseline_tree.features_at(target, commit)
         except tree_identity.Unavailable as exc:
             raise RunError(f"the baseline cannot be read: {exc}") from None
 
@@ -455,7 +491,31 @@ def build(
             )
         except tree_identity.Unavailable:
             baselines[name] = None
-    return project(reports, baselines, facts, record)
+    drift = _drift(target, sorted({*names, *(listed or ())}), read, facts.digest_version)
+    return project(reports, baselines, facts, record, drift)
+
+
+def _drift(
+    target: Path, names: Sequence[str], read: Callable[[str], bytes | None], digest_version: int
+) -> tuple[baseline_drift.Difference, ...]:
+    """Every requirement added, revised or removed since the baseline, for these features.
+
+    Every feature is compared, whether or not it has a result: a scenario
+    added since the baseline may have none. A side that cannot be read is not
+    drift here; its feature keeps the reason it already had.
+    """
+    compared = {}
+    for name in names:
+        try:
+            at_baseline = baseline_drift.Files(
+                read(f"features/{name}/{evidence_report.DEFINITION}"),
+                read(f"features/{name}/{evidence_report.CRITERIA}"),
+            )
+        except tree_identity.Unavailable:
+            at_baseline = baseline_drift.Files(None, None, unreadable=True)
+        compared[name] = (baseline_tree.tree_files(target, name), at_baseline)
+    found = baseline_drift.assess(compared, digest_version).differences
+    return tuple(d for d in found if d.code in DRIFT_CODES)
 
 
 def render(document: Mapping) -> str:
@@ -478,4 +538,25 @@ def render(document: Mapping) -> str:
         ]
     if document["request"] is None:
         lines.append("  Nothing can be sent.")
+    drift = document.get("drift") or []
+    if drift:
+        tag = (document["request"] or {}).get("baseline_tag")
+        names = sorted({entry["feature"] for entry in drift})
+        lines.append(
+            f"{len(names)} feature(s) changed since the baseline{f' {tag}' if tag else ''} "
+            "and send nothing:"
+        )
+        for name in names[:_NAMED]:
+            counts = [
+                f"{sum(1 for e in drift if e['feature'] == name and e['change'] == code)} {code}"
+                for code in DRIFT_CODES
+                if any(e["feature"] == name and e["change"] == code for e in drift)
+            ]
+            lines.append(f"  {name}: {', '.join(counts)}")
+        if len(names) > _NAMED:
+            lines.append(f"  and {len(names) - _NAMED} more")
+        lines.append(
+            "A definition that changed after the baseline needs a new baseline before its "
+            "results are sent. A person tags it; GovKit creates no tag."
+        )
     return "\n".join(lines)

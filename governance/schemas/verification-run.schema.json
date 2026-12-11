@@ -210,6 +210,9 @@
             },
             "skips-unmarked": {
               "$ref": "#/$defs/count"
+            },
+            "definition-changed": {
+              "$ref": "#/$defs/count"
             }
           }
         },
@@ -258,6 +261,40 @@
               }
             }
           }
+        },
+        "drift": {
+          "description": "How many features drifted, and how many requirements changed each way. Absent in a document written before drift was reported.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "features",
+            "changes"
+          ],
+          "properties": {
+            "features": {
+              "$ref": "#/$defs/count"
+            },
+            "changes": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "added",
+                "revised",
+                "removed"
+              ],
+              "properties": {
+                "added": {
+                  "$ref": "#/$defs/count"
+                },
+                "revised": {
+                  "$ref": "#/$defs/count"
+                },
+                "removed": {
+                  "$ref": "#/$defs/count"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -267,6 +304,42 @@
       "items": {
         "type": "string",
         "minLength": 1
+      }
+    },
+    "drift": {
+      "description": "Every requirement added, revised or removed since the baseline tag, in feature and identifier order. A feature named here sent nothing. Absent in a document written before drift was reported.",
+      "type": "array",
+      "maxItems": 100000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "feature",
+          "requirement_id",
+          "kind",
+          "change"
+        ],
+        "properties": {
+          "feature": {
+            "$ref": "#/$defs/feature"
+          },
+          "requirement_id": {
+            "$ref": "#/$defs/identifier"
+          },
+          "kind": {
+            "enum": [
+              "test",
+              "evaluation"
+            ]
+          },
+          "change": {
+            "enum": [
+              "added",
+              "revised",
+              "removed"
+            ]
+          }
+        }
       }
     }
   },
@@ -299,7 +372,8 @@
         "tree-not-clean",
         "feature-unreadable",
         "baseline-unreadable",
-        "skips-unmarked"
+        "skips-unmarked",
+        "definition-changed"
       ]
     },
     "score_reason": {

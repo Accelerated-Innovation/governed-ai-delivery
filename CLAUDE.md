@@ -195,10 +195,11 @@ A change is rarely one file. Changing a schema means updating starter templates 
 - **Copied rules.** The patterns and limits come from `discovery-engine` (`src/engine/domain/verification.py` and `findings.py`), contract version 2. Do not loosen them.
 - **Scores (ADR 0035).** Only an evaluation result that passed or failed, with exactly one measurement inside the engine's bounds, carries it. Any other score travels as an outcome only and is listed in `scores_left_out`; never leave the result out for its score, and never choose among several. `SCORE_CODES` is a public contract. No currency code is sent: do not add one without the field in the results file.
 - **`contract_version` is the lowest version that accepts the request,** 2 only when a result carries a measurement. `build` never asks the engine which it accepts.
-- **The baseline is the tag.** `tree_identity.tag_commit` reads only `refs/tags/`; `file_at` refuses links, directories and large files. A result the tag does not hold at that revision is left out, never sent.
+- **The baseline is the tag.** `tree_identity.tag_commit` reads only `refs/tags/`; `file_at` refuses links, directories and large files. A feature the tag does not hold at the same revisions is left out whole, never sent.
 - **What counts.** Only results whose record is current and whose recorded tree was clean. The commit and `executed_at` come from the record, so a rebuilt run is identical. Do not use the clock.
-- **Public contract.** `CODES`, the document kind, the option names and the exit codes (0, 1, 2): add, never rename.
-- **Keep aligned.** The schema, `CODES` and `SCORE_CODES` (a test keeps them equal), the bundled example (it must equal the real output for its inputs), `tests/test_verification_run.py` and `verification_run` in `tests/wheel_evidence_smoke.py`.
+- **Drift stops the build (ADR 0038).** Every feature is compared with the tag through `baseline_drift.py`, whether or not it has results. A feature with a requirement added, revised or removed sends nothing (`definition-changed`), `drift` lists the changes by identifier, and the exit status is 3 whatever else was built. A side that cannot be read is not drift. Do not go back to sending the rest of a drifted feature, and do not make 3 pass in a template.
+- **Public contract.** `CODES`, `DRIFT_CODES`, the document kind, the option names and the exit codes (0, 1, 2, 3): add, never rename.
+- **Keep aligned.** The schema, `CODES`, `SCORE_CODES` and `DRIFT_CODES` (tests keep them equal), the two bundled examples (each must equal the real output for its inputs), `tests/test_verification_run.py` and `verification_run` in `tests/wheel_evidence_smoke.py`.
 
 `verification_push.py` backs `govkit verification-run push` (ADR 0032): the one write GovKit makes to the graph.
 
@@ -237,7 +238,7 @@ A change is rarely one file. Changing a schema means updating starter templates 
 - **`definition_change.py` is separate.** It stays on digest contract version 1 and compares with `--base`.
 - **Public contract.** `CODES` in both modules, the option names and the exit codes (0, 1, 2): add, never rename.
 - **One guidance block.** The section `## Baseline tag (skip unless this project has one)` is byte-identical in the behavior-contract rule, the four planning skills and the level 4 and 5 entry instructions of all three agents; `tests/test_baseline_guidance.py` keeps it so. It applies only when the project has a `baseline/*` tag. The rule's opening exempts the section from the rule's own graph condition; keep that. Exit 0 is worded as what the check compares: do not restore "every definition equals the baseline".
-- **Not yet.** `verification-run build` (#306) and the pipeline templates (#312) do not use the resolver. `conform --feature` does (ADR 0039).
+- **Not yet.** `verification-run build` uses the comparer against the tag it is given (ADR 0038) and `conform --feature` uses the resolver (ADR 0039); the pipeline templates (#312) do not use the resolver.
 - **Not verified.** No test shows that an agent follows the guidance.
 - **Keep aligned.** `tests/test_baseline_tag.py`, `tests/test_baseline_drift.py`, `tests/test_baseline_tree.py`, `tests/test_baseline_guidance.py` and `tests/wheel_baseline_smoke.py` (all three agents).
 
