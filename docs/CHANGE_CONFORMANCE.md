@@ -313,6 +313,22 @@ The feature's [evidence report](EVIDENCE_REPORT.md) joins the change report as a
 
 With `--feature`, a run that could not start exits 2. A feature name that matches no feature directory is one such case. `evidence:feature` is reserved: a run with `--feature` is refused when the accepted configuration or a pack uses that identifier for its own check.
 
+#### The definition and the baseline tag
+
+When the repository has a `baseline/*` tag behind the current commit, a run with `--feature` also compares the feature's `acceptance.feature` and `eval_criteria.yaml` with the same files at that tag, as the required check `baseline:definition`. It is the comparison [`govkit baseline check`](BASELINE_CHECK.md) makes, for the one feature.
+
+- **Any difference fails the check,** an added scenario too: results are counted against the baseline. The answer is `escalate` with the reason `definition-not-baselined`, whatever else is open. A new baseline is a person's step; GovKit creates no tag.
+- **`--baseline TAG` names another tag.** It must be a tag, and it needs `--feature`. A name that is not a tag exits 2.
+- **No tag, no check.** A repository with no `baseline/*` tag behind the commit, and no stated tag, is judged as before: no check is added and the output is unchanged.
+- **A tag that cannot be chosen is unknown.** Two nearest tags leave the check unknown, and a person states one with `--baseline`. Without `--base`, the run exits 2 and names the tags.
+- **A shallow clone that holds a `baseline/*` tag off its history is unknown,** even when another tag is reachable. The tag may be behind a parent the clone cut off, and it could be the nearest baseline or a second nearest one. Fetch the full history and the tags, or state the tag with `--baseline`. Without `--base`, the run exits 2 and says so. A shallow clone that holds no `baseline/*` tag is read as a project without a baseline, because nothing local tells the two apart: a pipeline that judges a feature against a baseline must fetch the tags.
+- **At most 50 differences are named.** When there are more, a last line counts the rest. `govkit baseline check` names at most 50 as well, so read the rest from Git: `git diff <tag> -- features/<name>`. That command leaves out a file Git does not track yet; `git status -- features/<name>` lists those, and each is read as it is. Run both in the target directory.
+- **A side that cannot be read is unknown,** not a pass.
+- **Without `--base`, the baseline's commit is the base.** The change is then everything since the baseline. With no baseline, `--base` is required as before.
+- **It reads Git and files only.** No graph is needed, and `change:definition` still compares with `--base`.
+
+`baseline:definition` is reserved in the same way as `evidence:feature`, but only in a run that adds the check: a project with no baseline may keep a configured check of that name. A configured check named in the per-feature form, `<check>[<name>]` for `evidence:feature`, `feature:<identifier>` or `baseline:definition`, is refused in any run that judges a feature: its result would be left out of the answer as another feature's. The limits of the comparison are those in the [baseline check guide](BASELINE_CHECK.md#limits): a tag above `Feature:` and data-form criteria are not compared.
+
 Every reason is listed. The state is the first of these that applies:
 
 1. `escalate` when a reason in the first table below is present. A person is needed now, whatever else is open.
@@ -325,6 +341,7 @@ A person is needed now:
 | Code | Meaning |
 |---|---|
 | `definition-changed` | `change:definition` failed: the change removed or altered part of the definition |
+| `definition-not-baselined` | `baseline:definition` failed: the feature's scenarios or criteria differ from the baseline tag |
 | `protected-changed` | `change:protected` failed: the change altered an existing test or a protected file |
 | `result-error` | A test or evaluation ended in an error |
 | `evidence-unreadable` | A definition or result file could not be read |

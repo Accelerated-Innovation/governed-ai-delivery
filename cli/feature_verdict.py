@@ -7,8 +7,9 @@ beside it, and lists every reason the feature is not done. Each reason says who
 can act on it: the agent (`continue`) or a person (`escalate`). The state is the
 first that applies:
 
-1. `escalate` when the change altered the definition or a protected file, or
-   the evidence is in error. A person is needed now, whatever else is open.
+1. `escalate` when the change altered the definition or a protected file, the
+   definition differs from its baseline tag, or the evidence is in error. A
+   person is needed now, whatever else is open.
 2. `continue` when anything is left that the agent can do.
 3. `escalate` when what is left needs a person.
 4. `done` when there is no reason at all.
@@ -27,12 +28,17 @@ STATES = (DONE, CONTINUE, ESCALATE)
 # 2 is left for an invocation that could not run.
 EXIT_CODES = {DONE: 0, CONTINUE: 1, ESCALATE: 3}
 EVIDENCE_CHECK = "evidence:feature"
+BASELINE_CHECK = "baseline:definition"
 
 # A public contract: add, never rename. The order is the order of a report.
 _NOW = {
     "definition-changed": (
         "the change removed or altered part of the definition it is judged by",
         "A person must confirm the change to the definition, or it must be restored.",
+    ),
+    "definition-not-baselined": (
+        "the definition differs from the baseline it is judged against",
+        "A person must tag a new baseline for this definition, or it must be restored.",
     ),
     "protected-changed": (
         "the change altered an existing test or a protected file",
@@ -106,6 +112,7 @@ CODES = tuple(code for _, group in _GROUPS for code in group)
 _CHANGE_CHECKS = {
     "change:definition": "definition-changed",
     "change:protected": "protected-changed",
+    BASELINE_CHECK: "definition-not-baselined",
 }
 _BY_OUTCOME = {
     "error": "result-error",
@@ -185,7 +192,8 @@ def decide(evidence: dict, checks, *, evidence_check: str = EVIDENCE_CHECK) -> d
         if check.id == evidence_check:
             continue
         if check.state == "fail":
-            add(_CHANGE_CHECKS.get(check.id, "check-failed"), check=check.id)
+            # A check of one feature among several is named `<check>[<feature>]`.
+            add(_CHANGE_CHECKS.get(check.id.partition("[")[0], "check-failed"), check=check.id)
         elif check.required and check.errored:
             add("check-error", check=check.id)
         elif check.required and check.state != "pass":
