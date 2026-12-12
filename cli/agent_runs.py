@@ -79,6 +79,14 @@ def _schema() -> dict:
         raise RecordError("the run record schema cannot be read from this installation") from exc
 
 
+def check_count(given: int) -> None:
+    """Refuse more records than one build reads. Call it before reading any."""
+    if given > RECORD_BUDGET:
+        raise RecordError(
+            f"{given} run records were given; at most {RECORD_BUDGET} are read in one build"
+        )
+
+
 def load(path: Path) -> dict:
     """Read and validate one run record. Raises `RecordError`; never returns an empty one."""
     path = Path(path)
@@ -153,10 +161,7 @@ def project(
     `RECORD_BUDGET`, or more agent runs or rounds to send than the graph
     accepts in one run, stop the build: which to drop is the caller's choice.
     """
-    if len(records) > RECORD_BUDGET:
-        raise RecordError(
-            f"{len(records)} run records were given; at most {RECORD_BUDGET} are read in one build"
-        )
+    check_count(len(records))
     sent: list[dict] = []
     left_out: list[dict] = []
     for record in records:

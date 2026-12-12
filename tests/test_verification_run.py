@@ -1174,6 +1174,15 @@ class TestRunRecordOption:
         assert code == 2 and out == ""
         assert "run record" in err and "login" not in err
 
+    def test_too_many_records_are_refused_before_one_is_read(
+        self, repo, tmp_path, monkeypatch, capsys
+    ):
+        _results(repo)
+        absent = [tmp_path / f"absent-{n}.json" for n in range(51)]
+        code, out, err = self._command(repo, monkeypatch, capsys, *absent)
+        assert code == 2 and out == ""
+        assert "51 run records were given; at most 50" in err and "cannot be read" not in err
+
     def test_a_missing_record_stops_the_run(self, repo, tmp_path, monkeypatch, capsys):
         _results(repo)
         code, out, _ = self._command(repo, monkeypatch, capsys, tmp_path / "absent.json")

@@ -46,9 +46,11 @@ def cmd_build(args: argparse.Namespace) -> None:
             digest_version=args.digest_contract,
         )
         # None when the option was not given: the document then holds no agent runs at all.
-        records = (
-            [agent_runs.load(Path(path)) for path in args.run_record] if args.run_record else None
-        )
+        records = None
+        if args.run_record:
+            # Counted before any is read, so the bound is on what is read.
+            agent_runs.check_count(len(args.run_record))
+            records = [agent_runs.load(Path(path)) for path in args.run_record]
         document = verification_run.build(target, facts, run_records=records)
     except (verification_run.RunError, ValueError, RecursionError) as exc:
         _refuse(str(exc))
