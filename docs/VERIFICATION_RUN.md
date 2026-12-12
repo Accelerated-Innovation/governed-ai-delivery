@@ -76,6 +76,7 @@ The document is `govkit.verification-run` (`governance/schemas/verification-run.
 - **`drift`** lists every scenario and criterion added, revised or removed since the baseline tag, by identifier. A feature named there sent nothing.
 - **`features`** lists every feature that was read, with how many of its results are sent and left out.
 - **`summary`** counts results, scores, reasons and what the definition states.
+- **`agent_runs_left_out`** and `summary.agent_runs` are present only when a run record was given: see [Agent runs](#agent-runs).
 
 The request holds no scenario title, file path or failure message. A failure's detail stays at the artifact link.
 
@@ -115,6 +116,31 @@ Any other score is not sent. The result still travels with its outcome, and the 
 - **A criterion without a target can still send a score.** The graph stores it and compares it with nothing.
 - **A test result carries no score.**
 - **A score is the project's data.** The metric name and the value leave the repository when the run is posted. Nothing else from the results file does.
+
+## Agent runs
+
+An agent that works in rounds can keep a run record: the rounds it took on a feature, the state and reason codes GovKit printed each time, and why it stopped. The `loop-engineering` pack describes the record and ships its schema. `build` can send that record's codes and counts beside the results, so the graph shows what a passing revision cost.
+
+```bash
+govkit verification-run build ... --run-record ../feature-run.json --run-record ../pull-request-run.json
+```
+
+- **A person names the file.** There is no default path and nothing is searched for. The option may be given more than once; the records are sent in the order given.
+- **One agent run for each feature a record names.** A record that names several features is split. Each agent run holds the rounds that answered its feature: the round number, the state and the reason codes. It also holds the record's kind (`feature` or `pull-request`), the agent's name, the stop code and, when the record has them, the start time and the time of its last update as the end.
+- **Only for a feature the run sends a result for.** Any other feature the record names is listed in `agent_runs_left_out` as `feature-not-sent`.
+- **Codes, counts and times only.** The record holds no free text and none is added. A pull request record's check results and push count are not sent.
+- **It is self-reported and never evidence.** GovKit does not check that a record is true. No result, reason or exit status of `build` depends on one, and the graph changes no verification status because of one.
+- **An unusable record stops the build** with status 2: a file that is missing, a link, over 1 MiB, not a document or outside the pack's schema. It is never read as empty. The message names where the record differs and repeats no value from it.
+- **Without the option nothing changes.** The document holds no `agent_runs` key at all.
+
+| Reason in `agent_runs_left_out` | Meaning |
+|---|---|
+| `feature-not-sent` | The run sends no result for the feature, so there is nothing to carry its agent run |
+| `not-stopped` | The record's `stopped` is false. The graph takes a stop code and no empty one |
+| `agent-not-accepted` | The agent's name does not start with a letter, which the graph requires |
+| `round-repeated` | Two answers for the feature carry the same round number. The graph refuses the whole run for that |
+
+The graph accepts at most 50 agent runs and 5 000 rounds in one run. More than that stops the build with status 2: give fewer records.
 
 ## A definition that changed since the baseline
 
@@ -186,11 +212,13 @@ The command validates the document again and posts its `request`, and nothing el
 A request that states its definition needs a graph on verification run contract version 3, and one that holds a score needs version 2. So the command first reads the graph's `/health`, which needs no token and is sent none.
 
 - **Version 3 or later:** the request is posted as built.
-- **Version 2:** the request is posted without `definition` and `revision_digest_contract_version`, and the command says so. A graph before version 3 refuses a request that holds them. `build` has already compared the definition with the baseline tag.
+- **Version 2:** the request is posted without `definition`, `revision_digest_contract_version` and `agent_runs`, and the command says so. A graph before version 3 refuses a request that holds them. `build` has already compared the definition with the baseline tag.
 - **Version 1, or a body that states no version:** the request is also posted without its measurements.
 - **No usable answer:** nothing is posted and the status is 3.
 
 A request built by an earlier GovKit, with no score and no stated definition, is posted without that read. A graph on version 3 refuses it: build the run again.
+
+A refusal that names the agent runs, such as `VERIFICATION_INVALID` with `agent_runs.stop` or `PAYLOAD_TOO_LARGE` with a bound, is printed with that key and, for a bound, its two numbers. To send the results alone, build the run again without `--run-record`.
 
 The graph can change version while it is being released. If its refusal states another version than `/health` reported, the command says so: push the same run again. It does not retry by itself.
 

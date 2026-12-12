@@ -10,6 +10,8 @@ The feature file has no `Background`, so its digests are the same under both ver
 
 `request.definition` states all eight requirements of the feature, the five with a result and the three without. A request that states its definition needs a graph on verification run contract version 3, so the document states `contract_version` 3. The two evaluation results carry their measured scores. `scores_left_out` is empty: each criterion has one measurement the graph accepts.
 
-Only `request` would be sent to the Product Definition Graph. `tests/test_verification_run.py` rebuilds both files from their inputs and compares them; `tests/wheel_evidence_smoke.py` validates them from a clean wheel.
+`verification-run-agent-runs.json` is the first build again with `--run-record` naming the `loop-engineering` pack's example record, `extensions/loop-engineering/examples/run-record.json`. The results are the same. `request.agent_runs` holds one self-reported agent run of two rounds for the feature, `agent_runs_left_out` is empty and `summary.agent_runs` counts them. `build` exits 0 for it.
+
+Only `request` would be sent to the Product Definition Graph. `tests/test_verification_run.py` rebuilds all three files from their inputs and compares them; `tests/wheel_evidence_smoke.py` validates them from a clean wheel.
 
 The repository, run reference, addresses, commit and time identify nothing outside this example.

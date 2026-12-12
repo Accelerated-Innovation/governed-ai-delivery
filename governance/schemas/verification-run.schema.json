@@ -315,6 +315,56 @@
               "minimum": 0
             }
           }
+        },
+        "agent_runs": {
+          "description": "How many agent runs and rounds the request carries, and how many agent runs were left out. Present only in a document built with a run record.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sent",
+            "rounds",
+            "left_out",
+            "reasons"
+          ],
+          "properties": {
+            "sent": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 50
+            },
+            "rounds": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 5000
+            },
+            "left_out": {
+              "$ref": "#/$defs/count"
+            },
+            "reasons": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "feature-not-sent",
+                "not-stopped",
+                "agent-not-accepted",
+                "round-repeated"
+              ],
+              "properties": {
+                "feature-not-sent": {
+                  "$ref": "#/$defs/count"
+                },
+                "not-stopped": {
+                  "$ref": "#/$defs/count"
+                },
+                "agent-not-accepted": {
+                  "$ref": "#/$defs/count"
+                },
+                "round-repeated": {
+                  "$ref": "#/$defs/count"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -358,6 +408,35 @@
               "revised",
               "removed"
             ]
+          }
+        }
+      }
+    },
+    "agent_runs_left_out": {
+      "description": "Agent runs a run record holds that are not in the request, in the order the records were given. Present only in a document built with a run record.",
+      "type": "array",
+      "maxItems": 5000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "feature",
+          "kind",
+          "reason"
+        ],
+        "properties": {
+          "feature": {
+            "$ref": "#/$defs/feature"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "feature",
+              "pull-request"
+            ]
+          },
+          "reason": {
+            "$ref": "#/$defs/agent_run_reason"
           }
         }
       }
@@ -589,6 +668,15 @@
             1,
             2
           ]
+        },
+        "agent_runs": {
+          "description": "Optional. What an agent reported about its own rounds of work, one entry for each feature a run record names that this run sends a result for, in the order the records were given. At most 5000 rounds in all. Present only when a run record was given and at least one agent run can be sent.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/agent_run"
+          }
         }
       },
       "dependentRequired": {
@@ -598,6 +686,97 @@
         "revision_digest_contract_version": [
           "definition"
         ]
+      }
+    },
+    "agent_run_reason": {
+      "description": "Why an agent run a run record holds is not in the request.",
+      "type": "string",
+      "enum": [
+        "feature-not-sent",
+        "not-stopped",
+        "agent-not-accepted",
+        "round-repeated"
+      ]
+    },
+    "agent_run": {
+      "description": "What an agent reported about its own rounds of work on one feature. Self-reported and never evidence. Codes, counts and times only.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "feature_id",
+        "kind",
+        "agent",
+        "rounds",
+        "stop",
+        "self_reported"
+      ],
+      "properties": {
+        "feature_id": {
+          "$ref": "#/$defs/feature"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "feature",
+            "pull-request"
+          ]
+        },
+        "agent": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,63}$"
+        },
+        "started_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "ended_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "rounds": {
+          "type": "array",
+          "maxItems": 1000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "round",
+              "state",
+              "reasons"
+            ],
+            "properties": {
+              "round": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "done",
+                  "continue",
+                  "escalate",
+                  "could-not-start"
+                ]
+              },
+              "reasons": {
+                "type": "array",
+                "maxItems": 18,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]{0,63}$"
+                }
+              }
+            }
+          }
+        },
+        "stop": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,63}$"
+        },
+        "self_reported": {
+          "const": true
+        }
       }
     }
   }

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://govkit.dev/schemas/loop-engineering/run-record.schema.json",
   "title": "A self-reported record of one loop run",
-  "description": "Written by the agent that ran the loop. It holds codes and counts only. GovKit reads no run record, and a record is not evidence that a check ran.",
+  "description": "Written by the agent that ran the loop. It holds codes and counts only. Only `govkit verification-run build --run-record` reads one, without checking it, and a record is not evidence that a check ran.",
   "type": "object",
   "additionalProperties": false,
   "required": [

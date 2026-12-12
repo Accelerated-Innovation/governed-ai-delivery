@@ -140,4 +140,4 @@ Each entry of `rounds` holds:
 
 ## What a record is
 
-You wrote it, and nothing checked it. GovKit reads no run record. It is not evidence that a test or a check ran, and it is not review or approval. The pack holds its schema, `schemas/run-record.schema.json`, for a person or a tool that wants to check a record.
+You wrote it, and nothing checked it. GovKit reads a run record in one place only: `govkit verification-run build --run-record`, when a person names the file, copies its codes and counts into the run it builds and does not check them. Do not run that command for the record yourself. It is not evidence that a test or a check ran, and it is not review or approval. The pack holds its schema, `schemas/run-record.schema.json`, for a person or a tool that wants to check a record.

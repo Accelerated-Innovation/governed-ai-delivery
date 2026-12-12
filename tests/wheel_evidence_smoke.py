@@ -86,7 +86,11 @@ def bundled_contract() -> dict:
     )
     run = paths.GOVERNANCE_DIR / "examples" / "verification-run"
     assert (run / "acceptance.baseline.feature").is_file()
-    for name in ("verification-run.json", "verification-run-drift.json"):
+    for name in (
+        "verification-run.json",
+        "verification-run-drift.json",
+        "verification-run-agent-runs.json",
+    ):
         validate_document(json.loads((run / name).read_text(encoding="utf-8")), "verification-run")
     return example
 
@@ -298,6 +302,23 @@ def verification_run(workspace: Path, example: dict) -> None:
     assert document["summary"]["scores"]["sent"] == 2 and document["scores_left_out"] == []
     assert json.loads(govkit(*build)) == document, "a second build differs"
 
+    # A run record a person names travels with the run (#305). The schema it is
+    # checked against is the pack's, read from the installed wheel.
+    pack = paths.EXTENSION_PACKS_DIR / "loop-engineering"
+    assert pack.is_relative_to(sys.prefix), pack
+    assert "agent_runs" not in document["request"] and "agent_runs_left_out" not in document
+    carried = json.loads(govkit(*build, "--run-record", pack / "examples" / "run-record.json"))
+    validate_document(carried, "verification-run")
+    (agent_run,) = carried["request"]["agent_runs"]
+    assert agent_run["feature_id"] == feature and agent_run["self_reported"] is True, agent_run
+    assert [entry["state"] for entry in agent_run["rounds"]] == ["continue", "done"], agent_run
+    assert carried["request"]["results"] == document["request"]["results"]
+    assert carried["agent_runs_left_out"] == [], carried["agent_runs_left_out"]
+    unusable = workspace.resolve() / "not-a-record.json"
+    unusable.write_text('{"note": "stuck on the login test"}', encoding="utf-8")
+    govkit(*build, "--run-record", unusable, expected=2)
+    govkit(*build, "--run-record", workspace / "no-record.json", expected=2)
+
     # Publication refuses a path through a link, and a temporary folder may be one.
     output = workspace.resolve() / "run.json"
     govkit(*build, "--output", output)
@@ -354,7 +375,8 @@ def verification_run(workspace: Path, example: dict) -> None:
     assert Path(pdg_transport.__file__).is_relative_to(sys.prefix)
     assert verification_push.CREDENTIAL is pdg_signin.SERVICE
     print(
-        "  verification run: built with scores, replayed, published, left out by revision; "
+        "  verification run: built with scores, replayed, with a run record, published, "
+        "left out by revision; "
         "push refuses to start without its settings, with a token or a client "
         "[real Git, no graph, no identity provider]"
     )

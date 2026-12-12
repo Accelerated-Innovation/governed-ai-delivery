@@ -373,6 +373,61 @@ class TestWithoutStatement:
         assert refused.value.names == ("definition", "revision_digest_contract_version")
 
 
+AGENT_RUN = {
+    "feature_id": "07_invoice_approval",
+    "kind": "feature",
+    "agent": "claude-code",
+    "rounds": [{"round": 1, "state": "done", "reasons": []}],
+    "stop": "done",
+    "self_reported": True,
+}
+
+
+def _with_agent_runs(path: Path) -> dict:
+    document = _document()
+    document["request"]["agent_runs"] = [AGENT_RUN]
+    path.write_text(json.dumps(document), encoding="utf-8")
+    return document
+
+
+class TestAgentRuns:
+    def test_the_agent_runs_are_removed_and_nothing_else(self):
+        request = {**_document()["request"], "agent_runs": [AGENT_RUN]}
+        assert vp.without_agent_runs(request) == _document()["request"]
+        assert request["agent_runs"] == [AGENT_RUN]
+
+    def test_the_one_field_a_refusal_names_is_listed(self):
+        body = {
+            "error": {"code": "VERIFICATION_INVALID", "details": {"field": "agent_runs.stop"}}
+        }
+        with pytest.raises(vp.Refused) as refused:
+            _post(_Graph(status=422, body=body))
+        assert refused.value.names == ("agent_runs.stop",)
+
+    def test_a_bound_a_refusal_names_is_listed_with_its_numbers(self):
+        details = {"budget": "agent_runs.rounds.total", "count": 5004, "limit": 5000}
+        body = {"error": {"code": "PAYLOAD_TOO_LARGE", "details": details}}
+        with pytest.raises(vp.Refused) as refused:
+            _post(_Graph(status=413, body=body))
+        assert refused.value.names == ("agent_runs.rounds.total: 5004, over the limit of 5000",)
+
+    @pytest.mark.parametrize(
+        "details",
+        [
+            {"budget": "a b\n::warning::", "count": 1, "limit": 1},
+            {"budget": "results", "count": "many", "limit": 5000},
+            {"budget": "results", "count": True, "limit": 5000},
+            {"field": ["agent_runs.stop"]},
+            {"field": "line one\nline two"},
+        ],
+    )
+    def test_details_that_are_not_what_was_expected_are_not_printed(self, details):
+        body = {"error": {"code": "PAYLOAD_TOO_LARGE", "details": details}}
+        with pytest.raises(vp.Refused) as refused:
+            _post(_Graph(status=413, body=body))
+        assert refused.value.names == ()
+
+
 class TestReadRun:
     def test_the_bundled_example_is_read(self, tmp_path):
         path = tmp_path / "run.json"
@@ -844,3 +899,42 @@ class TestCommandSignIn:
         from cli import pdg_signin
 
         assert pdg_signin.SERVICE.token == vp.TOKEN_ENV
+
+class TestCommandAgentRuns:
+    def test_the_agent_runs_are_sent_and_counted(self, run, monkeypatch, capsys):
+        document = _with_agent_runs(run)
+        code, out, _, graph = _run(monkeypatch, capsys, run, _Graph(version=3))
+        assert code == 0
+        assert json.loads(graph.calls[0].data) == document["request"]
+        assert "with 5 result(s) and 1 self-reported agent run(s)" in out
+
+    def test_a_run_without_agent_runs_says_nothing_of_them(self, run, monkeypatch, capsys):
+        _, out, _, _ = _run(monkeypatch, capsys, run, _Graph(version=3))
+        assert "agent run" not in out
+
+    def test_a_graph_before_version_3_gets_the_run_without_them(self, run, monkeypatch, capsys):
+        _with_agent_runs(run)
+        code, out, _, graph = _run(monkeypatch, capsys, run, _Graph(version=2))
+        assert code == 0
+        sent = json.loads(graph.calls[0].data)
+        assert "agent_runs" not in sent and "definition" not in sent
+        assert "which takes no agent runs. The run is sent without them." in out
+        assert "agent run(s)" not in out.split("recorded run")[1]
+
+    def test_a_refusal_that_names_the_agent_runs_says_how_to_send_the_results_alone(
+        self, run, monkeypatch, capsys
+    ):
+        _with_agent_runs(run)
+        body = {
+            "error": {"code": "VERIFICATION_INVALID", "details": {"field": "agent_runs.agent"}}
+        }
+        code, _, err, _ = _run(monkeypatch, capsys, run, _Graph(status=422, body=body))
+        assert code == 1
+        assert "agent_runs.agent" in err
+        assert "build the run again without --run-record" in err
+
+    def test_another_refusal_says_nothing_of_the_agent_runs(self, run, monkeypatch, capsys):
+        _with_agent_runs(run)
+        body = {"error": {"code": "VERIFICATION_RUN_CONFLICT", "details": {"differing_keys": ["results"]}}}  # fmt: skip
+        code, _, err, _ = _run(monkeypatch, capsys, run, _Graph(status=409, body=body))
+        assert code == 1 and "--run-record" not in err

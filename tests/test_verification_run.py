@@ -16,6 +16,7 @@ from pathlib import Path
 import pytest
 
 from cli import (
+    agent_runs,
     baseline_drift,
     criterion_identity,
     evidence_record,
@@ -996,8 +997,191 @@ class TestScores:
         assert "2 score(s) to send; 0 sent as an outcome only." in vr.render(_build(repo))
 
 
+PACK_EXAMPLES = paths.EXTENSION_PACKS_DIR / "loop-engineering" / "examples"
+
+
+def _run_record(name: str = "run-record.json", **changes) -> dict:
+    record = json.loads((PACK_EXAMPLES / name).read_text(encoding="utf-8"))
+    record.update(changes)
+    return record
+
+
+class TestAgentRuns:
+    """A run may carry the agent's self-reported run record (#305)."""
+
+    def _built(self, repo, *records) -> dict:
+        return vr.build(repo, vr.check_facts(**FACTS), run_records=list(records))
+
+    def test_a_record_for_a_sent_feature_travels_with_the_run(self, repo):
+        _results(repo)
+        document = self._built(repo, _run_record())
+        (run,) = document["request"]["agent_runs"]
+        assert (run["feature_id"], run["kind"], run["stop"]) == (FEATURE, "feature", "done")
+        assert [entry["state"] for entry in run["rounds"]] == ["continue", "done"]
+        assert run["self_reported"] is True
+        assert document["agent_runs_left_out"] == []
+        assert document["summary"]["agent_runs"] == {
+            "sent": 1,
+            "rounds": 2,
+            "left_out": 0,
+            "reasons": dict.fromkeys(agent_runs.CODES, 0),
+        }
+        validate_document(document, vr.SCHEMA)
+
+    def test_without_a_record_the_document_is_unchanged(self, repo):
+        _results(repo)
+        document = _build(repo)
+        assert "agent_runs" not in document["request"]
+        assert "agent_runs_left_out" not in document
+        assert "agent_runs" not in document["summary"]
+        assert "agent run" not in vr.render(document)
+
+    def test_the_results_are_the_same_with_and_without_a_record(self, repo):
+        _results(repo)
+        plain, carried = _build(repo), self._built(repo, _run_record())
+        del carried["request"]["agent_runs"]
+        assert carried["request"] == plain["request"]
+        assert carried["contract_version"] == plain["contract_version"] == 3
+
+    def test_a_record_for_a_feature_that_sends_nothing_is_left_out(self, repo):
+        # No result files: nothing is sent, so there is no run to carry the record.
+        document = self._built(repo, _run_record())
+        assert document["request"] is None
+        assert document["agent_runs_left_out"] == [
+            {"feature": FEATURE, "kind": "feature", "reason": agent_runs.FEATURE_NOT_SENT}
+        ]
+        assert vr.exit_code(document) == 1
+        validate_document(document, vr.SCHEMA)
+
+    def test_a_record_for_a_drifted_feature_is_left_out(self, repo):
+        _edit(repo, "acceptance.feature", "Scenario: A rejected invoice", "Scenario: A refused invoice")
+        _commit(repo)
+        _results(repo)
+        document = self._built(repo, _run_record())
+        assert document["request"] is None and vr.exit_code(document) == 3
+        assert [e["reason"] for e in document["agent_runs_left_out"]] == [
+            agent_runs.FEATURE_NOT_SENT
+        ]
+
+    def test_a_record_still_running_is_left_out_and_the_results_are_sent(self, repo):
+        _results(repo)
+        document = self._built(repo, _run_record(stopped=False, stop=None))
+        assert document["request"]["results"] and "agent_runs" not in document["request"]
+        assert [e["reason"] for e in document["agent_runs_left_out"]] == [agent_runs.NOT_STOPPED]
+        assert vr.exit_code(document) == 0
+
+    def test_a_feature_record_and_a_pull_request_record_are_both_sent(self, repo):
+        _results(repo)
+        document = self._built(repo, _run_record(), _run_record("run-record-pull-request.json"))
+        assert [run["kind"] for run in document["request"]["agent_runs"]] == [
+            "feature",
+            "pull-request",
+        ]
+
+    def test_building_twice_gives_the_same_document(self, repo):
+        _results(repo)
+        assert self._built(repo, _run_record()) == self._built(repo, _run_record())
+
+    def test_more_than_the_graph_accepts_stops_the_run(self, repo):
+        _results(repo)
+        with pytest.raises(vr.RunError, match="at most 50"):
+            self._built(repo, *[_run_record()] * 51)
+
+    def test_the_account_counts_the_agent_runs(self, repo):
+        _results(repo)
+        document = self._built(repo, _run_record(), _run_record(features=["99_other"], rounds=[]))
+        text = vr.render(document)
+        assert "1 self-reported agent run(s) to send, 2 round(s); 1 left out." in text
+        assert "1 agent run(s) left out: feature-not-sent" in text
+
+    def test_the_request_carries_no_key_the_graph_refuses(self, repo):
+        _results(repo)
+        document = self._built(repo, _run_record("run-record-pull-request.json"))
+        (run,) = document["request"]["agent_runs"]
+        assert set(run) == {"feature_id", "kind", "agent", "rounds", "stop", "self_reported"}
+
+    def test_the_reasons_are_a_closed_set_the_schema_shares(self):
+        schema = json.loads(
+            (paths.GOVERNANCE_DIR / "schemas" / "verification-run.schema.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        assert tuple(schema["$defs"]["agent_run_reason"]["enum"]) == agent_runs.CODES
+        counted = schema["properties"]["summary"]["properties"]["agent_runs"]["properties"]
+        assert tuple(counted["reasons"]["required"]) == agent_runs.CODES
+        stated = schema["$defs"]["agent_run"]["properties"]
+        assert stated["rounds"]["maxItems"] == agent_runs.ROUND_BUDGET
+        assert stated["rounds"]["items"]["properties"]["reasons"]["maxItems"] == (
+            agent_runs.REASON_BUDGET
+        )
+        assert schema["$defs"]["request"]["properties"]["agent_runs"]["maxItems"] == (
+            agent_runs.AGENT_RUN_BUDGET
+        )
+        assert tuple(stated["kind"]["enum"]) == agent_runs.KINDS
+        assert tuple(stated["rounds"]["items"]["properties"]["state"]["enum"]) == agent_runs.STATES
+
+
+class TestRunRecordOption:
+    def _command(self, repo, monkeypatch, capsys, *records):
+        from cli import govkit
+
+        argv = ["govkit", "verification-run", "build", "--target", str(repo), "--baseline", TAG]
+        argv += ["--repository", FACTS["repository"], "--run-reference", FACTS["run_reference"]]
+        argv += ["--build-ref", FACTS["build_reference"], "--artifact", FACTS["artifact_reference"]]
+        for record in records:
+            argv += ["--run-record", str(record)]
+        monkeypatch.setattr("sys.argv", argv)
+        with pytest.raises(SystemExit) as stopped:
+            govkit.main()
+        captured = capsys.readouterr()
+        return stopped.value.code, captured.out, captured.err
+
+    def _written(self, tmp_path, record, name="record.json") -> Path:
+        path = tmp_path / name
+        path.write_text(json.dumps(record), encoding="utf-8")
+        return path
+
+    def test_a_record_given_by_path_travels_with_the_run(self, repo, tmp_path, monkeypatch, capsys):
+        _results(repo)
+        record = self._written(tmp_path, _run_record())
+        code, out, err = self._command(repo, monkeypatch, capsys, record)
+        assert code == 0
+        assert len(json.loads(out)["request"]["agent_runs"]) == 1
+        assert "1 self-reported agent run(s) to send" in err
+
+    def test_the_option_may_be_given_more_than_once(self, repo, tmp_path, monkeypatch, capsys):
+        _results(repo)
+        first = self._written(tmp_path, _run_record())
+        second = self._written(tmp_path, _run_record("run-record-pull-request.json"), "pull.json")
+        code, out, _ = self._command(repo, monkeypatch, capsys, first, second)
+        assert code == 0
+        assert [r["kind"] for r in json.loads(out)["request"]["agent_runs"]] == [
+            "feature",
+            "pull-request",
+        ]
+
+    def test_without_the_option_the_output_holds_no_agent_runs(self, repo, monkeypatch, capsys):
+        _results(repo)
+        code, out, err = self._command(repo, monkeypatch, capsys)
+        assert code == 0 and "agent_runs" not in out and "agent run" not in err
+
+    def test_an_unusable_record_stops_the_run_and_is_never_read_as_empty(
+        self, repo, tmp_path, monkeypatch, capsys
+    ):
+        _results(repo)
+        record = self._written(tmp_path, _run_record(note="stuck on the login test"))
+        code, out, err = self._command(repo, monkeypatch, capsys, record)
+        assert code == 2 and out == ""
+        assert "run record" in err and "login" not in err
+
+    def test_a_missing_record_stops_the_run(self, repo, tmp_path, monkeypatch, capsys):
+        _results(repo)
+        code, out, _ = self._command(repo, monkeypatch, capsys, tmp_path / "absent.json")
+        assert code == 2 and out == ""
+
+
 class TestBundledExample:
-    def _built(self, tmp_path, baseline_definition: Path) -> dict:
+    def _built(self, tmp_path, baseline_definition: Path, run_records=None) -> dict:
         directory = tmp_path / "features" / FEATURE
         directory.mkdir(parents=True)
         shutil.copy(EXAMPLE / "acceptance.feature", directory)
@@ -1015,7 +1199,13 @@ class TestBundledExample:
             f"features/{FEATURE}/acceptance.feature": baseline_definition.read_bytes(),
             f"features/{FEATURE}/eval_criteria.yaml": (EXAMPLE / "eval_criteria.yaml").read_bytes(),
         }
-        return vr.build(tmp_path, vr.check_facts(**FACTS), observe=tree, read=baseline.get)
+        return vr.build(
+            tmp_path,
+            vr.check_facts(**FACTS),
+            observe=tree,
+            read=baseline.get,
+            run_records=run_records,
+        )
 
     def test_the_example_is_the_real_output_for_its_own_inputs(self, tmp_path):
         document = self._built(tmp_path, EXAMPLE / "acceptance.feature")
@@ -1026,6 +1216,19 @@ class TestBundledExample:
         assert {e["reason"] for e in example["left_out"]} == {vr.NO_RESULT}
         assert example["request"]["results"] and example["drift"] == []
         assert vr.exit_code(example) == 0
+
+    def test_the_agent_runs_example_is_the_real_output_for_its_own_inputs(self, tmp_path):
+        document = self._built(tmp_path, EXAMPLE / "acceptance.feature", [_run_record()])
+        example = json.loads(
+            (BUNDLED / "verification-run-agent-runs.json").read_text(encoding="utf-8")
+        )
+        validate_document(example, vr.SCHEMA)
+        assert document == example
+        plain = json.loads((BUNDLED / "verification-run.json").read_text(encoding="utf-8"))
+        (run,) = example["request"].pop("agent_runs")
+        assert example["request"] == plain["request"]
+        assert run["feature_id"] == FEATURE and len(run["rounds"]) == 2
+        assert example["agent_runs_left_out"] == [] and vr.exit_code(example) == 0
 
     def test_the_drift_example_is_the_real_output_for_its_own_inputs(self, tmp_path):
         document = self._built(tmp_path, BUNDLED / "acceptance.baseline.feature")

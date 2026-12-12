@@ -15,7 +15,14 @@ import os
 import sys
 from pathlib import Path
 
-from . import paths, pdg_signin, scenario_identity, verification_push, verification_run
+from . import (
+    agent_runs,
+    paths,
+    pdg_signin,
+    scenario_identity,
+    verification_push,
+    verification_run,
+)
 from .artifact_publication import publish_assessment
 
 # The graph's code for a result whose digest is not the one it indexed.
@@ -38,7 +45,11 @@ def cmd_build(args: argparse.Namespace) -> None:
             artifact_reference=args.artifact,
             digest_version=args.digest_contract,
         )
-        document = verification_run.build(target, facts)
+        # None when the option was not given: the document then holds no agent runs at all.
+        records = (
+            [agent_runs.load(Path(path)) for path in args.run_record] if args.run_record else None
+        )
+        document = verification_run.build(target, facts, run_records=records)
     except (verification_run.RunError, ValueError, RecursionError) as exc:
         _refuse(str(exc))
     if args.output is not None:
@@ -101,6 +112,14 @@ def cmd_push(args: argparse.Namespace) -> None:
                     f"The graph reports verification run contract version {accepted}, "
                     "which takes no stated definition. The run is sent without it; build "
                     "compared the definition with the baseline tag."
+                )
+            if accepted < verification_run.DEFINITION_VERSION and (
+                verification_push.AGENT_RUNS in request
+            ):
+                request = verification_push.without_agent_runs(request)
+                print(
+                    f"The graph reports verification run contract version {accepted}, "
+                    "which takes no agent runs. The run is sent without them."
                 )
             if scored and accepted < verification_run.MEASUREMENT_VERSION:
                 request = verification_push.without_measurements(request)
@@ -165,8 +184,10 @@ def cmd_push(args: argparse.Namespace) -> None:
             file=sys.stderr,
         )
         sys.exit(verification_push.EXIT_UNANSWERED)
+    carried = len(request.get(verification_push.AGENT_RUNS) or ())
     if created:
-        print(f"The graph recorded run {reference} with {count} result(s).")
+        also = f" and {carried} self-reported agent run(s)" if carried else ""
+        print(f"The graph recorded run {reference} with {count} result(s){also}.")
     else:
         print(f"The graph already held run {reference}, unchanged. Nothing was written.")
     sys.exit(verification_push.EXIT_RECORDED)
@@ -202,6 +223,11 @@ def _refusal_notes(refused, built: dict, accepted: int | None, digest_version: i
         notes.append(
             "This run states no definition, which this graph requires. Build it again "
             "with this version of GovKit."
+        )
+    if any(name.startswith(verification_push.AGENT_RUNS) for name in refused.names):
+        notes.append(
+            "The refusal names the agent runs, which come from a run record. To send the "
+            "results alone, build the run again without --run-record."
         )
     if accepted is not None and refused.accepts is not None and refused.accepts != accepted:
         notes.append(
@@ -275,6 +301,19 @@ def register(subparsers) -> None:
         required=True,
         metavar="URL",
         help="An https:// address of the report for this run. It is stored, never fetched.",
+    )
+    build.add_argument(
+        "--run-record",
+        action="append",
+        default=None,
+        metavar="FILE",
+        help=(
+            "A self-reported run record an agent wrote about its rounds of work, at the "
+            "path a person gave it. For each feature it names that this run sends a "
+            "result for, the run carries the record's codes and counts. May be given "
+            "more than once. GovKit does not check a record, and it is not evidence; an "
+            "unusable one stops the build. There is no default path."
+        ),
     )
     build.add_argument(
         "--output",

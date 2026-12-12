@@ -714,7 +714,8 @@ class TestTheRunRecord:
             "Write the whole file again at the end of every round",
             "Do not add a field.",
             "Do not make up a time.",
-            "GovKit reads no run record.",
+            "GovKit reads a run record in one place only: `govkit verification-run build --run-record`",
+            "Do not run that command for the record yourself.",
             "It is not evidence",
         ):
             assert phrase in guide, phrase
