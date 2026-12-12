@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "kind": "govkit.verification-run",
-  "contract_version": 2,
+  "contract_version": 3,
   "revision_digest_contract_version": 2,
   "request": {
     "run_reference": "github:1234567890-1",
@@ -56,7 +56,55 @@
         "kind": "test",
         "result": "failed"
       }
-    ]
+    ],
+    "definition": [
+      {
+        "feature_id": "07_invoice_approval",
+        "requirements": [
+          {
+            "requirement_id": "07_invoice_approval#evaluation:explanation-tone-review",
+            "kind": "evaluation",
+            "revision_digest": "1a088ca5280c95b59582de241a1f1d54aee4c02094155c8abde084f399fc1452"
+          },
+          {
+            "requirement_id": "07_invoice_approval#evaluation:refusal-safety",
+            "kind": "evaluation",
+            "revision_digest": "1a088ca5280c95b59582de241a1f1d54aee4c02094155c8abde084f399fc1452"
+          },
+          {
+            "requirement_id": "07_invoice_approval#evaluation:routing-explanation-faithfulness",
+            "kind": "evaluation",
+            "revision_digest": "1a088ca5280c95b59582de241a1f1d54aee4c02094155c8abde084f399fc1452"
+          },
+          {
+            "requirement_id": "07_invoice_approval#evaluation:routing-p95-latency",
+            "kind": "evaluation",
+            "revision_digest": "1a088ca5280c95b59582de241a1f1d54aee4c02094155c8abde084f399fc1452"
+          },
+          {
+            "requirement_id": "07_invoice_approval#scenario:a-rejected-invoice-returns-to-its-author",
+            "kind": "test",
+            "revision_digest": "974884e2dc8c9b1bd52888e9c2d736429926cb5c3358635438e0cbd318af389a"
+          },
+          {
+            "requirement_id": "07_invoice_approval#scenario:approval-routing-by-amount",
+            "kind": "test",
+            "revision_digest": "98e6e58260763d51f9b7b8691c9741503135204abfe848f3992c882514d1c5b7"
+          },
+          {
+            "requirement_id": "07_invoice_approval#scenario:approval-routing-when-manager-absent",
+            "kind": "test",
+            "revision_digest": "d3d485d2752583786c6f6f0c4f7440d476280d2e1f7a02943d59314bafb9b776"
+          },
+          {
+            "requirement_id": "07_invoice_approval#scenario:routing-completes-within-200-ms-at-p95",
+            "kind": "test",
+            "revision_digest": "e7b0299edc66c780efa919bc988c58f0f9e0cc0ec78ce2c96ef1f3771b031e78"
+          }
+        ]
+      }
+    ],
+    "revision_digest_contract_version": 2
   },
   "features": [
     {
@@ -114,6 +162,10 @@
         "value-not-accepted": 0
       }
     },
+    "definition": {
+      "features": 1,
+      "requirements": 8
+    },
     "drift": {
       "features": 0,
       "changes": {
@@ -127,8 +179,9 @@
     "The request is a projection of local result files. It is not proof that tests ran.",
     "The baseline was read from the tag in this checkout. The graph decides what it indexed and may still refuse the run.",
     "A feature whose scenarios or criteria differ from the baseline tag is left out whole. The comparison is by identifier and revision digest; it does not judge the change.",
-    "The baseline's revision digest contract version was stated by the caller, not read from the graph. A wrong one is refused only where it changes a digest that is sent.",
+    "The stated definition is what this checkout held when the results were recorded. The graph compares it with what it indexed and is not shown that the build held it.",
+    "The baseline's revision digest contract version was stated by the caller, not read from the graph. A graph on verification run contract version 3 refuses a wrong one; an older graph refuses it only where it changes a digest that is sent.",
     "A score is included only for an evaluation result with exactly one measurement the graph accepts. A score that is left out is listed, and its outcome is still sent.",
-    "A graph that reports verification run contract version 1 accepts no score. Whether this one does is asked when the run is posted, not here."
+    "A graph that reports verification run contract version 1 accepts no score, and one before version 3 takes no stated definition. What this one accepts is asked when the run is posted, not here."
   ]
 }

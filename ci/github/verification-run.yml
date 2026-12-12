@@ -73,7 +73,10 @@
 #   error. With them: the repository, the baseline tag, the commit, the time
 #   the results were recorded and the address of this run. For an evaluation
 #   with one measured score: the metric's name, the value, the unit and the
-#   sample size. No scenario title, file path or failure message is sent.
+#   sample size. For each feature with a result: every scenario and
+#   criterion it holds, by identifier, kind and revision digest, and the
+#   revision digest contract version. No scenario title, file path or
+#   failure message is sent.
 #
 # WHAT IS LEFT OUT:
 #   A scenario or criterion that is new or edited since the baseline, or has
