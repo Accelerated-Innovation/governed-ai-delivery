@@ -111,6 +111,15 @@ class TestPublish:
     def test_a_baseline_with_no_package_is_not_called_unchanged(self):
         assert _publish(_Graph(packages=0, unchanged=0)).unchanged is False
 
+    def test_the_repository_is_sent_in_lower_case(self):
+        # The graph registers a repository in lower case and matches it exactly;
+        # a Git host compares the name without case.
+        graph = _Graph()
+        report = _publish(graph, repository="Acme/Claims")
+        (call,) = graph.calls
+        assert json.loads(call.data)["repository"] == "acme/claims"
+        assert report.repository == "acme/claims"
+
     @pytest.mark.parametrize("repository", ["claims", "acme/claims/extra", "", "acme/ claims"])
     def test_a_repository_that_is_not_owner_and_name_sends_nothing(self, repository):
         graph = _Graph()
@@ -400,6 +409,14 @@ class TestCommand:
         body = {"error": {"code": "BASELINE_TAG_NOT_FOUND"}}
         code, _, err, _ = _run(monkeypatch, capsys, tagged, _Graph(status=404, body=body))
         assert code == 1 and "push the tag" in err
+
+    def test_a_repository_the_graph_does_not_know_says_to_register_it(
+        self, tagged, monkeypatch, capsys
+    ):
+        body = {"error": {"code": "REQUIREMENTS_REPOSITORY_UNKNOWN"}}
+        code, out, err, _ = _run(monkeypatch, capsys, tagged, _Graph(status=404, body=body))
+        assert code == 1 and out == ""
+        assert "404 REQUIREMENTS_REPOSITORY_UNKNOWN" in err and "not registered" in err
 
     def test_no_answer_exits_3_and_says_running_again_is_safe(self, tagged, monkeypatch, capsys):
         code, out, err, _ = _run(monkeypatch, capsys, tagged, _Graph(status=503, body={}))

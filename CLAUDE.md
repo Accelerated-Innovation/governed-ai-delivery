@@ -192,7 +192,7 @@ A change is rarely one file. Changing a schema means updating starter templates 
 
 - **Offline.** Nothing in `verification_run.py` opens a connection. Posting lives in `verification_push.py`; do not merge the two.
 - **The request is an allowlist.** Exactly the keys the engine accepts: identifiers, digests, kinds, outcomes, the run's facts and an evaluation's one measurement (metric, value, unit, sample size). Never a title, path, message or the file a score came from. The engine refuses unknown keys.
-- **Copied rules.** The patterns and limits come from `discovery-engine` (`src/engine/domain/verification.py` and `findings.py`), contract version 2. Do not loosen them.
+- **Copied rules.** The patterns and limits come from `discovery-engine` (`src/engine/domain/verification.py` and `findings.py`), contract version 2. Do not loosen them. The repository is written in lower case, as the graph registers it (engine package 42).
 - **Scores (ADR 0035).** Only an evaluation result that passed or failed, with exactly one measurement inside the engine's bounds, carries it. Any other score travels as an outcome only and is listed in `scores_left_out`; never leave the result out for its score, and never choose among several. `SCORE_CODES` is a public contract. No currency code is sent: do not add one without the field in the results file.
 - **`contract_version` is the lowest version that accepts the request,** 2 only when a result carries a measurement. `build` never asks the engine which it accepts.
 - **The baseline is the tag.** `tree_identity.tag_commit` reads only `refs/tags/`; `file_at` refuses links, directories and large files. A feature the tag does not hold at the same revisions is left out whole, never sent.
@@ -240,7 +240,7 @@ A change is rarely one file. Changing a schema means updating starter templates 
 - **One guidance block.** The section `## Baseline tag (skip unless this project has one)` is byte-identical in the behavior-contract rule, the four planning skills and the level 4 and 5 entry instructions of all three agents; `tests/test_baseline_guidance.py` keeps it so. It applies only when the project has a `baseline/*` tag. The rule's opening exempts the section from the rule's own graph condition; keep that. Exit 0 is worded as what the check compares: do not restore "every definition equals the baseline".
 - **`baseline_publish.py` is the one module here that opens a connection** (ADR 0040, `docs/BASELINE_PUBLISH.md`). It backs `govkit baseline publish`, the second write GovKit makes to the graph.
   - It sends the repository and the tag and nothing else, through `pdg_transport` and `pdg_signin` with the write credential. Never add a file, a digest or a count to the request.
-  - The repository is the `--repository` option. Never read it from a Git remote.
+  - The repository is the `--repository` option, sent in lower case: the graph registers a repository in lower case and matches it exactly (engine package 42). Never read it from a Git remote.
   - GovKit creates no tag, pushes none and does not ask the Git host for one.
   - The report is read as data. Print counts, the commit, a plain package name and a reason from `REASONS`; never a path, a response body or the token.
   - `REPOSITORY`, `COUNTS` and `REASONS` are copied from `discovery-engine` (`src/engine/api/schemas.py`). Do not loosen them.

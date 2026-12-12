@@ -10,6 +10,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- **The repository name is sent to the graph in lower case.** The graph now
+  registers a repository in lower case and matches the name exactly, so a
+  name with a capital letter, such as the default `github.repository` of an
+  organization named `Acme`, was refused as unknown. `govkit verification-run
+  build` writes `--repository` in lower case and `govkit baseline publish`
+  sends it in lower case. A refusal `404 REQUIREMENTS_REPOSITORY_UNKNOWN` now
+  says the repository is not registered. A document built by an earlier
+  version keeps the name it holds: build it again.
 - **Changing an accepted profile.** When `govkit profile apply --profile` is
   refused because `.govkit/profile.yaml` differs from the profile given, the
   message

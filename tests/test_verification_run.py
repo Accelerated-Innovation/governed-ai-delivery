@@ -528,6 +528,10 @@ class TestFacts:
         with pytest.raises(vr.RunError):
             vr.check_facts(**{**FACTS, fact: value})
 
+    def test_the_repository_is_lower_case_as_the_graph_registers_it(self):
+        facts = vr.check_facts(**{**FACTS, "repository": "Acme/Invoices"})
+        assert facts.repository == "acme/invoices"
+
     def test_surrounding_space_is_dropped_as_the_graph_does(self):
         facts = vr.check_facts(**{**FACTS, "build_reference": " 77 "})
         assert facts.build_reference == "77"

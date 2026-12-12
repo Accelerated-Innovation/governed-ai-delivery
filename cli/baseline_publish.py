@@ -120,7 +120,10 @@ def endpoint(base_url: str | None) -> str:
 
 
 def request(repository: str, tag: str) -> dict:
-    """The body the graph accepts: the repository and the tag. Raises `PublishError`."""
+    """The body the graph accepts: the repository in lower case, and the tag.
+
+    Raises `PublishError`.
+    """
     if not isinstance(repository, str) or not REPOSITORY.fullmatch(repository):
         raise PublishError("the repository must be `owner/name`")
     if (
@@ -129,7 +132,9 @@ def request(repository: str, tag: str) -> dict:
         or any(c.isspace() or not 32 < ord(c) < 127 for c in tag)
     ):
         raise PublishError("the tag is not a name the graph accepts")
-    return {"repository": repository, "tag": tag}
+    # The graph registers a repository in lower case and matches it exactly, while
+    # a Git host compares the name without case.
+    return {"repository": repository.lower(), "tag": tag}
 
 
 def service_token(

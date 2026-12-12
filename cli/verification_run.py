@@ -180,8 +180,15 @@ def check_facts(
             f"the artifact link must be an https:// address of at most "
             f"{ARTIFACT_REFERENCE_MAX} characters"
         )
+    # The graph registers a repository in lower case and matches it exactly, while
+    # a Git host compares the name without case.
     return Facts(
-        run_reference, repository, baseline_tag, build_reference, artifact_reference, digest_version
+        run_reference,
+        repository.lower(),
+        baseline_tag,
+        build_reference,
+        artifact_reference,
+        digest_version,
     )
 
 
