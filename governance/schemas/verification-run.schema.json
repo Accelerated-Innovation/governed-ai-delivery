@@ -23,10 +23,11 @@
       "const": "govkit.verification-run"
     },
     "contract_version": {
-      "description": "The lowest verification run contract version of the graph that accepts the request: 2 when a result carries a measurement, otherwise 1.",
+      "description": "The lowest verification run contract version of the graph that accepts the request: 3 when the request states its definition, 2 when it states none and a result carries a measurement, otherwise 1.",
       "enum": [
         1,
-        2
+        2,
+        3
       ]
     },
     "revision_digest_contract_version": {
@@ -295,6 +296,25 @@
               }
             }
           }
+        },
+        "definition": {
+          "description": "What the request states as its definition.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "features",
+            "requirements"
+          ],
+          "properties": {
+            "features": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "requirements": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
         }
       }
     },
@@ -516,7 +536,68 @@
               }
             }
           }
+        },
+        "definition": {
+          "description": "The definition the build held: every scenario and criterion of each feature the results report, with or without a result. References only. A request built before contract version 3 has none.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "feature_id",
+              "requirements"
+            ],
+            "properties": {
+              "feature_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255
+              },
+              "requirements": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "requirement_id",
+                    "kind",
+                    "revision_digest"
+                  ],
+                  "properties": {
+                    "requirement_id": {
+                      "$ref": "#/$defs/identifier"
+                    },
+                    "kind": {
+                      "enum": [
+                        "test",
+                        "evaluation"
+                      ]
+                    },
+                    "revision_digest": {
+                      "$ref": "#/$defs/digest"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "revision_digest_contract_version": {
+          "description": "The revision digest contract version the stated digests were computed under. Sent with the definition.",
+          "enum": [
+            1,
+            2
+          ]
         }
+      },
+      "dependentRequired": {
+        "definition": [
+          "revision_digest_contract_version"
+        ],
+        "revision_digest_contract_version": [
+          "definition"
+        ]
       }
     }
   }

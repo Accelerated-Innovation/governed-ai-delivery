@@ -289,7 +289,12 @@ def verification_run(workspace: Path, example: dict) -> None:
             }, result
         else:
             assert "measurement" not in result, result
-    assert document["contract_version"] == 2, document["contract_version"]
+    # The run states its definition: every requirement of the feature, results or not.
+    assert document["contract_version"] == 3, document["contract_version"]
+    (stated,) = document["request"]["definition"]
+    assert stated["feature_id"] == feature, stated["feature_id"]
+    assert {r["requirement_id"] for r in stated["requirements"]} == set(reported), stated
+    assert document["request"]["revision_digest_contract_version"] == 2, document["request"]
     assert document["summary"]["scores"]["sent"] == 2 and document["scores_left_out"] == []
     assert json.loads(govkit(*build)) == document, "a second build differs"
 

@@ -61,6 +61,10 @@
         "value-not-accepted": 0
       }
     },
+    "definition": {
+      "features": 0,
+      "requirements": 0
+    },
     "drift": {
       "features": 1,
       "changes": {
@@ -74,8 +78,9 @@
     "The request is a projection of local result files. It is not proof that tests ran.",
     "The baseline was read from the tag in this checkout. The graph decides what it indexed and may still refuse the run.",
     "A feature whose scenarios or criteria differ from the baseline tag is left out whole. The comparison is by identifier and revision digest; it does not judge the change.",
-    "The baseline's revision digest contract version was stated by the caller, not read from the graph. A wrong one is refused only where it changes a digest that is sent.",
+    "The stated definition is what this checkout held when the results were recorded. The graph compares it with what it indexed and is not shown that the build held it.",
+    "The baseline's revision digest contract version was stated by the caller, not read from the graph. A graph on verification run contract version 3 refuses a wrong one; an older graph refuses it only where it changes a digest that is sent.",
     "A score is included only for an evaluation result with exactly one measurement the graph accepts. A score that is left out is listed, and its outcome is still sent.",
-    "A graph that reports verification run contract version 1 accepts no score. Whether this one does is asked when the run is posted, not here."
+    "A graph that reports verification run contract version 1 accepts no score, and one before version 3 takes no stated definition. What this one accepts is asked when the run is posted, not here."
   ]
 }

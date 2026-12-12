@@ -94,6 +94,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- **A verification run states the definition it was built against** (#313,
+  ADR 0041). `govkit verification-run build` adds to the request, for each
+  feature with a result, every scenario and criterion the feature holds by
+  identifier, kind and revision digest, and the revision digest contract
+  version. A graph on verification run contract version 3 requires both and
+  refuses a run whose statement is not its baseline's. `contract_version` is
+  now 3 for every document with a request. More than 5 000 stated
+  requirements stops the build. `govkit verification-run push` now reads
+  `/health` for every such request: a graph before version 3 gets the request
+  without the statement, and one on version 1 also without scores. New
+  refusals `VERIFICATION_DEFINITION_DRIFT` and
+  `VERIFICATION_DIGEST_CONTRACT_MISMATCH` are explained. A run built by an
+  earlier version is refused by a graph on version 3: build it again. Written
+  against the graph's unmerged branch for its package 37; no test reaches a
+  real graph.
 - **`govkit verification-run build` stops when a feature's definition changed
   since the baseline** (#306, ADR 0038). Every feature's scenarios and
   criteria are compared with the baseline tag, whether or not they have

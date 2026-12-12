@@ -4,9 +4,11 @@
 
 This is one of the two places GovKit writes to the graph; `baseline_publish`
 is the other. It sends the `request` of a
-`govkit.verification-run` document, as built, and nothing else. The one
-exception removes: a graph that reports verification run contract version 1
-accepts no measurement, so the request goes without them.
+`govkit.verification-run` document, as built, and nothing else. The two
+exceptions remove: a graph that reports verification run contract version 1
+accepts no measurement, and one before version 3 takes no stated definition,
+so the request goes without what that graph does not take. `build` already
+compared the definition with the baseline tag, so nothing is skipped locally.
 
 - **The address and the token come from the environment.** An address read
   from the repository, with a credential from the environment, would let a
@@ -49,6 +51,9 @@ TOKEN_ENV = CREDENTIAL.token
 ROUTE = "/v1/verification-runs"
 HEALTH_ROUTE = "/health"
 VERSION_KEY = "verification_run_contract_version"
+DIGEST_VERSION_KEY = "revision_digest_contract_version"
+# What a request states about its definition. Sent together or not at all.
+STATEMENT = ("definition", DIGEST_VERSION_KEY)
 TIMEOUT_SECONDS = pdg_transport.TIMEOUT_SECONDS
 MAX_DOCUMENT_BYTES = 5 * 1024 * 1024
 MAX_RESPONSE_BYTES = pdg_transport.MAX_RESPONSE_BYTES
@@ -67,9 +72,20 @@ Unanswered = pdg_transport.Unanswered
 class Refused(Exception):
     """The graph refused the run. Nothing was recorded."""
 
-    def __init__(self, status: int, code: str, names: tuple[str, ...] = ()) -> None:
+    def __init__(
+        self,
+        status: int,
+        code: str,
+        names: tuple[str, ...] = (),
+        *,
+        accepts: int | None = None,
+        digest_version: int | None = None,
+    ) -> None:
         super().__init__(f"{status} {code}")
         self.status, self.code, self.names = status, code, names
+        # The verification run contract version the answering graph states it accepts,
+        # and the revision digest contract version it states for the baseline.
+        self.accepts, self.digest_version = accepts, digest_version
 
 
 _NoRedirect = pdg_transport._NoRedirect
@@ -185,12 +201,40 @@ def without_measurements(request: dict) -> dict:
     return {**request, "results": results}
 
 
+def without_statement(request: dict) -> dict:
+    """The same request without its stated definition. The input is not changed."""
+    return {key: value for key, value in request.items() if key not in STATEMENT}
+
+
+def states_definition(request: dict) -> bool:
+    return any(key in request for key in STATEMENT)
+
+
 _plain = pdg_transport.plain
+
+
+def _whole(value) -> int | None:
+    """A version a response states, when it is a whole number of at least 1."""
+    return value if type(value) is int and value >= 1 else None
+
+
+def _drifted(found) -> list[str]:
+    """Each feature a drift refusal names, with counts. Never an identifier it lists."""
+    lines = []
+    for feature in found if isinstance(found, list) else ():
+        name = _plain(feature.get("feature_id")) if isinstance(feature, dict) else None
+        if name:
+            counts = (
+                f"{len(held) if isinstance(held := feature.get(key), list) else 0} {key}"
+                for key in ("added", "revised", "retired")
+            )
+            lines.append(f"{name}: {', '.join(counts)}")
+    return lines
 
 
 def _refusal(status: int, raw: bytes) -> Refused:
     """What an error body says, read as data. An unreadable body is still a refusal."""
-    code, names = None, []
+    code, names, accepts, digest_version = None, [], None, None
     try:
         body = json.loads(raw)
     except (ValueError, RecursionError):
@@ -203,11 +247,20 @@ def _refusal(status: int, raw: bytes) -> Refused:
                 code = code or _plain(held.get("code"))
                 details = held.get("details")
                 if isinstance(details, dict):
-                    for listed in ("requirement_ids", "differing_keys"):
+                    for listed in ("requirement_ids", "differing_keys", "fields"):
                         found = details.get(listed)
                         if isinstance(found, list):
                             names += [name for name in map(_plain, found) if name]
-    return Refused(status, code or "UNSPECIFIED", tuple(names[:_NAMED]))
+                    names += _drifted(details.get("features"))
+                    accepts = accepts or _whole(details.get(VERSION_KEY))
+                    digest_version = digest_version or _whole(details.get(DIGEST_VERSION_KEY))
+    return Refused(
+        status,
+        code or "UNSPECIFIED",
+        tuple(names[:_NAMED]),
+        accepts=accepts,
+        digest_version=digest_version,
+    )
 
 
 def post(

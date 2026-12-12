@@ -15,7 +15,14 @@ from pathlib import Path
 
 import pytest
 
-from cli import criterion_identity, evidence_record, paths, scenario_identity, tree_identity
+from cli import (
+    baseline_drift,
+    criterion_identity,
+    evidence_record,
+    paths,
+    scenario_identity,
+    tree_identity,
+)
 from cli import verification_run as vr
 from cli.schema_validation import validate_document
 
@@ -137,6 +144,7 @@ class TestRequest:
         assert set(request) == {
             "run_reference", "repository", "baseline_tag", "build",
             "executed_at", "artifact_reference", "results",
+            "definition", "revision_digest_contract_version",
         }  # fmt: skip
         assert {key for result in request["results"] for key in result} == {
             "requirement_id", "revision_digest", "kind", "result", "measurement",
@@ -169,6 +177,7 @@ class TestLeftOut:
             "left_out": 3,
             "reasons": {**{code: 0 for code in vr.CODES}, vr.NO_RESULT: 3},
             "scores": {"sent": 2, "left_out": 0, "reasons": {code: 0 for code in vr.SCORE_CODES}},
+            "definition": {"features": 1, "requirements": 8},
             "drift": {"features": 0, "changes": {code: 0 for code in vr.DRIFT_CODES}},
         }
         assert document["features"] == [
@@ -537,6 +546,144 @@ class TestFacts:
         assert facts.build_reference == "77"
 
 
+class TestStatedDefinition:
+    """The graph refuses a run that does not state its definition (contract version 3)."""
+
+    def test_every_requirement_of_a_reported_feature_is_stated(self, repo):
+        _results(repo)
+        document = _build(repo)
+        request = document["request"]
+        directory = repo / "features" / FEATURE
+        held = baseline_drift.index(
+            FEATURE,
+            (directory / "acceptance.feature").read_bytes(),
+            (directory / "eval_criteria.yaml").read_bytes(),
+        )
+        (stated,) = request["definition"]
+        assert stated["feature_id"] == FEATURE
+        assert {
+            r["requirement_id"]: (r["kind"], r["revision_digest"]) for r in stated["requirements"]
+        } == held
+        # With or without a result: the example leaves some requirements without one.
+        assert len(stated["requirements"]) > len(request["results"])
+        assert all(set(r) == {"requirement_id", "kind", "revision_digest"}
+                   for r in stated["requirements"])  # fmt: skip
+        identifiers = [r["requirement_id"] for r in stated["requirements"]]
+        assert identifiers == sorted(identifiers)
+
+    def test_the_run_states_the_digest_contract_version_it_used(self, repo):
+        _results(repo)
+        document = _build(repo)
+        assert document["request"]["revision_digest_contract_version"] == 2
+        assert document["revision_digest_contract_version"] == 2
+
+    def test_a_request_that_states_a_definition_needs_contract_version_3(self, repo):
+        _results(repo)
+        assert _build(repo)["contract_version"] == 3
+        assert vr.CONTRACT_VERSION == 3 and vr.DEFINITION_VERSION == 3
+
+    def test_the_account_counts_what_is_stated(self, repo):
+        _results(repo)
+        document = _build(repo)
+        (stated,) = document["request"]["definition"]
+        assert document["summary"]["definition"] == {
+            "features": 1,
+            "requirements": len(stated["requirements"]),
+        }
+        assert f"states {len(stated['requirements'])} requirement(s) of 1 feature(s)" in vr.render(
+            document
+        )
+
+    def test_nothing_to_send_states_nothing(self, repo):
+        document = _build(repo)
+        assert document["request"] is None and document["contract_version"] == 1
+        assert document["summary"]["definition"] == {"features": 0, "requirements": 0}
+
+
+class TestStatedProjection:
+    RECORD = {"commit": "c" * 40, "recorded_at": "2026-11-24T12:00:00Z", "clean": True}
+
+    def _report(self, name, results, state="current"):
+        return {
+            "feature": {"name": name},
+            "outcome": "PASS",
+            "sources": [],
+            "results": results,
+            "provenance": {"state": state},
+        }
+
+    def _result(self, identifier, outcome="passed", kind="test"):
+        return {
+            "requirement_id": identifier,
+            "revision_digest": "a" * 64,
+            "kind": kind,
+            "outcome": outcome,
+        }
+
+    def _project(self, reports, baselines):
+        return vr.project(reports, baselines, vr.check_facts(**FACTS), self.RECORD)
+
+    def test_a_requirement_without_a_result_is_stated(self):
+        results = [self._result("f#a"), self._result("f#b", "missing")]
+        baseline = {"f#a": ("test", "a" * 64), "f#b": ("test", "a" * 64)}
+        request = self._project([self._report("f", results)], {"f": baseline})["request"]
+        assert [r["requirement_id"] for r in request["results"]] == ["f#a"]
+        assert request["definition"] == [
+            {
+                "feature_id": "f",
+                "requirements": [
+                    {"requirement_id": "f#a", "kind": "test", "revision_digest": "a" * 64},
+                    {"requirement_id": "f#b", "kind": "test", "revision_digest": "a" * 64},
+                ],
+            }
+        ]
+
+    def test_only_a_feature_with_a_result_to_send_is_stated(self):
+        # The graph refuses a stated feature that has no result.
+        reports = [
+            self._report("f", [self._result("f#a")]),
+            self._report("g", [self._result("g#a")], state="stale"),
+            self._report("h", [self._result("h#a", "missing")]),
+        ]
+        baselines = {n: {f"{n}#a": ("test", "a" * 64)} for n in "fgh"}
+        request = self._project(reports, baselines)["request"]
+        assert [stated["feature_id"] for stated in request["definition"]] == ["f"]
+
+    def test_features_are_stated_in_order(self):
+        reports = [self._report(n, [self._result(f"{n}#a")]) for n in ("g", "f")]
+        baselines = {n: {f"{n}#a": ("test", "a" * 64)} for n in "fg"}
+        request = self._project(reports, baselines)["request"]
+        assert [stated["feature_id"] for stated in request["definition"]] == ["f", "g"]
+
+    def test_a_definition_that_is_not_the_baselines_sends_nothing_for_its_feature(self):
+        # The graph would refuse the whole run. `f` holds a requirement the
+        # baseline lacks, with no result of its own.
+        reports = [
+            self._report("f", [self._result("f#a"), self._result("f#new", "missing")]),
+            self._report("g", [self._result("g#a")]),
+        ]
+        baselines = {"f": {"f#a": ("test", "a" * 64)}, "g": {"g#a": ("test", "a" * 64)}}
+        document = self._project(reports, baselines)
+        assert [r["requirement_id"] for r in document["request"]["results"]] == ["g#a"]
+        assert [s["feature_id"] for s in document["request"]["definition"]] == ["g"]
+        assert _reasons(document) == {"f": vr.DEFINITION_CHANGED}
+
+    def test_a_requirement_the_baseline_holds_and_the_feature_lost_sends_nothing(self):
+        report = self._report("f", [self._result("f#a")])
+        baseline = {"f#a": ("test", "a" * 64), "f#gone": ("test", "a" * 64)}
+        document = self._project([report], {"f": baseline})
+        assert document["request"] is None
+        assert _reasons(document) == {"f": vr.DEFINITION_CHANGED}
+
+    def test_more_stated_requirements_than_the_graph_accepts_stop_the_run(self):
+        results = [self._result("f#a")] + [
+            self._result(f"f#{n}", "missing") for n in range(vr.DEFINITION_BUDGET)
+        ]
+        baseline = {r["requirement_id"]: ("test", "a" * 64) for r in results}
+        with pytest.raises(vr.RunError, match="at most 5000"):
+            self._project([self._report("f", results)], {"f": baseline})
+
+
 class TestProjection:
     def _report(self, name, results, state="current", outcome="PASS", sources=()):
         return {
@@ -686,15 +833,16 @@ class TestScores:
         scores = _scores(_build(repo))
         assert scores[BY_AMOUNT] is None and scores[P95] is None and scores[ABSENT] is None
 
-    def test_a_request_with_a_score_needs_contract_version_2(self, repo):
+    def test_a_request_with_a_score_states_its_definition_and_needs_version_3(self, repo):
         _results(repo)
-        assert _build(repo)["contract_version"] == 2
+        assert _build(repo)["contract_version"] == 3
 
-    def test_a_request_without_one_follows_version_1(self, repo):
+    def test_a_request_without_a_score_needs_version_3_as_well(self, repo):
+        # Every request states its definition, which version 3 is the first to take.
         shutil.copy(EXAMPLE / "test-run.xml", repo / "junit.xml")
         evidence_record.write_record(repo)
         document = _build(repo)
-        assert document["request"]["results"] and document["contract_version"] == 1
+        assert document["request"]["results"] and document["contract_version"] == 3
         assert document["summary"]["scores"]["sent"] == 0
 
     def test_nothing_to_send_follows_version_1(self, repo):
@@ -744,7 +892,7 @@ class TestScores:
             "left_out": 1,
             "reasons": {**{code: 0 for code in vr.SCORE_CODES}, vr.SEVERAL_MEASUREMENTS: 1},
         }
-        assert document["contract_version"] == 1
+        assert document["contract_version"] == 3
 
     def test_a_score_for_a_criterion_without_a_target_is_sent(self, repo):
         # The graph stores it and compares it with nothing.
@@ -933,7 +1081,7 @@ class TestDigestContract:
         two, one = _scenario_digests(shared, 2), _scenario_digests(shared, 1)
         assert _sent(document) == {k: two[k] for k in _sent(document)} and _sent(document)
         assert not set(two.values()) & set(one.values())
-        assert "revision_digest_contract_version" not in document["request"]
+        assert document["request"]["revision_digest_contract_version"] == 2
 
     def test_a_version_1_baseline_gets_version_1_digests(self, repo, shared):
         _results(repo)
@@ -946,7 +1094,10 @@ class TestDigestContract:
     def test_a_file_with_no_background_sends_the_same_run_under_both(self, repo):
         _results(repo)
         one, two = _build(repo, digest_version=1), _build(repo)
-        assert one["request"] == two["request"] and one["request"]["results"]
+        # Apart from the version each states, which the graph compares with the baseline's.
+        key = "revision_digest_contract_version"
+        assert (one["request"][key], two["request"][key]) == (1, 2)
+        assert {**one["request"], key: 2} == two["request"] and one["request"]["results"]
 
     def test_a_background_edit_changes_every_scenario_under_version_2_only(self, repo, shared):
         _edit(repo, "acceptance.feature", "an open ledger", "a closed ledger")
