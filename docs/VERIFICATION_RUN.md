@@ -36,7 +36,7 @@ GovKit cannot observe these, so the caller gives them. Each is held to the rule 
 |---|---|
 | `--baseline TAG` | The baseline tag the graph has indexed. Only a tag is accepted, not a branch or a commit |
 | `--digest-contract VERSION` | The revision digest contract version the graph indexed the baseline under: 1 or 2. The default is 2. See [the baseline's digest contract](#the-baselines-digest-contract) |
-| `--repository OWNER/NAME` | The repository as the graph knows it |
+| `--repository OWNER/NAME` | The repository as the graph knows it. The document holds it in lower case, which is how the graph registers a repository |
 | `--run-reference SYSTEM:RUN-ID` | The run's own name in the graph. Lowercase system, then an identifier of up to 128 characters |
 | `--build-ref REF` | The CI run's identifier or address |
 | `--artifact URL` | An `https://` address of this run's report. The graph stores it and never fetches it |

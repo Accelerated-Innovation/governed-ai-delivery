@@ -125,6 +125,10 @@ def cmd_publish(args: argparse.Namespace) -> None:
 
 # What a person does next for a refusal the graph publishes. Keyed by its code.
 _REFUSAL_HINTS = {
+    "REQUIREMENTS_REPOSITORY_UNKNOWN": (
+        "The repository is not registered with the graph. GovKit sends the name in lower "
+        "case; check --repository against the names the graph is configured with."
+    ),
     "BASELINE_TAG_NOT_FOUND": (
         "The graph reads the tag from the Git host: push the tag, and check that the "
         "repository is the one the graph is configured for."

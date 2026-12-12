@@ -26,7 +26,7 @@ govkit baseline publish --repository acme/claims --baseline baseline/2026-12-01
 
 | Option | Meaning |
 |---|---|
-| `--repository OWNER/NAME` | Required. The repository as the graph knows it |
+| `--repository OWNER/NAME` | Required. The repository as the graph knows it. It is sent in lower case, which is how the graph registers a repository |
 | `--baseline TAG` | Publish this tag in place of the nearest `baseline/*` tag behind the current commit. It must be a tag |
 | `--target PATH` | The project to read. Default: the current directory |
 
@@ -58,6 +58,7 @@ Publishing the same baseline again is safe. The first line then reads `The graph
 |---|---|
 | `commit-differs` | The graph holds the tag at another commit than your local tag. Fetch the tag, or tag a new baseline |
 | `package-failed` | The graph did not index one or more packages. Each is listed by name with a reason: `parse_error`, `slug_collision`, `invalid_identifier`, `title_too_long` or `fetch_failed`. Fix the package and tag a new baseline |
+| `404 REQUIREMENTS_REPOSITORY_UNKNOWN` | The repository is not registered with the graph. Check `--repository` against the names the graph is configured with |
 | `404 BASELINE_TAG_NOT_FOUND` | Push the tag, and check that `--repository` names the repository the graph is configured for |
 | `409 BASELINE_TAG_MOVED` | The graph holds this tag at another commit. Tag a new baseline |
 | `409 INGEST_IN_PROGRESS` | The graph is indexing this repository. Run the command again later |
