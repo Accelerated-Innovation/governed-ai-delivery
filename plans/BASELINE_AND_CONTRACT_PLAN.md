@@ -224,9 +224,9 @@ Work in `Accelerated-Innovation/discovery-engine`. Each row is one feature packa
 | Engine package 39 | `39_engine_repository_bound_service` | #338 | A service credential bound to one repository, with a baseline read; the ingest report states the digest contract version | B5 |
 | Engine package 40 | `40_engine_pipeline_identity` | #339 | The pipeline's own identity is the credential | Removes the stored client secret |
 | Engine package 41 | `41_engine_commitment_baseline_binding` | #340 | A commitment binds indexed baselines; the engine confirms it from the index | B7 |
-| Engine package 42 | `42_engine_multiple_repositories` | #341 | Several repositories per engine | A second team |
-| Engine package 43 | `43_engine_run_repository_key` | #342 | A run keyed by repository and run reference | A second team |
-| Engine package 44 | `44_engine_repository_scoped_reads` | #343 | A read that names a feature requires the repository when the identifier is shared | A second team |
+| Engine package 42 | `42_engine_multiple_repositories` | #341 | Several repositories per engine | A second team. Merged in the engine; GovKit sends the repository in lower case (pull request 339) |
+| Engine package 43 | `43_engine_run_repository_key` | #342 | A run keyed by repository and run reference | A second team. Merged in the engine; nothing owed here |
+| Engine package 44 | `44_engine_repository_scoped_reads` | #343 | A read that names a feature requires the repository when the identifier is shared | A second team. Merged in the engine; nothing owed here |
 
 Engine packages 37 to 44 were drafted on 2026-12-10 from the issues, as first drafts for refinement. They are merged as drafts (the engine's pull request 345) and are not reviewed.
 
@@ -235,8 +235,8 @@ Three engine packages already merged (the engine's pull request 335) are in step
 | Short name | Feature package | What it adds | GovKit increment | Change |
 |---|---|---|---|---|
 | Engine package 34 | `34_engine_agent_runs` | A run may carry the agent's self-reported run record | B6a | Shares one contract version with engine package 37 |
-| Engine package 35 | `35_engine_baseline_changes` | A read of what changed between two baselines | None | Follows engine packages 38 and 39 |
-| Engine package 36 | `36_engine_requirement_history` | Each requirement's results across its revisions, and lead time | None | Lead time starts at the tag time |
+| Engine package 35 | `35_engine_baseline_changes` | A read of what changed between two baselines | None | Superseded in the engine (maintainer, 2026-12-12) |
+| Engine package 36 | `36_engine_requirement_history` | Each requirement's results across its revisions, and lead time | None | Superseded in the engine (maintainer, 2026-12-12) |
 
 ## 8. Not verified
 
@@ -261,7 +261,7 @@ Three engine packages already merged (the engine's pull request 335) are in step
 | B3c | #310 | merged (pull request 336) | Command, option, file, schema, fixtures, modules, the rule and six skills of all three agents. No compatibility layer; `verify-contract` names a package left under `baseline.json`. `aipos-feature-create` still names `baseline.json` at 439b68e and must change in step (D20) |
 | B4 | #311 | merged (pull request 337) | `baseline_publish.py`, `govkit baseline publish`, ADR 0040, `docs/BASELINE_PUBLISH.md`, one guidance sentence for all three agents. The engine route exists (`POST /v1/requirements/ingest`, discovery-engine 07d597a). Counts are not compared and the digest contract version is not printed; no test reaches a real graph |
 | B5 | #312 | blocked: engine package 38 (#337), engine package 39 (#338) | |
-| B6 | #313 | blocked: engine package 37 (#336) | |
+| B6 | #313 | in review (pull request PRNUM), not merged | `build` states each reported feature's definition and the digest contract version; `contract_version` 3; `push` reads `/health` and removes the statement for an older graph; refusals explained. ADR 0041. Written against the engine's unmerged branch `feat/37-contract-version-3`. Not built: the retry during a rolling deploy the engine's plan asks for |
 | B6a | #305 | blocked: engine package 34 | |
 | B7 | #314 | blocked: engine package 41 (#340) | |
 | B8 | #315 | open | |

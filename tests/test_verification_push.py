@@ -49,7 +49,7 @@ class _Truncated(_Response):
 class _Graph:
     """Stands in for the graph: records the call and answers as told."""
 
-    def __init__(self, status=201, body=None, raises=None, version=2, health=None) -> None:
+    def __init__(self, status=201, body=None, raises=None, version=3, health=None) -> None:
         self.status, self.body, self.raises, self.calls = status, body, raises, []
         # `version` is what /health reports (None leaves the field out, as an
         # older graph does); `health` replaces that answer altogether.
@@ -317,6 +317,62 @@ class TestWithoutMeasurements:
         assert request == _document()["request"]
 
 
+class TestWithoutStatement:
+    def test_the_definition_and_its_version_are_removed_and_nothing_else(self):
+        request = _document()["request"]
+        assert request["definition"] and request["revision_digest_contract_version"]
+        plain = vp.without_statement(request)
+        assert "definition" not in plain and "revision_digest_contract_version" not in plain
+        assert plain == {
+            k: v
+            for k, v in request.items()
+            if k not in ("definition", "revision_digest_contract_version")
+        }
+
+    def test_the_built_request_is_not_changed(self):
+        request = _document()["request"]
+        vp.without_statement(request)
+        assert request == _document()["request"]
+
+    def test_the_parts_of_a_refusal_about_the_definition_are_read_as_data(self):
+        body = {
+            "error": {
+                "code": "VERIFICATION_DEFINITION_DRIFT",
+                "details": {
+                    "features": [
+                        {"feature_id": "07_x", "added": ["07_x#scenario:a"], "revised": [],
+                         "retired": ["07_x#scenario:b", "07_x#scenario:c"]},
+                        {"feature_id": "::warning::x", "added": [], "revised": [], "retired": []},
+                        "not a feature",
+                    ],
+                    "verification_run_contract_version": 3,
+                },
+            }
+        }  # fmt: skip
+        with pytest.raises(vp.Refused) as refused:
+            _post(_Graph(status=422, body=body))
+        assert refused.value.names == ("07_x: 1 added, 0 revised, 2 retired",)
+        assert refused.value.accepts == 3 and refused.value.digest_version is None
+
+    @pytest.mark.parametrize("stated", [True, "3", 0, 3.0, None, [3]])
+    def test_a_version_that_is_not_a_whole_number_is_not_passed_on(self, stated):
+        details = {
+            "verification_run_contract_version": stated,
+            "revision_digest_contract_version": stated,
+        }
+        body = {"error": {"code": "VERIFICATION_INVALID", "details": details}}
+        with pytest.raises(vp.Refused) as refused:
+            _post(_Graph(status=422, body=body))
+        assert refused.value.accepts is None and refused.value.digest_version is None
+
+    def test_the_fields_a_refusal_names_are_listed(self):
+        details = {"fields": ["definition", "revision_digest_contract_version", "a b\n"]}
+        body = {"error": {"code": "VERIFICATION_INVALID", "details": details}}
+        with pytest.raises(vp.Refused) as refused:
+            _post(_Graph(status=422, body=body))
+        assert refused.value.names == ("definition", "revision_digest_contract_version")
+
+
 class TestReadRun:
     def test_the_bundled_example_is_read(self, tmp_path):
         path = tmp_path / "run.json"
@@ -392,10 +448,10 @@ class TestCommand:
         assert code == 0 and "already held" in out
 
     def test_a_run_with_scores_asks_what_the_graph_accepts_first(self, run, monkeypatch, capsys):
-        code, out, _, graph = _run(monkeypatch, capsys, run, _Graph(version=2))
+        code, out, _, graph = _run(monkeypatch, capsys, run, _Graph(version=3))
         assert code == 0 and len(graph.reads) == 1
         assert json.loads(graph.calls[0].data) == _document()["request"]
-        assert "accepts no score" not in out
+        assert "accepts no score" not in out and "stated definition" not in out
 
     @pytest.mark.parametrize("version", [1, None])
     def test_a_graph_that_accepts_no_score_gets_the_outcomes_only(
@@ -404,14 +460,16 @@ class TestCommand:
         code, out, _, graph = _run(monkeypatch, capsys, run, _Graph(version=version))
         assert code == 0
         sent = json.loads(graph.calls[0].data)
-        assert sent == vp.without_measurements(_document()["request"])
+        assert sent == vp.without_measurements(vp.without_statement(_document()["request"]))
         assert "measurement" not in graph.calls[0].data.decode()
         assert "contract version 1, which accepts no score" in out
         assert "recorded run github:1234567890-1 with 5 result(s)" in out
 
-    def test_a_run_without_scores_does_not_ask(self, run, monkeypatch, capsys):
+    def test_a_run_with_no_score_and_no_stated_definition_does_not_ask(
+        self, run, monkeypatch, capsys
+    ):
         document = _document()
-        document["request"] = vp.without_measurements(document["request"])
+        document["request"] = vp.without_measurements(vp.without_statement(document["request"]))
         document["contract_version"] = 1
         run.write_text(json.dumps(document), encoding="utf-8")
         code, _, _, graph = _run(monkeypatch, capsys, run, _Graph(health=503))
@@ -429,13 +487,103 @@ class TestCommand:
 
     def test_a_run_built_before_scores_were_sent_is_still_posted(self, run, monkeypatch, capsys):
         document = _document()
-        document["request"] = vp.without_measurements(document["request"])
+        document["request"] = vp.without_measurements(vp.without_statement(document["request"]))
         document["contract_version"] = 1
         del document["scores_left_out"], document["summary"]["scores"]
+        del document["summary"]["definition"]
         del document["revision_digest_contract_version"]
         run.write_text(json.dumps(document), encoding="utf-8")
         code, _, _, graph = _run(monkeypatch, capsys, run)
         assert code == 0 and graph.reads == [] and len(graph.calls) == 1
+
+    def test_a_run_that_states_its_definition_asks_even_without_a_score(
+        self, run, monkeypatch, capsys
+    ):
+        document = _document()
+        document["request"] = vp.without_measurements(document["request"])
+        run.write_text(json.dumps(document), encoding="utf-8")
+        code, out, _, graph = _run(monkeypatch, capsys, run, _Graph(version=3))
+        assert code == 0 and len(graph.reads) == 1
+        assert json.loads(graph.calls[0].data) == document["request"]
+        assert "stated definition" not in out
+
+    def test_a_graph_before_version_3_gets_the_run_without_its_definition(
+        self, run, monkeypatch, capsys
+    ):
+        code, out, _, graph = _run(monkeypatch, capsys, run, _Graph(version=2))
+        assert code == 0
+        sent = json.loads(graph.calls[0].data)
+        # The scores stay: version 2 accepts them.
+        assert sent == vp.without_statement(_document()["request"])
+        assert any("measurement" in result for result in sent["results"])
+        assert "contract version 2, which takes no stated definition" in out
+        assert "accepts no score" not in out
+
+    def test_a_run_built_before_the_definition_was_stated_is_refused_by_a_newer_graph(
+        self, run, monkeypatch, capsys
+    ):
+        document = _document()
+        document["request"] = vp.without_statement(document["request"])
+        document["contract_version"] = 2
+        del document["summary"]["definition"]
+        run.write_text(json.dumps(document), encoding="utf-8")
+        details = {
+            "fields": ["definition", "revision_digest_contract_version"],
+            "verification_run_contract_version": 3,
+        }
+        body = {"error": {"code": "VERIFICATION_INVALID", "details": details}}
+        code, _, err, graph = _run(monkeypatch, capsys, run, _Graph(status=422, body=body))
+        assert code == 1 and len(graph.calls) == 1
+        assert "422 VERIFICATION_INVALID" in err and "  definition" in err
+        assert "states no definition" in err and "Build it again" in err
+
+    def test_a_definition_the_graph_does_not_hold_names_each_feature(
+        self, run, monkeypatch, capsys
+    ):
+        features = [
+            {"feature_id": "07_invoice_approval", "added": ["07_invoice_approval#scenario:n"],
+             "revised": [], "retired": []}
+        ]  # fmt: skip
+        body = {
+            "error": {
+                "code": "VERIFICATION_DEFINITION_DRIFT",
+                "message": "private text",
+                "details": {"features": features},
+            }
+        }
+        code, out, err, _ = _run(monkeypatch, capsys, run, _Graph(status=422, body=body))
+        assert code == 1 and out == ""
+        assert "422 VERIFICATION_DEFINITION_DRIFT" in err and "private text" not in err
+        assert "07_invoice_approval: 1 added, 0 revised, 0 retired" in err
+        assert "govkit baseline publish" in err and "--digest-contract" not in err
+
+    def test_another_digest_contract_version_names_the_baselines(self, run, monkeypatch, capsys):
+        details = {"revision_digest_contract_version": 1}
+        body = {"error": {"code": "VERIFICATION_DIGEST_CONTRACT_MISMATCH", "details": details}}
+        code, _, err, _ = _run(monkeypatch, capsys, run, _Graph(status=422, body=body))
+        assert code == 1
+        assert "digest contract version 2" in err and "--digest-contract 1" in err
+
+    def test_a_refusal_from_a_graph_on_another_version_says_to_push_again(
+        self, run, monkeypatch, capsys
+    ):
+        # During a deploy the health answer and the refusal can come from two versions.
+        details = {"verification_run_contract_version": 2}
+        body = {"error": {"code": "REQUEST_INVALID", "details": details}}
+        code, _, err, graph = _run(
+            monkeypatch, capsys, run, _Graph(status=422, body=body, version=3)
+        )
+        assert code == 1 and len(graph.calls) == 1
+        assert "reported version 3" in err and "refusal states version 2" in err
+        assert "Push the same run again" in err
+
+    def test_a_refusal_on_the_version_the_graph_reported_says_nothing_of_a_deploy(
+        self, run, monkeypatch, capsys
+    ):
+        details = {"verification_run_contract_version": 3}
+        body = {"error": {"code": "VERIFICATION_INVALID", "details": details}}
+        _, _, err, _ = _run(monkeypatch, capsys, run, _Graph(status=422, body=body, version=3))
+        assert "Push the same run again" not in err
 
     @pytest.mark.parametrize("health", [503, urllib.error.URLError("unreachable"), b"<html>"])
     def test_no_answer_about_what_the_graph_accepts_sends_nothing(

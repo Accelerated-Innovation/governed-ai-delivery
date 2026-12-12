@@ -58,25 +58,38 @@ The graph computes a scenario's revision digest under a contract version, and a 
 - **The whole build uses it.** The working tree's digests and the tag's are both computed under the stated version, so the comparison is the one the graph makes for that baseline.
 - **Under version 1 a `Background` edit is not seen,** here or in the graph. Under version 2 it changes every scenario below it: each is `revised`, and the feature sends nothing until the next baseline.
 - **Under version 2 a misplaced `Background` is refused.** A feature file with a second `Background` at one level, or one after that level's first scenario, cannot be identified. See [scenario identity](EVIDENCE_REPORT.md#scenario-identity).
-- **A wrong version is refused only where it changes a digest.** Where a `Background` in the baseline's feature file governs a scenario in the run (the feature's own, or the one in that scenario's `Rule`), the graph answers `VERIFICATION_REVISION_MISMATCH` and records nothing. A scenario that no `Background` governs has the same digest under both versions, so for a run of such scenarios the graph cannot tell.
+- **A graph on verification run contract version 3 refuses a wrong version.** The request states the version, and the graph answers `VERIFICATION_DIGEST_CONTRACT_MISMATCH` with the baseline's. `push` prints it.
+- **An older graph refuses a wrong version only where it changes a digest.** Where a `Background` in the baseline's feature file governs a scenario in the run (the feature's own, or the one in that scenario's `Rule`), the graph answers `VERIFICATION_REVISION_MISMATCH` and records nothing. A scenario that no `Background` governs has the same digest under both versions, so for a run of such scenarios the graph cannot tell.
 - **Stating 1 for a version 2 baseline can hide a change.** If a `Background` that governs a scenario was added since the baseline, version 1 does not see it. GovKit sends the result and the graph accepts it, for a scenario that version 2 holds as changed. Stating 2 for a version 1 baseline has no such case: the result is left out or the run is refused. Leave the setting unset unless the graph reports version 1 for the baseline.
 - **A new baseline is version 2.** When you move `GOVKIT_BASELINE_TAG` to a newly indexed baseline, remove a setting of 1. Scenarios under a `Background` then show as `stale` in the graph once, because their digests changed.
 
-The document states the version it was built under as `revision_digest_contract_version`. It is not part of `request`.
+The document states the version it was built under as `revision_digest_contract_version`, and so does `request`.
 
 ## What the document holds
 
 The document is `govkit.verification-run` (`governance/schemas/verification-run.schema.json`).
 
-- **`request`** is the body the graph accepts, and the only part that may be sent. It holds the facts above and, for each result, the identifier, the revision digest, the kind (`test` or `evaluation`) and the outcome (`passed`, `failed`, `skipped` or `error`). An evaluation result may also hold a `measurement`: see [Scores](#scores). The request is null when no result can be sent.
-- **`contract_version`** is the lowest verification run contract version of the graph that accepts the request: 2 when a result holds a measurement, otherwise 1.
+- **`request`** is the body the graph accepts, and the only part that may be sent. It holds the facts above and, for each result, the identifier, the revision digest, the kind (`test` or `evaluation`) and the outcome (`passed`, `failed`, `skipped` or `error`). An evaluation result may also hold a `measurement`: see [Scores](#scores). The request is null when no result can be sent. It also states its definition: see [The stated definition](#the-stated-definition).
+- **`contract_version`** is the lowest verification run contract version of the graph that accepts the request. Every request states its definition, so it is 3. A document with no request states 1.
 - **`left_out`** lists what is not in the request, with a reason. An entry without an identifier covers a whole feature.
 - **`scores_left_out`** lists results that are in the request with an outcome and no score, with a reason.
 - **`drift`** lists every scenario and criterion added, revised or removed since the baseline tag, by identifier. A feature named there sent nothing.
 - **`features`** lists every feature that was read, with how many of its results are sent and left out.
-- **`summary`** counts results, scores and reasons.
+- **`summary`** counts results, scores, reasons and what the definition states.
 
 The request holds no scenario title, file path or failure message. A failure's detail stays at the artifact link.
+
+## The stated definition
+
+A graph on verification run contract version 3 requires every run to state the definition it was built against, and refuses the whole run when that differs from the baseline it indexed.
+
+- **`request.definition`** lists each feature the results report, by its folder name, with every scenario and criterion the feature holds: the identifier, the kind and the revision digest. A requirement with no result is stated too.
+- **`request.revision_digest_contract_version`** is the version those digests were computed under.
+- **Only a feature with a result to send is stated.** The graph refuses a stated feature that has no result, and a reported feature that is not stated.
+- **It holds references only.** No title, step or file text.
+- **A statement that is not the baseline's is never built.** `build` already withholds a feature that drifted. A feature whose report differs from the baseline tag in any other way sends nothing and is left out as `definition-changed`.
+- **At most 5 000 requirements** are stated in one run, which is the graph's limit. More stops the build with status 2.
+- **It is your checkout's word.** The graph compares the statement with what it indexed. Nothing shows the graph that the build held it.
 
 ## Scores
 
@@ -170,13 +183,16 @@ The graph recorded run github:1234567890-1 with 3 result(s).
 
 The command validates the document again and posts its `request`, and nothing else, to `/v1/verification-runs` under the graph's address.
 
-A request that holds a score needs a graph on verification run contract version 2. So for such a request the command first reads the graph's `/health`, which needs no token and is sent none.
+A request that states its definition needs a graph on verification run contract version 3, and one that holds a score needs version 2. So the command first reads the graph's `/health`, which needs no token and is sent none.
 
-- **Version 2 or later:** the request is posted as built.
-- **Version 1, or a body that states no version:** the request is posted without its measurements, and the command says so. A graph on version 1 refuses a whole run that holds one.
+- **Version 3 or later:** the request is posted as built.
+- **Version 2:** the request is posted without `definition` and `revision_digest_contract_version`, and the command says so. A graph before version 3 refuses a request that holds them. `build` has already compared the definition with the baseline tag.
+- **Version 1, or a body that states no version:** the request is also posted without its measurements.
 - **No usable answer:** nothing is posted and the status is 3.
 
-A request with no score is posted without that read.
+A request built by an earlier GovKit, with no score and no stated definition, is posted without that read. A graph on version 3 refuses it: build the run again.
+
+The graph can change version while it is being released. If its refusal states another version than `/health` reported, the command says so: push the same run again. It does not retry by itself.
 
 - **The address and the credential come from the environment.** Neither is read from the repository or an option. An address from the repository, with a credential from the environment, would let a change send the credential anywhere.
 - **The credential is for the `service` role.** The graph accepts a run only from that role. These settings are separate from `GOVKIT_PDG_TOKEN`, the read-only credential of the authority gate, so a pull request job never holds a credential that can write.
@@ -221,7 +237,9 @@ When the graph refuses a run, the command prints the status, the graph's reason 
 | `REQUIREMENT_NOT_FOUND` | The graph's baseline does not hold a named scenario or criterion. Your tag and the graph's index differ |
 | `VERIFICATION_REVISION_MISMATCH` | The graph holds it at another revision. The command also names the digest contract version the run was built under: check it against the baseline's |
 | `VERIFICATION_RUN_CONFLICT` | A different run is stored under this run reference. A correction needs a new reference |
-| `VERIFICATION_INVALID`, `REQUEST_INVALID` | The graph's rules for the request differ from the copy GovKit holds |
+| `VERIFICATION_DEFINITION_DRIFT` | The stated definition is not the one the graph indexed for the baseline. Each feature is named with how many identifiers it added, revised and retired. Your tag and the graph's index differ: a person runs [`govkit baseline publish`](BASELINE_PUBLISH.md), or tags a new baseline |
+| `VERIFICATION_DIGEST_CONTRACT_MISMATCH` | The run was built under another revision digest contract version than the baseline's. The command names the baseline's: build again with `--digest-contract` |
+| `VERIFICATION_INVALID`, `REQUEST_INVALID` | The graph's rules for the request differ from the copy GovKit holds. A run built before the definition was stated is refused this way by a graph on version 3; the fields it names are printed |
 | `VERIFICATION_MEASUREMENT_MISMATCH` | A score's metric or unit is not the one the graph holds as the criterion's target |
 | `VERIFICATION_OUTCOME_CONTRADICTS_TARGET` | A passed or failed outcome disagrees with the graph's own comparison of the score and the target |
 | `PAYLOAD_TOO_LARGE` | Over the graph's limit of results |

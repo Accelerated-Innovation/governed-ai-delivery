@@ -19,6 +19,9 @@ from . import paths, pdg_signin, scenario_identity, verification_push, verificat
 from .artifact_publication import publish_assessment
 
 # The graph's code for a result whose digest is not the one it indexed.
+DIGEST_CONTRACT_MISMATCH = "VERIFICATION_DIGEST_CONTRACT_MISMATCH"
+DEFINITION_DRIFT = "VERIFICATION_DEFINITION_DRIFT"
+VERIFICATION_INVALID = "VERIFICATION_INVALID"
 REVISION_MISMATCH = "VERIFICATION_REVISION_MISMATCH"
 
 
@@ -83,12 +86,23 @@ def cmd_push(args: argparse.Namespace) -> None:
     except (pdg_signin.SettingError, verification_push.PushError) as exc:
         _refuse(str(exc))
     reference, count = request["run_reference"], len(request["results"])
+    built, accepted = request, None
     try:
-        if any("measurement" in result for result in request["results"]):
-            # Asked only for a request that carries a score, whatever version the
-            # document states. The read holds no token.
+        scored = any("measurement" in result for result in request["results"])
+        if scored or verification_push.states_definition(request):
+            # Asked only for a request that carries a score or states its definition,
+            # whatever version the document states. The read holds no token.
             accepted = verification_push.accepted_version(base_url)
-            if accepted < verification_run.MEASUREMENT_VERSION:
+            if accepted < verification_run.DEFINITION_VERSION and (
+                verification_push.states_definition(request)
+            ):
+                request = verification_push.without_statement(request)
+                print(
+                    f"The graph reports verification run contract version {accepted}, "
+                    "which takes no stated definition. The run is sent without it; build "
+                    "compared the definition with the baseline tag."
+                )
+            if scored and accepted < verification_run.MEASUREMENT_VERSION:
                 request = verification_push.without_measurements(request)
                 print(
                     f"The graph reports verification run contract version {accepted}, "
@@ -141,6 +155,8 @@ def cmd_push(args: argparse.Namespace) -> None:
                 "baseline has another, build again with --digest-contract.",
                 file=sys.stderr,
             )
+        for line in _refusal_notes(refused, built, accepted, digest_version):
+            print(f"  {line}", file=sys.stderr)
         sys.exit(verification_push.EXIT_REFUSED)
     except verification_push.Unanswered as silent:
         print(
@@ -154,6 +170,41 @@ def cmd_push(args: argparse.Namespace) -> None:
     else:
         print(f"The graph already held run {reference}, unchanged. Nothing was written.")
     sys.exit(verification_push.EXIT_RECORDED)
+
+
+def _refusal_notes(refused, built: dict, accepted: int | None, digest_version: int) -> list[str]:
+    """What a person can do about a refusal that concerns the stated definition."""
+    notes = []
+    if refused.code == DIGEST_CONTRACT_MISMATCH:
+        held = refused.digest_version
+        notes.append(
+            f"This run was built under revision digest contract version {digest_version}"
+            + (
+                f" and the graph indexed the baseline under version {held}. Build again "
+                f"with --digest-contract {held}."
+                if held
+                else ". Build again with the version the baseline was indexed under, "
+                "using --digest-contract."
+            )
+        )
+    if refused.code == DEFINITION_DRIFT:
+        notes.append(
+            "The definition this run states is not the one the graph indexed for the "
+            "baseline. If the tag was indexed before it last moved, or never, a person "
+            "runs govkit baseline publish; a definition that changed needs a new baseline."
+        )
+    if refused.code == VERIFICATION_INVALID and not verification_push.states_definition(built):
+        notes.append(
+            "This run states no definition, which the graph now requires. Build it again "
+            "with this version of GovKit."
+        )
+    if accepted is not None and refused.accepts is not None and refused.accepts != accepted:
+        notes.append(
+            f"The graph reported version {accepted} before the post and its refusal states "
+            f"version {refused.accepts}: it may be between two releases. Push the same run "
+            "again."
+        )
+    return notes
 
 
 def _refuse(message: str) -> None:

@@ -12,6 +12,13 @@ later step may send, and it holds identifiers, digests, kinds, outcomes, the
 run's facts and, for an evaluation, the one measured score. It holds no title,
 path or message.
 
+The request also states the definition the build held: for each feature it
+reports, every scenario and criterion by identifier, kind and revision digest,
+with or without a result, and the revision digest contract version they were
+computed under. The graph compares that statement with its baseline and
+refuses the whole run when they differ, so a statement that is not the
+baseline's is never built: its feature sends nothing.
+
 The graph refuses a whole run when one result names a requirement its tagged
 baseline does not hold, or holds at another revision. So each result is
 compared with the baseline tag in this checkout first, and one that would be
@@ -31,8 +38,9 @@ result without one.
 The constants below are copied from `discovery-engine`
 (`src/engine/domain/verification.py` and `findings.py`). `CONTRACT_VERSION` is
 the highest verification run contract this module follows: version 1 holds
-outcomes only and version 2 accepts a measurement. A document states the
-lowest version that accepts its request. It is a different number from the
+outcomes only, version 2 accepts a measurement and version 3 requires the
+stated definition. A document states the lowest version that accepts its
+request. It is a different number from the
 revision digest contract version.
 """
 
@@ -58,9 +66,11 @@ from .schema_validation import validate_document
 
 KIND = "govkit.verification-run"
 SCHEMA = "verification-run"
-CONTRACT_VERSION = 2
+CONTRACT_VERSION = 3
 MEASUREMENT_VERSION = 2  # the first contract version that accepts a measurement
+DEFINITION_VERSION = 3  # the first contract version that takes, and requires, the definition
 RESULT_BUDGET = 5000
+DEFINITION_BUDGET = 5000  # requirements stated across every feature of one run
 _NAMED = 50  # features named in the account before the rest are counted
 ARTIFACT_REFERENCE_MAX = 2048
 BUILD_REFERENCE_MAX = 2048
@@ -120,12 +130,16 @@ LIMITATIONS = (
     "indexed and may still refuse the run.",
     "A feature whose scenarios or criteria differ from the baseline tag is left out whole. "
     "The comparison is by identifier and revision digest; it does not judge the change.",
+    "The stated definition is what this checkout held when the results were recorded. "
+    "The graph compares it with what it indexed and is not shown that the build held it.",
     "The baseline's revision digest contract version was stated by the caller, not read "
-    "from the graph. A wrong one is refused only where it changes a digest that is sent.",
+    "from the graph. A graph on verification run contract version 3 refuses a wrong one; "
+    "an older graph refuses it only where it changes a digest that is sent.",
     "A score is included only for an evaluation result with exactly one measurement the "
     "graph accepts. A score that is left out is listed, and its outcome is still sent.",
-    "A graph that reports verification run contract version 1 accepts no score. Whether "
-    "this one does is asked when the run is posted, not here.",
+    "A graph that reports verification run contract version 1 accepts no score, and one "
+    "before version 3 takes no stated definition. What this one accepts is asked when the "
+    "run is posted, not here.",
 )
 
 
@@ -238,6 +252,11 @@ def project(
     is the evidence record the reports were checked against, or None. `drift`
     is every requirement added, revised or removed since the baseline: a
     feature it names sends nothing.
+
+    Each feature that sends a result is stated whole, from its report: every
+    requirement, with or without a result. A statement that is not the
+    baseline's would have the graph refuse the run, so its feature sends
+    nothing, whether or not `drift` names it.
     """
     drift = [d for d in drift if d.code in DRIFT_CODES]
     drifted = {d.feature for d in drift}
@@ -245,6 +264,7 @@ def project(
     left_out: list[dict] = []
     scores_left_out: list[dict] = []
     features: list[dict] = []
+    definition: list[dict] = []
 
     def leave(feature: str, reason: str, result: Mapping | None = None) -> None:
         left_out.append(
@@ -294,6 +314,23 @@ def project(
                     results.append(sent)
                 else:
                     leave(name, found, result)
+            if len(results) > before[0]:
+                stated = _stated(report)
+                if stated != baselines.get(name):
+                    # Results were to be sent and the definition is not the baseline's.
+                    del results[before[0] :], left_out[before[1] :]
+                    scores_left_out[:] = [e for e in scores_left_out if e["feature"] != name]
+                    leave(name, DEFINITION_CHANGED)
+                else:
+                    definition.append(
+                        {
+                            "feature_id": name,
+                            "requirements": [
+                                {"requirement_id": i, "kind": kind, "revision_digest": digest}
+                                for i, (kind, digest) in sorted(stated.items())
+                            ],
+                        }
+                    )
         features.append(
             {
                 "name": name,
@@ -311,6 +348,12 @@ def project(
             f"the run would hold {len(results)} results; the graph accepts at most "
             f"{RESULT_BUDGET} in one run"
         )
+    requirements = sum(len(stated["requirements"]) for stated in definition)
+    if requirements > DEFINITION_BUDGET:
+        raise RunError(
+            f"the run would state {requirements} requirements; the graph accepts at most "
+            f"{DEFINITION_BUDGET} in one run"
+        )
     request = None
     if results:
         # Results are only sent from features whose record holds, so there is one.
@@ -324,6 +367,8 @@ def project(
             "executed_at": record["recorded_at"],
             "artifact_reference": facts.artifact_reference,
             "results": sorted(results, key=lambda result: result["requirement_id"]),
+            "definition": definition,
+            "revision_digest_contract_version": facts.digest_version,
         }
     left_out.sort(key=lambda entry: (entry["feature"], entry["requirement_id"] or ""))
     reasons = {code: sum(1 for entry in left_out if entry["reason"] == code) for code in CODES}
@@ -332,7 +377,8 @@ def project(
     document = {
         "schema_version": 1,
         "kind": KIND,
-        "contract_version": MEASUREMENT_VERSION if scored else 1,
+        # Every request states its definition, so every request needs version 3.
+        "contract_version": DEFINITION_VERSION if request else 1,
         "revision_digest_contract_version": facts.digest_version,
         "request": request,
         "features": features,
@@ -360,6 +406,7 @@ def project(
                     for code in SCORE_CODES
                 },
             },
+            "definition": {"features": len(definition), "requirements": requirements},
             "drift": {
                 "features": len(drifted),
                 "changes": {code: sum(1 for d in drift if d.code == code) for code in DRIFT_CODES},
@@ -369,6 +416,14 @@ def project(
     }
     validate_document(document, SCHEMA)
     return document
+
+
+def _stated(report: Mapping) -> dict[str, tuple[str, str]]:
+    """Every requirement a feature's report holds, by identifier: its kind and digest."""
+    return {
+        result["requirement_id"]: (result["kind"], result["revision_digest"])
+        for result in report["results"]
+    }
 
 
 def _judge(result: Mapping, report: Mapping, baseline: dict | None) -> str | None:
@@ -543,6 +598,12 @@ def render(document: Mapping) -> str:
             for code, count in scores["reasons"].items()
             if count
         ]
+    stated = summary.get("definition")
+    if stated and stated["features"]:
+        lines.append(
+            f"  The run states {stated['requirements']} requirement(s) of "
+            f"{stated['features']} feature(s) as its definition."
+        )
     if document["request"] is None:
         lines.append("  Nothing can be sent.")
     drift = document.get("drift") or []
