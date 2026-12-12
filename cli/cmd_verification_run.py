@@ -193,9 +193,14 @@ def _refusal_notes(refused, built: dict, accepted: int | None, digest_version: i
             "baseline. If the tag was indexed before it last moved, or never, a person "
             "runs govkit baseline publish; a definition that changed needs a new baseline."
         )
-    if refused.code == VERIFICATION_INVALID and not verification_push.states_definition(built):
+    if (
+        refused.code == VERIFICATION_INVALID
+        and "definition" in refused.names
+        and not verification_push.states_definition(built)
+    ):
+        # Only when the graph named the field: another refusal is about something else.
         notes.append(
-            "This run states no definition, which the graph now requires. Build it again "
+            "This run states no definition, which this graph requires. Build it again "
             "with this version of GovKit."
         )
     if accepted is not None and refused.accepts is not None and refused.accepts != accepted:

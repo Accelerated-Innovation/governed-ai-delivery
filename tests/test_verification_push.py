@@ -537,6 +537,18 @@ class TestCommand:
         assert "422 VERIFICATION_INVALID" in err and "  definition" in err
         assert "states no definition" in err and "Build it again" in err
 
+    def test_a_refusal_for_another_field_says_nothing_of_a_missing_definition(
+        self, run, monkeypatch, capsys
+    ):
+        document = _document()
+        document["request"] = vp.without_statement(document["request"])
+        del document["summary"]["definition"]
+        run.write_text(json.dumps(document), encoding="utf-8")
+        body = {"error": {"code": "VERIFICATION_INVALID", "details": {"fields": ["executed_at"]}}}
+        code, _, err, _ = _run(monkeypatch, capsys, run, _Graph(status=422, body=body))
+        assert code == 1 and "  executed_at" in err
+        assert "states no definition" not in err
+
     def test_a_definition_the_graph_does_not_hold_names_each_feature(
         self, run, monkeypatch, capsys
     ):

@@ -239,7 +239,7 @@ When the graph refuses a run, the command prints the status, the graph's reason 
 | `VERIFICATION_RUN_CONFLICT` | A different run is stored under this run reference. A correction needs a new reference |
 | `VERIFICATION_DEFINITION_DRIFT` | The stated definition is not the one the graph indexed for the baseline. Each feature is named with how many identifiers it added, revised and retired. Your tag and the graph's index differ: a person runs [`govkit baseline publish`](BASELINE_PUBLISH.md), or tags a new baseline |
 | `VERIFICATION_DIGEST_CONTRACT_MISMATCH` | The run was built under another revision digest contract version than the baseline's. The command names the baseline's: build again with `--digest-contract` |
-| `VERIFICATION_INVALID`, `REQUEST_INVALID` | The graph's rules for the request differ from the copy GovKit holds. A run built before the definition was stated is refused this way by a graph on version 3; the fields it names are printed |
+| `VERIFICATION_INVALID`, `REQUEST_INVALID` | The graph's rules for the request differ from the copy GovKit holds. The fields the graph names are printed. A run built before the definition was stated is refused this way by a graph on version 3, naming `definition`: build it again |
 | `VERIFICATION_MEASUREMENT_MISMATCH` | A score's metric or unit is not the one the graph holds as the criterion's target |
 | `VERIFICATION_OUTCOME_CONTRADICTS_TARGET` | A passed or failed outcome disagrees with the graph's own comparison of the score and the target |
 | `PAYLOAD_TOO_LARGE` | Over the graph's limit of results |
