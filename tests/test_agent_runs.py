@@ -95,6 +95,32 @@ class TestLoad:
         with pytest.raises(agent_runs.RecordError, match="link"):
             agent_runs.load(link)
 
+    def test_a_named_pipe_is_not_waited_on(self, tmp_path):
+        pipe = tmp_path / "pipe.json"
+        try:
+            os.mkfifo(pipe)
+        except (AttributeError, OSError):
+            pytest.skip("named pipes are not available here")
+        with pytest.raises(agent_runs.RecordError, match="not a file"):
+            agent_runs.load(pipe)
+
+    def test_the_file_that_was_opened_is_the_one_checked(self, tmp_path, monkeypatch):
+        # A path that passes a check before the open may be another file by then.
+        real = _written(tmp_path, _example())
+        opened = []
+        original = os.open
+
+        def watching(path, flags, *rest, **more):
+            opened.append(flags)
+            return original(path, flags, *rest, **more)
+
+        monkeypatch.setattr(os, "open", watching)
+        agent_runs.load(real)
+        (flags,) = opened
+        for name in ("O_NOFOLLOW", "O_NONBLOCK"):
+            if hasattr(os, name):
+                assert flags & getattr(os, name), name
+
     def test_a_directory_is_not_a_record(self, tmp_path):
         with pytest.raises(agent_runs.RecordError):
             agent_runs.load(tmp_path)
@@ -222,6 +248,26 @@ class TestBounds:
         records = [_record(names), _record(names, loop="pull-request", pushes=0, stop="check-passed")]
         sent, left = agent_runs.project(records, set(names[:25]))
         assert len(sent) == 50 and len(left) == 2
+
+
+    def test_more_records_than_are_read_in_one_build_stop_the_run(self):
+        records = [_record()] * (agent_runs.RECORD_BUDGET + 1)
+        with pytest.raises(agent_runs.RecordError, match="51 run records.*at most 50"):
+            agent_runs.project(records, set())
+
+    def test_every_accepted_set_of_records_fits_the_document(self):
+        # Each record names at most 50 features, so what is left out has a bound
+        # the document's schema can state, and leaving out never stops a build.
+        names = [f"f{n}" for n in range(50)]
+        records = [_record(names)] * agent_runs.RECORD_BUDGET
+        sent, left = agent_runs.project(records, set())
+        assert sent == [] and len(left) == agent_runs.LEFT_OUT_BUDGET == 2500
+        schema = json.loads(
+            (paths.GOVERNANCE_DIR / "schemas" / "verification-run.schema.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        assert schema["properties"]["agent_runs_left_out"]["maxItems"] == 2500
 
 
 class TestContract:

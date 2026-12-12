@@ -25,8 +25,11 @@ or reason code by pattern only, so a new code needs no change here.
 
 from __future__ import annotations
 
+import errno
 import json
+import os
 import re
+import stat
 from collections.abc import Collection, Mapping, Sequence
 from datetime import datetime
 from pathlib import Path
@@ -48,6 +51,10 @@ AGENT_RUN_BUDGET = 50
 ROUND_BUDGET = 1000  # rounds in one agent run
 REASON_BUDGET = 18  # reason codes on one round
 TOTAL_ROUND_BUDGET = 5000  # rounds across every agent run of one verification run
+RECORD_BUDGET = 50  # GovKit's own: run records read in one build
+_FEATURES = 50  # the record schema's bound on the features one record names
+# What can be left out in one build, so the document's schema can state a bound.
+LEFT_OUT_BUDGET = RECORD_BUDGET * _FEATURES
 
 FEATURE_NOT_SENT = "feature-not-sent"
 NOT_STOPPED = "not-stopped"
@@ -77,10 +84,22 @@ def load(path: Path) -> dict:
     path = Path(path)
     if path.is_symlink():
         raise RecordError("the run record is a link and is not read")
-    if not path.is_file():
-        raise RecordError("the run record cannot be read: it is not a file")
+    # The file is opened once, without following a link or waiting on a pipe
+    # where the platform allows, and the open handle is what gets checked: a
+    # path that was a plain file a moment ago may be another by now.
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
     try:
-        with path.open("rb") as stream:
+        descriptor = os.open(path, flags | getattr(os, "O_BINARY", 0))
+    except OSError as exc:
+        if exc.errno == errno.ELOOP:
+            raise RecordError("the run record is a link and is not read") from None
+        if exc.errno in (errno.EISDIR, errno.EACCES) and path.is_dir():
+            raise RecordError("the run record cannot be read: it is not a file") from None
+        raise RecordError(f"the run record cannot be read: {exc.strerror or 'error'}") from None
+    try:
+        with os.fdopen(descriptor, "rb") as stream:
+            if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+                raise RecordError("the run record cannot be read: it is not a file")
             content = stream.read(MAX_RECORD_BYTES + 1)
     except OSError as exc:
         raise RecordError(f"the run record cannot be read: {exc.strerror or 'error'}") from None
@@ -130,10 +149,14 @@ def project(
     each, holding the rounds that answered that feature.
 
     An agent run the graph would refuse is left out with a reason, so a
-    self-reported record never costs the build its results. More agent runs or
-    rounds than the graph accepts in one run stop the build: which to drop is
-    the caller's choice.
+    self-reported record never costs the build its results. More records than
+    `RECORD_BUDGET`, or more agent runs or rounds to send than the graph
+    accepts in one run, stop the build: which to drop is the caller's choice.
     """
+    if len(records) > RECORD_BUDGET:
+        raise RecordError(
+            f"{len(records)} run records were given; at most {RECORD_BUDGET} are read in one build"
+        )
     sent: list[dict] = []
     left_out: list[dict] = []
     for record in records:

@@ -140,7 +140,7 @@ govkit verification-run build ... --run-record ../feature-run.json --run-record 
 | `agent-not-accepted` | The agent's name does not start with a letter, which the graph requires |
 | `round-repeated` | Two answers for the feature carry the same round number. The graph refuses the whole run for that |
 
-The graph accepts at most 50 agent runs and 5 000 rounds in one run. More than that stops the build with status 2: give fewer records.
+The graph accepts at most 50 agent runs and 5 000 rounds in one run. More than that to send stops the build with status 2, and so do more than 50 records in one build: give fewer records. Leaving an agent run out never stops a build.
 
 ## A definition that changed since the baseline
 

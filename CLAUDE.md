@@ -209,7 +209,7 @@ A change is rarely one file. Changing a schema means updating starter templates 
 - **Codes and counts only.** The entry is an allowlist: feature, kind, agent, times, rounds (round, state, reasons), stop and `self_reported`. Never add a field the engine does not accept; it refuses unknown keys.
 - **The schema is the pack's,** read from the bundled `extensions/loop-engineering/schemas/`. Do not copy it into `governance/schemas/`.
 - **Copied rules.** The pattern, states, kinds and the four bounds come from `discovery-engine` (`src/engine/domain/agent_runs.py`, package 34). Stop and reason codes are checked by pattern only there, so a new code needs no change here.
-- **Left out, not refused.** An agent run the graph would refuse is listed with a code from `agent_runs.CODES` (a public contract) and the results are still sent. Only the two totals stop the build.
+- **Left out, not refused.** An agent run the graph would refuse is listed with a code from `agent_runs.CODES` (a public contract) and the results are still sent. Only three bounds stop the build: the graph's two totals for what is sent, and `RECORD_BUDGET` records in one build, which keeps `agent_runs_left_out` within the schema's bound.
 - **Not verified.** No test reaches a real graph.
 - **Keep aligned.** The verification-run schema, `agent_runs.CODES`, the third bundled example, `tests/test_agent_runs.py`, `TestAgentRuns` in `tests/test_verification_run.py` and `verification_run` in `tests/wheel_evidence_smoke.py`.
 

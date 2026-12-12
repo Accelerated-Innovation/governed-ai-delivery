@@ -338,7 +338,9 @@
               "maximum": 5000
             },
             "left_out": {
-              "$ref": "#/$defs/count"
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2500
             },
             "reasons": {
               "type": "object",
@@ -413,9 +415,9 @@
       }
     },
     "agent_runs_left_out": {
-      "description": "Agent runs a run record holds that are not in the request, in the order the records were given. Present only in a document built with a run record.",
+      "description": "Agent runs a run record holds that are not in the request, in the order the records were given. Present only in a document built with a run record. At most 50 records of at most 50 features each are read in one build.",
       "type": "array",
-      "maxItems": 5000,
+      "maxItems": 2500,
       "items": {
         "type": "object",
         "additionalProperties": false,

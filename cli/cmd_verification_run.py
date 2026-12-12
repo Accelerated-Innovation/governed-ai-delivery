@@ -311,7 +311,7 @@ def register(subparsers) -> None:
             "A self-reported run record an agent wrote about its rounds of work, at the "
             "path a person gave it. For each feature it names that this run sends a "
             "result for, the run carries the record's codes and counts. May be given "
-            "more than once. GovKit does not check a record, and it is not evidence; an "
+            "more than once, up to 50 times. GovKit does not check a record, and it is not evidence; an "
             "unusable one stops the build. There is no default path."
         ),
     )
