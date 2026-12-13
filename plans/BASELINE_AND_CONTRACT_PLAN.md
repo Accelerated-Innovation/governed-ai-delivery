@@ -1,6 +1,6 @@
 # Baseline and contract plan
 
-Status: in progress. B1 to B4, B6, B9 and B10 are merged; B5, B6a and B7 wait for the engine; B8, #319 and #320 are open. Section 9 is the record.
+Status: in progress. B1 to B4, B6, B9 and B10 are merged; B6a is in review; B5 and B7 wait for the engine; B8, #319 and #320 are open. Section 9 is the record.
 Plan version: 0.6.
 Prepared: 2026-12-09. Revised: 2026-12-10 (D15 to D22, Section 5.7).
 Baseline inspected: govkit 0.24.0, commit 649b097; `discovery-engine` `main` after its pull request 335, read-only.
@@ -262,7 +262,7 @@ Three engine packages already merged (the engine's pull request 335) are in step
 | B4 | #311 | merged (pull request 337) | `baseline_publish.py`, `govkit baseline publish`, ADR 0040, `docs/BASELINE_PUBLISH.md`, one guidance sentence for all three agents. The engine route exists (`POST /v1/requirements/ingest`, discovery-engine 07d597a). Counts are not compared and the digest contract version is not printed; no test reaches a real graph |
 | B5 | #312 | blocked: engine package 38 (#337), engine package 39 (#338) | |
 | B6 | #313 | merged (pull request 340) | `build` states each reported feature's definition and the digest contract version; `contract_version` 3; `push` reads `/health` and removes the statement for an older graph; refusals explained. ADR 0041. Written against the engine's branch `feat/37-contract-version-3`, since merged (discovery-engine 4335719). No retry during a rolling deploy, by a maintainer decision of 2026-12-12: `push` reports the mismatch and the caller pushes again |
-| B6a | #305 | blocked: engine package 34 | |
+| B6a | #305 | in review (pull request 342), not merged | `build --run-record` reads the pack's run record and sends one agent run for each feature the run sends a result for; `push` removes them for a graph before version 3 and prints the key or bound a refusal names. ADR 0042. Engine package 34 is merged (discovery-engine aef5c656). The loop skills' run record guide and the pack README name the one reader |
 | B7 | #314 | blocked: engine package 41 (#340) | |
 | B8 | #315 | open | |
 | B9 | #316 | merged (pull request 331) | Schema, two examples, doctor D022 (a warning), `docs/DEVELOPMENT_TOKEN.md`. The fields are copied from `aipos-plugins` at commit 439b68e. `conform --feature` does not read a token |

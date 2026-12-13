@@ -8,6 +8,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- **A verification run can carry the agent's self-reported run record** (#305).
+  `govkit verification-run build --run-record FILE` reads a run record an
+  agent wrote about its rounds of work and, for each feature the record names
+  that the run sends a result for, adds one entry to `request.agent_runs`:
+  the kind, the agent's name, each round's state and reason codes, the stop
+  code and the times. Codes and counts only. The option may be given more
+  than once. An agent run the graph would refuse is listed in
+  `agent_runs_left_out` with a reason, and the results are still sent; an
+  unusable record stops the build with status 2. `push` sends the agent runs
+  to a graph on verification run contract version 3, removes them for an
+  older one, and prints the key or the bound a refusal names. A record is
+  self-reported and is never evidence: no result or exit status depends on
+  one. Without the option the document is unchanged. This is the one place
+  GovKit reads a run record (maintainer decision of 2026-12-09). ADR 0042.
+
 ### Fixed
 
 - **The repository name is sent to the graph in lower case.** The graph now

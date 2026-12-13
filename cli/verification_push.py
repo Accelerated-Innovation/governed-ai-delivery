@@ -54,6 +54,7 @@ VERSION_KEY = "verification_run_contract_version"
 DIGEST_VERSION_KEY = "revision_digest_contract_version"
 # What a request states about its definition. Sent together or not at all.
 STATEMENT = ("definition", DIGEST_VERSION_KEY)
+AGENT_RUNS = "agent_runs"
 TIMEOUT_SECONDS = pdg_transport.TIMEOUT_SECONDS
 MAX_DOCUMENT_BYTES = 5 * 1024 * 1024
 MAX_RESPONSE_BYTES = pdg_transport.MAX_RESPONSE_BYTES
@@ -206,6 +207,11 @@ def without_statement(request: dict) -> dict:
     return {key: value for key, value in request.items() if key not in STATEMENT}
 
 
+def without_agent_runs(request: dict) -> dict:
+    """The same request without its self-reported agent runs. The input is not changed."""
+    return {key: value for key, value in request.items() if key != AGENT_RUNS}
+
+
 def states_definition(request: dict) -> bool:
     return any(key in request for key in STATEMENT)
 
@@ -232,6 +238,15 @@ def _drifted(found) -> list[str]:
     return lines
 
 
+def _over(details: dict) -> list[str]:
+    """The bound a refusal says was passed, with its two numbers."""
+    budget, count, limit = (details.get(key) for key in ("budget", "count", "limit"))
+    name = _plain(budget)
+    if name and type(count) is int and type(limit) is int:
+        return [f"{name}: {count}, over the limit of {limit}"]
+    return []
+
+
 def _refusal(status: int, raw: bytes) -> Refused:
     """What an error body says, read as data. An unreadable body is still a refusal."""
     code, names, accepts, digest_version = None, [], None, None
@@ -251,6 +266,9 @@ def _refusal(status: int, raw: bytes) -> Refused:
                         found = details.get(listed)
                         if isinstance(found, list):
                             names += [name for name in map(_plain, found) if name]
+                    # A bad value in an agent run names one dotted key.
+                    names += [name] if (name := _plain(details.get("field"))) else []
+                    names += _over(details)
                     names += _drifted(details.get("features"))
                     accepts = accepts or _whole(details.get(VERSION_KEY))
                     digest_version = digest_version or _whole(details.get(DIGEST_VERSION_KEY))

@@ -35,6 +35,12 @@ other score travels as an outcome only and is listed with a reason: the graph
 refuses a whole run for one measurement it does not accept, and accepts a
 result without one.
 
+A caller may give run records: what an agent reported about its own rounds of
+work (`agent_runs.py`). For each feature a record names that the run sends a
+result for, the request carries one agent run of codes and counts. It is
+self-reported and never evidence: no result, reason or exit status here depends
+on one. Without a record the document is what it was.
+
 The constants below are copied from `discovery-engine`
 (`src/engine/domain/verification.py` and `findings.py`). `CONTRACT_VERSION` is
 the highest verification run contract this module follows: version 1 holds
@@ -53,6 +59,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import (
+    agent_runs,
     baseline_drift,
     baseline_tree,
     evidence_record,
@@ -140,6 +147,11 @@ LIMITATIONS = (
     "A graph that reports verification run contract version 1 accepts no score, and one "
     "before version 3 takes no stated definition. What this one accepts is asked when the "
     "run is posted, not here.",
+)
+# Stated only in a document built with a run record.
+AGENT_RUN_LIMITATION = (
+    "An agent run is what an agent reported about its own rounds of work. GovKit did not "
+    "check it, and it is not evidence that a test or a check ran."
 )
 
 
@@ -245,6 +257,7 @@ def project(
     facts: Facts,
     record: Mapping | None,
     drift: Sequence[baseline_drift.Difference] = (),
+    run_records: Sequence[Mapping] | None = None,
 ) -> dict:
     """The verification-run document for these evidence reports. Raises `RunError`.
 
@@ -257,6 +270,10 @@ def project(
     requirement, with or without a result. A statement that is not the
     baseline's would have the graph refuse the run, so its feature sends
     nothing, whether or not `drift` names it.
+
+    `run_records` are validated run records, or None when the caller gave
+    none. They add agent runs for the features that send a result and change
+    nothing else in the request.
     """
     drift = [d for d in drift if d.code in DRIFT_CODES]
     drifted = {d.feature for d in drift}
@@ -370,6 +387,17 @@ def project(
             "definition": definition,
             "revision_digest_contract_version": facts.digest_version,
         }
+    runs: list[dict] = []
+    runs_left_out: list[dict] = []
+    if run_records is not None:
+        try:
+            runs, runs_left_out = agent_runs.project(
+                run_records, {stated["feature_id"] for stated in definition} if request else ()
+            )
+        except agent_runs.RecordError as exc:
+            raise RunError(str(exc)) from None
+        if runs:
+            request["agent_runs"] = runs
     left_out.sort(key=lambda entry: (entry["feature"], entry["requirement_id"] or ""))
     reasons = {code: sum(1 for entry in left_out if entry["reason"] == code) for code in CODES}
     scores_left_out.sort(key=lambda entry: (entry["feature"], entry["requirement_id"]))
@@ -414,6 +442,18 @@ def project(
         },
         "limitations": list(LIMITATIONS),
     }
+    if run_records is not None:
+        document["agent_runs_left_out"] = runs_left_out
+        document["summary"]["agent_runs"] = {
+            "sent": len(runs),
+            "rounds": sum(len(run["rounds"]) for run in runs),
+            "left_out": len(runs_left_out),
+            "reasons": {
+                code: sum(1 for entry in runs_left_out if entry["reason"] == code)
+                for code in agent_runs.CODES
+            },
+        }
+        document["limitations"].append(AGENT_RUN_LIMITATION)
     validate_document(document, SCHEMA)
     return document
 
@@ -508,6 +548,7 @@ def build(
     observe=None,
     read: Callable[[str], bytes | None] | None = None,
     listed: Sequence[str] | None = None,
+    run_records: Sequence[Mapping] | None = None,
 ) -> dict:
     """Read the target's features and its baseline tag, and project them. Raises `RunError`.
 
@@ -515,6 +556,7 @@ def build(
     path under the target has at the baseline, or None, and `listed` names the
     features the baseline holds. All default to Git; a caller that gives
     `read` and no `listed` states that the baseline holds no other feature.
+    `run_records` are run records already read with `agent_runs.load`.
     """
     target = Path(target).resolve()
     if read is None:
@@ -554,7 +596,7 @@ def build(
         except tree_identity.Unavailable:
             baselines[name] = None
     drift = _drift(target, sorted({*names, *(listed or ())}), read, facts.digest_version)
-    return project(reports, baselines, facts, record, drift)
+    return project(reports, baselines, facts, record, drift, run_records)
 
 
 def _drift(
@@ -604,6 +646,17 @@ def render(document: Mapping) -> str:
             f"  The run states {stated['requirements']} requirement(s) of "
             f"{stated['features']} feature(s) as its definition."
         )
+    carried = summary.get("agent_runs")
+    if carried is not None:
+        lines.append(
+            f"  {carried['sent']} self-reported agent run(s) to send, "
+            f"{carried['rounds']} round(s); {carried['left_out']} left out."
+        )
+        lines += [
+            f"  {count} agent run(s) left out: {code}"
+            for code, count in carried["reasons"].items()
+            if count
+        ]
     if document["request"] is None:
         lines.append("  Nothing can be sent.")
     drift = document.get("drift") or []

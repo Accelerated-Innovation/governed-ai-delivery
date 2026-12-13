@@ -183,7 +183,7 @@ Either loop can leave a run record. The agent writes it only when the person giv
 
 - **It holds codes and counts only:** the loop, the agent's name, the feature names, each round's states and reason codes, the stop rule and the push count. It holds no message, path or free text.
 - **The agent writes it again after every round.** A run that is cut off leaves a record with `stopped: false`.
-- **It is self-reported.** Nothing checks the file when it is written, and GovKit reads no run record. The pack ships `schemas/run-record.schema.json` and two examples for a person or a tool that wants to check one.
+- **It is self-reported.** Nothing checks the file when it is written. One command reads a run record: `govkit verification-run build --run-record`, when a person names the file, sends its codes and counts with the build's results and does not check them (see [verification run](VERIFICATION_RUN.md#agent-runs)). The pack ships `schemas/run-record.schema.json` and two examples for a person or a tool that wants to check one.
 
 `govkit-loop-engineering-maintenance` is one read-only pass over a project's GovKit state, and the prompt for it. A person can give that prompt to a trigger of their own, such as a timer.
 

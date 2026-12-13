@@ -35,5 +35,5 @@ Claude Code only, from version 2.0.0. The guidance was written for Claude Code a
 - The pack does not read a pull request or push to one. The agent reads and pushes, with the permissions the person gave it. The skill forbids merging.
 - The prompt the goal skill writes is a draft the person starts. It is not a plan the project accepted.
 - A maintenance pass with nothing to report is not review, approval or a gate. The pack creates no trigger and no schedule.
-- A run record is self-reported. GovKit reads none, and nothing checks one when it is written. It is not evidence that a test or a check ran.
+- A run record is self-reported. Nothing checks one when it is written. `govkit verification-run build --run-record` is the one command that reads one, when a person names the file, and it copies codes and counts without checking them. It is not evidence that a test or a check ran.
 - Installing the pack does not accept its guidance as project policy. Select it explicitly in the desired profile.
