@@ -330,3 +330,12 @@ def test_the_rule_covers_a_contract_that_spans_more_than_one_repository(rule):
 
     assert "--source" in text
     assert "source_key" in text
+
+
+def test_the_rule_names_this_repository_when_it_asks_about_authority(rule):
+    """A commitment answers for each repository on its own (#314). Without the
+    option another repository's unfinished baseline reads as a rejection here."""
+    text = " ".join(rule.read_text(encoding="utf-8").split())
+
+    assert "--commitment <id> \\ --repository <owner/name>" in text
+    assert "Do not take it from a Git remote." in text

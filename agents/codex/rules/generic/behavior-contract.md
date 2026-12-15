@@ -58,19 +58,26 @@ was approved, and everything you would plan from it inherits that.
 **3. Check that the approval is still current:**
 
 ```
-govkit verify-authority --target . --contract <same path> --commitment <id>
+govkit verify-authority --target . --contract <same path> --commitment <id> \
+  --repository <owner/name>
 ```
 
 Run it again after any change to the feature's Gherkin — an approval can be
 withdrawn while work is in progress, and the answer you got on Monday is not
 the answer today.
 
-Three things about that command, each of which will otherwise mislead you:
+Four things about that command, each of which will otherwise mislead you:
 
 - **`<id>` is the commitment id from the commitment package**, and it is not
   optional in practice. Leave it out and the answer is **not authorized** —
   which is true of the pointer you did not supply, and says nothing about
   your work. Do not read your own omission as a rejection.
+- **`<owner/name>` is this repository as the graph registers it.** A
+  commitment can bind several repositories, each to its own baseline tag, and
+  the graph answers for each one separately. Leave `--repository` out and
+  every one of them has to authorize, so another repository's baseline that
+  is not indexed yet reads as **not authorized** here. Ask the person for the
+  name if you do not know it. Do not take it from a Git remote.
 - **The endpoint comes from `GOVKIT_PDG_URL` in the environment**, never from
   the repository, and the credential from `GOVKIT_PDG_TOKEN`. If the variable
   is unset the command says so and exits zero without a verdict: that is an

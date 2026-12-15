@@ -17,6 +17,15 @@ the working tree still says what was approved — entirely locally, no PDG
 needed, which is what an open-source adopter without one still gets. This
 answers whether that approval is still current, and nothing local can.
 
+**One answer for each repository.** Since engine package 41 a commitment
+binds, in each repository it touches, a baseline tag, the commit that tag
+names and the selected requirement identifiers, and the graph derives from
+its index whether the commitment authorizes work there. A caller that names
+its repository is answered for that repository alone; one that does not is
+answered for the whole commitment, which authorizes only when every
+repository does. The answer's text is data: a code is repeated only when it
+reads as one, and a requirement identifier never.
+
 **The contract names no decision.** Increment 01 rejects a contract that
 asserts its own approval, so a local pointer names the commitment and the PDG
 adjudicates it. Forging the pointer does not forge authority: it yields a
@@ -27,6 +36,7 @@ of the status.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
@@ -48,17 +58,102 @@ class PdgUnreachable(RuntimeError):
 
 @dataclass(frozen=True)
 class Result:
+    """`baseline_tag` and `commit` are set only for an authorized answer about
+    one named repository: what the commitment binds there."""
+
     outcome: Outcome
     detail: str
+    baseline_tag: str | None = None
+    commit: str | None = None
+
+
+#: How the graph writes a repository: `owner/name`, in lower case (engine package 42).
+REPOSITORY = re.compile(r"[a-z0-9_.-]{1,100}/[a-z0-9_.-]{1,100}")
+_CODE = re.compile(r"[A-Z][A-Z0-9_]{0,63}")
+_COMMIT = re.compile(r"[0-9a-f]{40}")
+#: The two codes of a commitment that was withdrawn as a whole.
+WITHDRAWN = frozenset({"COMMITMENT_INVALIDATED", "COMMITMENT_SUPERSEDED"})
+_TAG_MAX = 200
+
+
+REPOSITORY_HELP = (
+    "This repository as the PDG registers it, owner/name. With it the answer is "
+    "this repository's own; without it every repository the commitment binds must "
+    "authorize. Never read from a Git remote."
+)
+
+
+def stated_repository(value: object) -> str | None:
+    """The `--repository` value in the graph's form. None when none was given.
+
+    Raises `ValueError` for a value that is not `owner/name`.
+    """
+    if value is None:
+        return None
+    name = value.lower() if isinstance(value, str) else ""
+    if not REPOSITORY.fullmatch(name):
+        raise ValueError("--repository must be owner/name, as the PDG registers this repository")
+    return name
+
+
+def _code(value: object) -> str:
+    """A reason as the graph states it, or a fixed word when it is not a code."""
+    return value if isinstance(value, str) and _CODE.fullmatch(value) else "no reason stated"
+
+
+def _usable_tag(value: object) -> bool:
+    return (
+        isinstance(value, str)
+        and 0 < len(value) <= _TAG_MAX
+        and value.isprintable()
+        and not any(character.isspace() for character in value)
+    )
+
+
+def _repositories(status: dict) -> dict[str, dict] | None:
+    """Each repository's answer by name, or None when the answer cannot be read.
+
+    The graph names a repository once. An answer with none, with one named
+    twice or with an entry that is not an object with a name is not read.
+    """
+    listed = status.get("repositories")
+    if not isinstance(listed, list) or not listed:
+        return None
+    found: dict[str, dict] = {}
+    for entry in listed:
+        name = entry.get("repository") if isinstance(entry, dict) else None
+        if not isinstance(name, str) or not REPOSITORY.fullmatch(name) or name in found:
+            return None
+        found[name] = entry
+    return found
+
+
+def authorizes(status: dict, repository: str | None) -> bool | None:
+    """Whether the commitment authorizes work: in `repository`, or as a whole
+    when none is named. None when the answer cannot be read.
+
+    A repository the commitment does not bind is not authorized by it.
+    """
+    answers = _repositories(status)
+    if answers is None:
+        return None
+    if status.get("reason") in WITHDRAWN:
+        return False
+    if repository is None:
+        return status.get("authorizes_work") is True
+    entry = answers.get(repository.lower())
+    return entry is not None and entry.get("authorizes_work") is True
 
 
 def _binding_mismatch(contract: dict, status: dict) -> str | None:
     """Whether the commitment the pointer names actually binds *this* contract.
 
     Checked field by field rather than as a whole, because the useful thing to
-    report is which part disagrees: a wrong revision is a replay, a wrong
-    opportunity is a pointer to someone else's decision, and they lead
-    somewhere different.
+    report is which part disagrees: a wrong opportunity is a pointer to someone
+    else's decision, and a wrong digest is another contract, or this one at
+    another revision. The digest covers the contract's sources and their
+    revisions; the graph no longer answers a scope or a revision of its own
+    (ADR 0043).
 
     **A field that is absent is a mismatch, not a match.** Treating missing
     values as nothing-to-compare meant a near-empty document plus any real
@@ -85,24 +180,7 @@ def _binding_mismatch(contract: dict, status: dict) -> str | None:
     # tests hid it by feeding one constant into both sides.
     expected_digest = compute_digest(contract)
     if status.get("baseline_digest") != expected_digest:
-        return (
-            "the commitment binds a different contract digest than this contract "
-            "computes"
-        )
-    for source in sources:
-        if status.get("source_scope") == source.get("source_key"):
-            if status.get("source_revision") != source.get("revision"):
-                return (
-                    f"the commitment binds revision "
-                    f"{str(status.get('source_revision'))[:12]}… and this contract "
-                    f"declares {str(source.get('revision'))[:12]}…"
-                )
-            return None
-    if sources:
-        return (
-            f"the commitment binds scope {status.get('source_scope')!r}, which this "
-            f"contract does not declare as a source"
-        )
+        return "the commitment binds a different contract digest than this contract computes"
     return None
 
 
@@ -111,8 +189,12 @@ def verify(
     *,
     commitment_id: str | None,
     fetch: Callable[[str], dict],
+    repository: str | None = None,
 ) -> Result:
     """Ask the PDG, then check that its answer is about *this* contract.
+
+    `repository` is this repository as the graph registers it, `owner/name`.
+    With it the answer is that repository's; without it, the whole commitment's.
 
     `fetch` is the bounded client seam: it either returns the status payload
     or raises `PdgUnreachable`. Keeping the HTTP out of here is what lets the
@@ -150,16 +232,64 @@ def verify(
     if mismatch:
         return Result(Outcome.NOT_AUTHORIZED, mismatch)
 
-    if status.get("authorizes_work") is not True:
-        # Identity, not truthiness. A type-invalid `"false"` is a non-empty
-        # string, and generic truthiness let it exit an enforced gate zero.
+    answers = _repositories(status)
+    if answers is None:
         return Result(
-            Outcome.NOT_AUTHORIZED,
-            f"the commitment does not currently authorize work "
-            f"({status.get('reason') or status.get('status')})",
+            Outcome.UNDETERMINED,
+            "the PDG's answer does not state the repositories the commitment binds, "
+            "so this checker cannot read it; authority is unknown",
         )
 
-    return Result(Outcome.AUTHORIZED, f"commitment {status.get('commitment_id')} is current")
+    if status.get("reason") in WITHDRAWN:
+        return Result(
+            Outcome.NOT_AUTHORIZED,
+            f"the commitment does not currently authorize work ({status['reason']})",
+        )
+
+    if repository is None:
+        # Identity, not truthiness. A type-invalid `"false"` is a non-empty
+        # string, and generic truthiness let it exit an enforced gate zero.
+        if status.get("authorizes_work") is not True:
+            return Result(
+                Outcome.NOT_AUTHORIZED,
+                f"the commitment does not currently authorize work in every repository "
+                f"it binds ({_code(status.get('reason'))})",
+            )
+        return Result(Outcome.AUTHORIZED, f"commitment {status.get('commitment_id')} is current")
+
+    name = repository.lower()
+    entry = answers.get(name)
+    if entry is None:
+        return Result(
+            Outcome.NOT_AUTHORIZED,
+            f"the commitment binds no baseline in repository {name}",
+        )
+    if entry.get("authorizes_work") is not True:
+        missing = entry.get("missing")
+        lacking = (
+            f"; {len(missing)} selected requirement(s) are not in the indexed baseline"
+            if isinstance(missing, list) and missing
+            else ""
+        )
+        return Result(
+            Outcome.NOT_AUTHORIZED,
+            f"the commitment does not currently authorize work in repository {name} "
+            f"({_code(entry.get('code'))}{lacking})",
+        )
+    tag, commit = entry.get("baseline_tag"), entry.get("commit")
+    if not _usable_tag(tag) or not isinstance(commit, str) or not _COMMIT.fullmatch(commit):
+        return Result(
+            Outcome.UNDETERMINED,
+            "the PDG's answer does not state a usable baseline tag and commit for this "
+            "repository; authority is unknown",
+        )
+    return Result(
+        Outcome.AUTHORIZED,
+        f"commitment {status.get('commitment_id')} authorizes work in repository {name} "
+        f"at baseline {tag}",
+        baseline_tag=tag,
+        commit=commit,
+    )
 
 
 def exit_status(outcome: Outcome, *, enforced: bool) -> int:

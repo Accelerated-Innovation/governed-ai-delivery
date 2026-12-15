@@ -46,6 +46,10 @@ Feature: Response approval
 """
 
 
+REPOSITORY = "acme/support-app"
+TAG = "baseline/2026-12-14"
+
+
 def _git(repo, *args):
     subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, text=True)
 
@@ -110,8 +114,15 @@ def authorizing(contract: dict) -> dict:
         "authorizes_work": True,
         "baseline_digest": compute_digest(contract),
         "opportunity_ref": contract["opportunity"]["opportunity_ref"],
-        "source_scope": source["source_key"],
-        "source_revision": source["revision"],
+        "reason": None,
+        "repositories": [{
+            "repository": REPOSITORY,
+            "baseline_tag": TAG,
+            "commit": source["revision"],
+            "authorizes_work": True,
+            "code": None,
+            "missing": [],
+        }],
     }
 
 
@@ -122,9 +133,18 @@ def fetcher(project, *, authorizes=True):
         path = project / "commitments" / key / "contract.json"
         status = authorizing(json.loads(path.read_text(encoding="utf-8")))
         status["commitment_id"] = commitment_id
-        status["authorizes_work"] = authorizes
+        _set(status, authorizes)
         return status
     return fetch
+
+
+def _set(status: dict, authorizes: bool) -> None:
+    """The whole commitment and its one repository answer alike."""
+    status["authorizes_work"] = authorizes
+    status["reason"] = None if authorizes else "COMMITMENT_INCOMPLETE"
+    for entry in status["repositories"]:
+        entry["authorizes_work"] = authorizes
+        entry["code"] = None if authorizes else "COMMITMENT_INCOMPLETE"
 
 
 def remembering_fetcher(project, *, authorizes):
@@ -143,8 +163,8 @@ def remembering_fetcher(project, *, authorizes):
     }
 
     def fetch(commitment_id: str) -> dict:
-        status = dict(remembered[commitment_id])
-        status["authorizes_work"] = authorizes
+        status = json.loads(json.dumps(remembered[commitment_id]))
+        _set(status, authorizes)
         return status
     return fetch
 

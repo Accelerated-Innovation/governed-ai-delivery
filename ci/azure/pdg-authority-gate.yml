@@ -171,13 +171,34 @@
 #   refuses it unless the PDG says that commitment no longer authorizes work
 #   — retirement by invalidation, not by `rm`.
 #
+# THE BASELINE EACH COMMITMENT BINDS, AND WHY `--repository`:
+#   A commitment binds, in each repository it touches, a `baseline/*` tag and
+#   the commit that tag names, and the PDG answers for each repository on its
+#   own: work is authorized here once this repository's bound baseline is in
+#   the PDG's index, whatever state another repository's is in.
+#
+#   `--repository` names this repository as the PDG registers it, so the gate
+#   reads this repository's answer. Without it every repository the
+#   commitment binds would have to authorize before any could merge.
+#
+#   With it the gate also compares the features each contract selects with
+#   the bound baseline tag, as `govkit baseline check` does. The clone must
+#   hold the repository's tags for that: a tag that is not in the clone, or
+#   that names another commit there, fails the gate. Selected behavior that
+#   is not in `features/<name>/acceptance.feature` is in no baseline and
+#   fails it too.
+#
 # CONFIGURE THIS:
 #   1. Define GOVKIT_PDG_URL and GOVKIT_PDG_TOKEN in the linked variable
 #      group, marking the token secret. It must be READ-ONLY: installing a
 #      checker must not confer authority to make an approval.
-#   2. Nothing else. Commitments are discovered, not configured — a path in a
+#   2. Define GOVKIT_GRAPH_REPOSITORY in the same group: this repository as
+#      the PDG registers it, owner/name. Azure Repos does not name a
+#      repository that way, so it is not read from the build. Left unset, the
+#      gate fails closed.
+#   3. Nothing else. Commitments are discovered, not configured — a path in a
 #      required check is a path somebody has to remember to update.
-#   3. Add this pipeline as a build-validation policy on your target branch.
+#   4. Add this pipeline as a build-validation policy on your target branch.
 #
 #   Until GOVKIT_PDG_URL is set this job FAILS CLOSED on every pull request.
 #   That is deliberate: a gate that passes because it was never configured is
@@ -207,9 +228,11 @@ variables:
   - group: govkit-pdg
 
 steps:
-  # The base branch has to be in the clone for --base-ref to resolve.
+  # The base branch has to be in the clone for --base-ref to resolve, and
+  # the repository's tags for the baseline each commitment binds.
   - checkout: self
     fetchDepth: 0
+    fetchTags: true
     persistCredentials: false
 
   - task: UsePythonVersion@0
@@ -224,12 +247,14 @@ steps:
       govkit verify-contract \
         --target . \
         --base-ref "$BASE_REF" \
+        --repository "$GOVKIT_GRAPH_REPOSITORY" \
         --require-authority \
         --enforce
     displayName: Verify every commitment is undrifted and currently authorized
     env:
       GOVKIT_PDG_URL: $(GOVKIT_PDG_URL)
       GOVKIT_PDG_TOKEN: $(GOVKIT_PDG_TOKEN)
+      GOVKIT_GRAPH_REPOSITORY: $(GOVKIT_GRAPH_REPOSITORY)
       # origin/ prefixed: the checkout has the remote-tracking ref, not a
       # local branch of that name, and an unresolvable ref now fails the
       # gate rather than silently skipping the removal check.

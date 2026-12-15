@@ -25,8 +25,30 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   one. Without the option the document is unchanged. This is the one place
   GovKit reads a run record (maintainer decision of 2026-12-09). ADR 0042.
 
+- **`verify-contract` and `verify-authority` read a commitment that binds
+  baselines** (#314). `--repository OWNER/NAME` names this repository as the
+  graph registers it, and the answer read is then this repository's own: a
+  commitment that binds several repositories authorizes each one separately.
+  Without the option every repository it binds must authorize. With it,
+  `verify-contract` also compares the features each authorized contract
+  selects with the `baseline/*` tag its commitment binds here, through the
+  comparer `govkit baseline check` uses; a tag that is not in the checkout,
+  a tag at another commit, any difference from the baseline, or selected
+  behavior outside `features/<name>/acceptance.feature` fails an enforced
+  gate. Both `pdg-authority-gate.yml` templates pass the option and fetch
+  tags; the Azure template needs the pipeline variable
+  `GOVKIT_GRAPH_REPOSITORY`. The behavior-contract rule of all three agents
+  names the option. ADR 0043.
+
 ### Fixed
 
+- **The authority check no longer reads two fields the graph removed.** The
+  graph stopped answering `source_scope` and `source_revision` for a
+  commitment (its package 41), and `verify-authority` and `verify-contract`
+  reported every commitment whose contract declares a source as bound to
+  another scope. The opportunity and the contract digest are still compared.
+  An answer that does not state the repositories a commitment binds is
+  reported as unknown.
 - **The repository name is sent to the graph in lower case.** The graph now
   registers a repository in lower case and matches the name exactly, so a
   name with a capital letter, such as the default `github.repository` of an

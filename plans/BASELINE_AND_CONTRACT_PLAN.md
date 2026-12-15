@@ -1,6 +1,6 @@
 # Baseline and contract plan
 
-Status: in progress. B1 to B4, B6, B6a, B9 and B10 are merged; B5 and B7 wait for the engine; B8, #319 and #320 are open. Section 9 is the record.
+Status: in progress. B1 to B4, B6, B6a, B9 and B10 are merged; B7 is in review; B5 is next, its engine packages being merged; B8, #319 and #320 are open. Section 9 is the record.
 Plan version: 0.6.
 Prepared: 2026-12-09. Revised: 2026-12-10 (D15 to D22, Section 5.7).
 Baseline inspected: govkit 0.24.0, commit 649b097; `discovery-engine` `main` after its pull request 335, read-only.
@@ -228,7 +228,7 @@ Work in `Accelerated-Innovation/discovery-engine`. Each row is one feature packa
 | Engine package 43 | `43_engine_run_repository_key` | #342 | A run keyed by repository and run reference | A second team. Merged in the engine; nothing owed here |
 | Engine package 44 | `44_engine_repository_scoped_reads` | #343 | A read that names a feature requires the repository when the identifier is shared | A second team. Merged in the engine; nothing owed here |
 
-Engine packages 37 to 44 were drafted on 2026-12-10 from the issues, as first drafts for refinement. They are merged as drafts (the engine's pull request 345) and are not reviewed.
+Engine packages 37 to 44 were drafted on 2026-12-10 from the issues, as first drafts for refinement. They are merged as drafts (the engine's pull request 345) and are not reviewed. Since then packages 37 to 45 were refined, built and merged in the engine, each with its production rollout recorded (through discovery-engine 9d523d4b); they were read on 2026-12-15 against GovKit's code. Package 45 puts the error code in the engine's request log and owes nothing here.
 
 Three engine packages already merged (the engine's pull request 335) are in step with this plan, with one change each, recorded on #344:
 
@@ -263,7 +263,7 @@ Three engine packages already merged (the engine's pull request 335) are in step
 | B5 | #312 | blocked: engine package 38 (#337), engine package 39 (#338) | |
 | B6 | #313 | merged (pull request 340) | `build` states each reported feature's definition and the digest contract version; `contract_version` 3; `push` reads `/health` and removes the statement for an older graph; refusals explained. ADR 0041. Written against the engine's branch `feat/37-contract-version-3`, since merged (discovery-engine 4335719). No retry during a rolling deploy, by a maintainer decision of 2026-12-12: `push` reports the mismatch and the caller pushes again |
 | B6a | #305 | merged (pull request 342) | `build --run-record` reads the pack's run record and sends one agent run for each feature the run sends a result for; `push` removes them for a graph before version 3 and prints the key or bound a refusal names. ADR 0042. Engine package 34 is merged (discovery-engine aef5c656). The loop skills' run record guide and the pack README name the one reader. Confirmed by the maintainer on 2026-12-13: agent runs only for features with a sent result; a record that has not stopped is not sent; the record's schema stays in the pack; the pack stays at version 2.0.0 |
-| B7 | #314 | blocked: engine package 41 (#340) | |
+| B7 | #314 | in review | `verify-contract` and `verify-authority` read the commitment shape of engine package 41 (discovery-engine 9ea5dd9a): `--repository` selects this repository's answer, and `verify-contract` compares each authorized contract's features with the bound baseline tag. The two fields the engine removed are no longer read; against the current engine the old check refused every contract that declares a source. Both gate templates pass `--repository`. ADR 0043. `scripts/aipos_pilot.py` no longer runs against the graph and is not rewritten here |
 | B8 | #315 | open | |
 | B9 | #316 | merged (pull request 331) | Schema, two examples, doctor D022 (a warning), `docs/DEVELOPMENT_TOKEN.md`. The fields are copied from `aipos-plugins` at commit 439b68e. `conform --feature` does not read a token |
 | B10 | #322 | merged (pull request 329) | Pack 2.0.0 names `claude-code` alone. Refinement answers: the existing `agents` manifest field is used; refused at resolution (a profile that pins the earlier version gets `unavailable-pin` first, where no source holds that version, as with the bundled catalog); an earlier Codex or Copilot install keeps its files and a later apply is refused; the skill sources are unchanged |

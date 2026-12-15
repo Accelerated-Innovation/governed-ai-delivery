@@ -159,6 +159,23 @@
 #   refuses it unless the PDG says that commitment no longer authorizes work
 #   — retirement by invalidation, not by `rm`.
 #
+# THE BASELINE EACH COMMITMENT BINDS, AND WHY `--repository`:
+#   A commitment binds, in each repository it touches, a `baseline/*` tag and
+#   the commit that tag names, and the PDG answers for each repository on its
+#   own: work is authorized here once this repository's bound baseline is in
+#   the PDG's index, whatever state another repository's is in.
+#
+#   `--repository` names this repository as the PDG registers it, so the gate
+#   reads this repository's answer. Without it every repository the
+#   commitment binds would have to authorize before any could merge.
+#
+#   With it the gate also compares the features each contract selects with
+#   the bound baseline tag, as `govkit baseline check` does. The clone must
+#   hold the repository's tags for that: a tag that is not in the clone, or
+#   that names another commit there, fails the gate. Selected behavior that
+#   is not in `features/<name>/acceptance.feature` is in no baseline and
+#   fails it too.
+#
 # CONFIGURE THIS:
 #   1. Set repository secrets GOVKIT_PDG_URL and GOVKIT_PDG_TOKEN. The token
 #      must be READ-ONLY: installing a checker must not confer authority to
@@ -201,7 +218,8 @@ jobs:
         with:
           ref: refs/pull/${{ github.event.pull_request.number }}/merge
           persist-credentials: false
-          # The base branch has to be in the clone for --base-ref to resolve.
+          # The base branch has to be in the clone for --base-ref to resolve,
+          # and the repository's tags for the baseline each commitment binds.
           fetch-depth: 0
 
       - uses: actions/setup-python@v5
@@ -216,10 +234,13 @@ jobs:
           GOVKIT_PDG_URL: ${{ secrets.GOVKIT_PDG_URL }}
           GOVKIT_PDG_TOKEN: ${{ secrets.GOVKIT_PDG_TOKEN }}
           BASE_REF: ${{ github.event.pull_request.base.sha }}
+          # The base repository, which is the one the PDG registers.
+          GOVKIT_GRAPH_REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
           govkit verify-contract \
             --target . \
             --base-ref "$BASE_REF" \
+            --repository "$GOVKIT_GRAPH_REPOSITORY" \
             --require-authority \
             --enforce
