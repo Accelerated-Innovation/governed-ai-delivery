@@ -518,6 +518,57 @@ def test_a_commitment_the_pdg_no_longer_authorizes_may_be_removed(project):
     assert report.ok
 
 
+@pytest.mark.parametrize("broken", ["flag", "reason", "repositories"])
+def test_a_removal_the_pdg_answers_unreadably_is_refused_as_unknown(project, broken):
+    """Review of #314. An answer that cannot be read is not a "no": the file
+    may not go, and the message must not say the commitment still authorizes
+    work, because nobody knows that."""
+    _git(project, "add", "-A")
+    _git(project, "commit", "-m", "commitment on the base branch")
+    base = subprocess.run(
+        ["git", "-C", str(project), "rev-parse", "HEAD"],
+        check=True, capture_output=True, text=True,
+    ).stdout.strip()
+    remembered = remembering_fetcher(project, authorizes=False)
+    (project / "commitments" / "support-response-approval" / "contract.json").unlink()
+
+    def fetch(commitment_id):
+        status = remembered(commitment_id)
+        if broken == "flag":
+            status["authorizes_work"] = "false"
+            for entry in status["repositories"]:
+                entry["authorizes_work"] = "false"
+        elif broken == "reason":
+            status["reason"] = ["COMMITMENT_INVALIDATED"]
+        else:
+            del status["repositories"]
+        return status
+
+    for repository in (None, REPOSITORY):
+        report = contract_gate.run(project, fetch=fetch, base_ref=base, repository=repository)
+
+        assert not report.ok
+        (problem,) = report.problems
+        assert "could not be read" in problem
+        assert "but still authorizes work" not in problem and "Invalidate" not in problem
+
+
+def test_a_removed_commitment_that_still_authorizes_says_to_invalidate_it(project):
+    _git(project, "add", "-A")
+    _git(project, "commit", "-m", "commitment on the base branch")
+    base = subprocess.run(
+        ["git", "-C", str(project), "rev-parse", "HEAD"],
+        check=True, capture_output=True, text=True,
+    ).stdout.strip()
+    fetch = remembering_fetcher(project, authorizes=True)
+    (project / "commitments" / "support-response-approval" / "contract.json").unlink()
+
+    report = contract_gate.run(project, fetch=fetch, base_ref=base)
+
+    (problem,) = report.problems
+    assert "still authorizes work" in problem and "Invalidate" in problem
+
+
 def test_a_removal_the_pdg_cannot_be_asked_about_is_refused(project):
     """Fail closed. An outage during a deletion is the one moment where
     guessing costs the most."""

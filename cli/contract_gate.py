@@ -441,7 +441,13 @@ def _check_removals(
             continue
         # Asked about this repository when it is named. An answer that cannot
         # be read is not a "no", so it refuses the removal too.
-        if not isinstance(status, dict) or authorizes(status, repository) is not False:
+        answer = authorizes(status, repository) if isinstance(status, dict) else None
+        if answer is None:
+            report.problems.append(
+                f"{key} was removed from {COMMITMENTS_DIR}/ and the PDG's answer about "
+                "it could not be read, so whether it still authorizes work is not known."
+            )
+        elif answer:
             report.problems.append(
                 f"{key} was removed from {COMMITMENTS_DIR}/ but still authorizes work. "
                 "Invalidate the commitment in the PDG first; deleting the file "

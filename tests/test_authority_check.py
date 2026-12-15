@@ -413,3 +413,43 @@ def test_authorizes_reads_one_repository_or_the_whole():
     assert authority_check.authorizes(status, "acme/unbound") is False
     assert authority_check.authorizes(status, None) is False
     assert authority_check.authorizes(engine_says(repositories=None), REPOSITORY) is None
+
+
+# --- review of #314: an answer that cannot be read is unknown, never a "no" ---
+
+
+@pytest.mark.parametrize("flag", [None, "true", "false", 1, 0, [], {}])
+def test_a_flag_that_is_not_a_boolean_is_unknown_not_a_refusal(flag):
+    """`authorizes` answering False lets a commitment's file be removed, so
+    False must mean the graph said no."""
+    whole = engine_says(authorizes_work=flag)
+    assert authority_check.authorizes(whole, None) is None
+
+    entry = dict(bound(), authorizes_work=flag)
+    named = engine_says(repositories=[entry])
+    assert authority_check.authorizes(named, REPOSITORY) is None
+    # A repository the commitment does not bind is still a definite no.
+    assert authority_check.authorizes(named, "acme/unbound") is False
+
+
+def test_a_missing_flag_is_unknown_too():
+    whole = engine_says()
+    del whole["authorizes_work"]
+    assert authority_check.authorizes(whole, None) is None
+
+    entry = bound()
+    del entry["authorizes_work"]
+    assert authority_check.authorizes(engine_says(repositories=[entry]), REPOSITORY) is None
+
+
+@pytest.mark.parametrize("reason", [["COMMITMENT_INVALIDATED"], {"code": "x"}, 7, True])
+def test_a_reason_that_is_not_text_is_unknown_and_stops_nothing(reason):
+    """A list or an object cannot be looked up in a set: it raised."""
+    status = engine_says(reason=reason)
+
+    assert authority_check.authorizes(status, None) is None
+    assert authority_check.authorizes(status, REPOSITORY) is None
+    for repository in (None, REPOSITORY):
+        result = check(status, repository=repository)
+        assert result.outcome is authority_check.Outcome.UNDETERMINED
+        assert "authority is unknown" in result.detail

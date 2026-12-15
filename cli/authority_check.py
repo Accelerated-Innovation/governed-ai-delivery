@@ -135,14 +135,28 @@ def authorizes(status: dict, repository: str | None) -> bool | None:
     A repository the commitment does not bind is not authorized by it.
     """
     answers = _repositories(status)
-    if answers is None:
+    if answers is None or not _readable_reason(status):
         return None
     if status.get("reason") in WITHDRAWN:
         return False
     if repository is None:
-        return status.get("authorizes_work") is True
+        return _flag(status.get("authorizes_work"))
     entry = answers.get(repository.lower())
-    return entry is not None and entry.get("authorizes_work") is True
+    if entry is None:
+        return False
+    return _flag(entry.get("authorizes_work"))
+
+
+def _flag(value: object) -> bool | None:
+    """The flag when the graph stated one. Anything but a boolean is unknown:
+    a False from here lets a commitment's file be removed."""
+    return value if isinstance(value, bool) else None
+
+
+def _readable_reason(status: dict) -> bool:
+    """A reason is text or absent. A list or an object cannot be looked up."""
+    reason = status.get("reason")
+    return reason is None or isinstance(reason, str)
 
 
 def _binding_mismatch(contract: dict, status: dict) -> str | None:
@@ -238,6 +252,13 @@ def verify(
             Outcome.UNDETERMINED,
             "the PDG's answer does not state the repositories the commitment binds, "
             "so this checker cannot read it; authority is unknown",
+        )
+
+    if not _readable_reason(status):
+        return Result(
+            Outcome.UNDETERMINED,
+            "the PDG's answer states a reason that is not text, so this checker "
+            "cannot read it; authority is unknown",
         )
 
     if status.get("reason") in WITHDRAWN:
