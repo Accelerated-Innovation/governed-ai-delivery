@@ -56,11 +56,11 @@ def govkit(*args, expected=0):
     return result.stdout + result.stderr
 
 
-def publish(target):
-    """`baseline publish` with no graph setting in the environment: exit 2."""
+def publish(target, command="publish"):
+    """`baseline publish` or `indexed` with no graph setting in the environment: exit 2."""
     environment = {k: v for k, v in os.environ.items() if not k.startswith("GOVKIT_PDG_")}
     result = subprocess.run(
-        COMMAND + ["baseline", "publish", "--target", str(target), "--repository", "acme/claims"],
+        COMMAND + ["baseline", command, "--target", str(target), "--repository", "acme/claims"],
         capture_output=True,
         text=True,
         stdin=subprocess.DEVNULL,
@@ -165,6 +165,9 @@ def baseline_run(workspace, agent):
     # them nothing is sent. No graph is reached here.
     refused = publish(target)
     assert "GOVKIT_PDG_URL" in refused and "GOVKIT_PDG_SERVICE_TOKEN" in refused
+    # Asking whether the graph holds the baseline needs the same settings.
+    unasked = publish(target, "indexed")
+    assert "GOVKIT_PDG_URL" in unasked and "GOVKIT_PDG_SERVICE_TOKEN" in unasked
     assert "govkit baseline publish` unless the person says so" in " ".join(guidance.split())
     print(f"  {agent}: the tag was found and the definitions compared [synthetic-fixture]")
     return guidance

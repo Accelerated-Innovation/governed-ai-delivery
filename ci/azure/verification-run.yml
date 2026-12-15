@@ -12,7 +12,17 @@
 #   copy this file unless yours does. It is not a gate and it judges nothing.
 #
 # IT DOES NOTHING UNTIL IT IS CONFIGURED:
-#   The job is skipped while GOVKIT_BASELINE_TAG is not set.
+#   The job is skipped while GOVKIT_GRAPH_REPOSITORY is not set.
+#
+# THE BASELINE IS READ FROM GIT:
+#   The run is built against the nearest `baseline/*` tag that is an ancestor
+#   of the commit. No setting names it. A person tags a baseline and pushes
+#   the tag; baseline.yml then asks the graph to index it. Before this job
+#   posts, it asks the graph whether it holds that tag at the same commit,
+#   complete, and under the revision digest contract version the run was
+#   built under. When it does not, nothing is posted and the job fails with
+#   the reason. No `baseline/*` tag, or two on one commit, fails the build
+#   step.
 #
 # CONFIGURE THIS:
 #   1. Replace the "Run tests" step with your own test command, writing JUnit
@@ -21,37 +31,23 @@
 #   2. If your default branch is not `main`, replace `main` in this file with
 #      its name. Results are recorded for pushes to that branch only.
 #   3. Set these, outside the repository:
-#        GOVKIT_BASELINE_TAG        variable  The baseline tag the graph has
-#                                             indexed. Update it when a new
-#                                             baseline is indexed. It is never
-#                                             guessed from the tags in Git.
 #        GOVKIT_GRAPH_REPOSITORY    variable  The repository as the graph
 #                                             knows it, as owner/name.
-#        GOVKIT_BASELINE_DIGEST_CONTRACT
-#                                   variable  Optional. Set it to 1 only when
-#                                             the graph reports the baseline
-#                                             as indexed under version 1 of
-#                                             its revision digest contract.
-#                                             Not set means 2, which every
-#                                             new baseline gets. Remove it when
-#                                             you move the tag to a new
-#                                             baseline: a wrong 1 can hide a
-#                                             Background added since then.
 #        GOVKIT_PDG_URL             secret    The graph's https:// address.
 #        GOVKIT_PDG_SERVICE_CLIENT_ID
 #                                   secret    The identifier of a client your
 #                                             identity provider gives the
-#                                             service role.
+#                                             service role, bound to this
+#                                             repository.
 #        GOVKIT_PDG_SERVICE_CLIENT_SECRET
 #                                   secret    That client's secret. Each run
 #                                             exchanges the two for a fresh
 #                                             token (OAuth 2.0 client
 #                                             credentials). No token is
-#                                             stored: one would be dead by
-#                                             the next build. Only the last
-#                                             step receives these. They are
-#                                             not the read-only credential
-#                                             of pdg-authority-gate.
+#                                             stored. Only the last step
+#                                             receives these. They are not
+#                                             the read-only credential of
+#                                             pdg-authority-gate.
 #        GOVKIT_PDG_TOKEN_URL       variable  Optional. The identity
 #                                             provider's token address. Not
 #                                             set, it is found from what the
@@ -85,20 +81,24 @@
 #   refuse the whole run otherwise. When nothing can be sent the job passes
 #   with a notice: the default branch is often ahead of the baseline.
 #
-# WHEN IT FAILS:
-#   The graph refused the run, the sign-in was refused, there was no usable
-#   answer, or a setting is wrong.
+# WHEN IT FAILS, AND WHEN IT ONLY WARNS:
+#   It fails when the graph refused the run, the graph does not hold the
+#   baseline, the sign-in was refused or a setting is wrong.
+#   When the graph gave no usable answer the job passes with a warning that
+#   says nothing was sent. Run the job again to send that build's results; a
+#   later build does not send them.
 #   Failing tests do not stop the run: a failed result is still a result.
 #   This shows that result files existed for the commit. It is not proof that
 #   the tests ran. See docs/VERIFICATION_RUN.md.
 #
 # AZURE NOTES:
-#   - GOVKIT_BASELINE_TAG and GOVKIT_GRAPH_REPOSITORY are pipeline variables.
-#     So is the optional GOVKIT_BASELINE_DIGEST_CONTRACT.
-#     GOVKIT_GRAPH_REPOSITORY is required here: Azure Repos does not name a
-#     repository as owner/name.
-#   - GOVKIT_PDG_URL and GOVKIT_PDG_SERVICE_TOKEN are secret variables. A
-#     secret reaches a step only where it is mapped, which is the last step.
+#   - GOVKIT_GRAPH_REPOSITORY is a pipeline variable. It is required: Azure
+#     Repos does not name a repository as owner/name.
+#   - GOVKIT_PDG_URL and the client identifier and secret are secret
+#     variables. A secret reaches a step only where it is mapped, which is
+#     the last step.
+#   - The graph takes a pipeline's own identity token from GitHub Actions
+#     only, so this template signs in with the client identifier and secret.
 #
 # Add this file as a pipeline of its own. It has no pull request trigger.
 
@@ -115,7 +115,7 @@ pool:
 stages:
   - stage: VerificationRun
     displayName: Verification run
-    condition: and(ne(variables['GOVKIT_BASELINE_TAG'], ''), eq(variables['Build.SourceBranch'], 'refs/heads/main'), in(variables['Build.Reason'], 'IndividualCI', 'BatchedCI'))
+    condition: and(ne(variables['GOVKIT_GRAPH_REPOSITORY'], ''), eq(variables['Build.SourceBranch'], 'refs/heads/main'), in(variables['Build.Reason'], 'IndividualCI', 'BatchedCI'))
     jobs:
       - job: VerificationRun
         displayName: verification-run
@@ -153,13 +153,8 @@ stages:
               run="${OUTPUT_DIRECTORY}/verification-run.json"
               account="${OUTPUT_DIRECTORY}/verification-run.txt"
               summary="${OUTPUT_DIRECTORY}/verification-run.md"
-              # Not set, or the unexpanded name Azure passes for it, means version 2.
-              contract="${GOVKIT_BASELINE_DIGEST_CONTRACT:-2}"
-              case "$contract" in '$('*) contract=2 ;; esac
               set +e
               govkit verification-run build --target . \
-                --baseline "$GOVKIT_BASELINE_TAG" \
-                --digest-contract "$contract" \
                 --repository "$GOVKIT_GRAPH_REPOSITORY" \
                 --run-reference "$RUN_REFERENCE" \
                 --build-ref "$RUN_ADDRESS" \
@@ -175,6 +170,8 @@ stages:
               } > "$summary"
               echo "##vso[task.uploadsummary]$summary"
               if [ "$status" -eq 1 ]; then
+                # The next step then posts nothing and asks the graph nothing.
+                : > "${OUTPUT_DIRECTORY}/verification-run.nothing-to-send"
                 echo "##vso[task.logissue type=warning]Nothing can be sent to the graph. The run summary lists why."
                 exit 0
               fi
@@ -187,8 +184,6 @@ stages:
               exit "$status"
             condition: succeededOrFailed()
             env:
-              GOVKIT_BASELINE_TAG: $(GOVKIT_BASELINE_TAG)
-              GOVKIT_BASELINE_DIGEST_CONTRACT: $(GOVKIT_BASELINE_DIGEST_CONTRACT)
               GOVKIT_GRAPH_REPOSITORY: $(GOVKIT_GRAPH_REPOSITORY)
               RUN_REFERENCE: azure:$(Build.BuildId)-$(System.JobAttempt)
               # The project's identifier, not its name: a name may hold a space.
@@ -196,7 +191,7 @@ stages:
               OUTPUT_DIRECTORY: $(Agent.TempDirectory)
             displayName: Build the verification run
 
-          # The only step that receives the client identifier and secret.
+          # The only step that receives a credential for the graph.
           - bash: |
               run="${OUTPUT_DIRECTORY}/verification-run.json"
               if [ ! -f "$run" ]; then
@@ -206,15 +201,50 @@ stages:
               # A setting that is not defined arrives empty on GitHub and as its own
               # unexpanded name on Azure. Either way it is not set.
               for name in GOVKIT_PDG_URL GOVKIT_PDG_SERVICE_CLIENT_ID \
-                GOVKIT_PDG_SERVICE_CLIENT_SECRET GOVKIT_PDG_TOKEN_URL GOVKIT_PDG_SCOPE; do
+                GOVKIT_PDG_SERVICE_CLIENT_SECRET GOVKIT_PDG_TOKEN_URL GOVKIT_PDG_SCOPE \
+                GOVKIT_PDG_AUDIENCE; do
                 value="${!name:-}"
                 if [ -z "$value" ] || [ "$value" = "\$(${name})" ]; then
                   unset "$name"
                 fi
               done
-              govkit verification-run push --run "$run"
+              if [ -f "${OUTPUT_DIRECTORY}/verification-run.nothing-to-send" ]; then
+                # Nothing to send needs no address and no sign-in.
+                govkit verification-run push --run "$run"
+                exit 0
+              fi
+              # The job's own identity token, where the provider issues one and an
+              # audience is set. It is asked for here, held in this step only and never
+              # stored. The client identifier and secret are then not used.
+              if [ -n "${GOVKIT_PDG_AUDIENCE:-}" ] && [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then
+                unset GOVKIT_PDG_SERVICE_CLIENT_ID GOVKIT_PDG_SERVICE_CLIENT_SECRET
+                GOVKIT_PDG_SERVICE_TOKEN="$(
+                  curl --silent --show-error --fail --max-time 30 --get \
+                    --header "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN:-}" \
+                    --data-urlencode "audience=${GOVKIT_PDG_AUDIENCE}" \
+                    "${ACTIONS_ID_TOKEN_REQUEST_URL}" |
+                    python3 -c 'import json, sys; print(json.load(sys.stdin)["value"])'
+                )"
+                echo "::add-mask::${GOVKIT_PDG_SERVICE_TOKEN}"
+                export GOVKIT_PDG_SERVICE_TOKEN
+              fi
+              set +e
+              # Not posted for a baseline the graph does not hold as this build read it.
+              govkit baseline indexed --target . --repository "$GOVKIT_GRAPH_REPOSITORY"
+              status=$?
+              if [ "$status" -eq 0 ]; then
+                govkit verification-run push --run "$run"
+                status=$?
+              fi
+              set -e
+              if [ "$status" -eq 3 ]; then
+                echo "##vso[task.logissue type=warning]The graph gave no usable answer, so nothing was sent for this build. Run this job again to send it."
+                exit 0
+              fi
+              exit "$status"
             condition: succeededOrFailed()
             env:
+              GOVKIT_GRAPH_REPOSITORY: $(GOVKIT_GRAPH_REPOSITORY)
               GOVKIT_PDG_URL: $(GOVKIT_PDG_URL)
               GOVKIT_PDG_SERVICE_CLIENT_ID: $(GOVKIT_PDG_SERVICE_CLIENT_ID)
               GOVKIT_PDG_SERVICE_CLIENT_SECRET: $(GOVKIT_PDG_SERVICE_CLIENT_SECRET)

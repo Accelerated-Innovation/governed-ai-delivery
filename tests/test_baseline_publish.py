@@ -477,3 +477,56 @@ class TestCommand:
         with pytest.raises(SystemExit) as stopped:
             govkit.main()
         assert stopped.value.code == 0 and graph.calls == []
+
+
+class TestWhatEnginePackages38And39Added:
+    """The ancestry refusal and the revision digest contract version (B5, #312)."""
+
+    def test_the_report_holds_the_digest_contract_version(self):
+        assert _publish(_Graph(revision_digest_contract_version=2)).digest_version == 2
+
+    def test_a_report_without_the_version_is_still_read(self):
+        """A graph before its package 39 states none."""
+        assert _publish(_Graph()).digest_version is None
+
+    @pytest.mark.parametrize("value", [0, -1, "2", True, 2.0])
+    def test_a_version_that_is_not_a_positive_integer_is_not_the_report(self, value):
+        with pytest.raises(bp.Unanswered):
+            _publish(_Graph(revision_digest_contract_version=value))
+
+    def test_the_account_states_the_version(self):
+        text = bp.render(_publish(_Graph(revision_digest_contract_version=1)))
+        assert "Indexed under revision digest contract version 1." in text
+        assert "version" not in bp.render(_publish(_Graph()))
+
+    def test_a_refusal_names_the_latest_baseline_when_the_graph_does(self):
+        body = {"error": {"code": "BASELINE_NOT_DESCENDANT", "message": "words",
+                          "details": {"latest_tag": "baseline/2026-11-30"}}}  # fmt: skip
+        with pytest.raises(bp.Refused) as refused:
+            _publish(_Graph(status=409, body=body))
+        assert refused.value.code == "BASELINE_NOT_DESCENDANT"
+        assert refused.value.latest_tag == "baseline/2026-11-30"
+
+    @pytest.mark.parametrize("value", ["two words", "x\ny", 7, None, "t" * 300])
+    def test_a_latest_tag_that_is_not_one_plain_word_is_dropped(self, value):
+        body = {"error": {"code": "BASELINE_NOT_DESCENDANT", "details": {"latest_tag": value}}}
+        with pytest.raises(bp.Refused) as refused:
+            _publish(_Graph(status=409, body=body))
+        assert refused.value.latest_tag is None
+
+    def test_the_command_says_what_to_do_about_a_tag_off_the_line(
+        self, tagged, monkeypatch, capsys
+    ):
+        body = {"error": {"code": "BASELINE_NOT_DESCENDANT", "message": "secret words",
+                          "details": {"latest_tag": "baseline/2026-11-30"}}}  # fmt: skip
+        code, out, err, _ = _run(monkeypatch, capsys, tagged, _Graph(status=409, body=body))
+        assert code == 1
+        assert "409 BASELINE_NOT_DESCENDANT" in err
+        assert "baseline/2026-11-30" in err and "Do not publish it again" in err
+        assert "secret words" not in out + err
+
+    def test_a_credential_for_another_repository_is_explained(self, tagged, monkeypatch, capsys):
+        body = {"detail": {"code": "INSUFFICIENT_SCOPE", "message": "x"}}
+        code, _, err, _ = _run(monkeypatch, capsys, tagged, _Graph(status=403, body=body))
+        assert code == 1
+        assert "bound to this repository" in err and "the tag its job ran on" in err

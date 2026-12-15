@@ -1,0 +1,169 @@
+# baseline.yml
+#
+# PURPOSE: Ask the Product Definition Graph to index a baseline tag when the
+#          tag is pushed.
+#
+# JOBS:
+#   baseline — runs `govkit baseline publish` for the tag the job ran on
+#
+# NOT APPLICABLE IF YOU HAVE NO PRODUCT DEFINITION GRAPH:
+#   GovKit is open source and most projects using it have no graph. Do not
+#   copy this file unless yours does. It is not a gate and it judges nothing.
+#   Baseline tags and `govkit baseline check` need no graph.
+#
+# IT DOES NOTHING UNTIL IT IS CONFIGURED:
+#   The job is skipped while GOVKIT_GRAPH_REPOSITORY is not set.
+#
+# A PERSON TAGS THE BASELINE:
+#   This job creates no tag and pushes none. A person tags the commit whose
+#   feature definitions the team accepted, as `baseline/<name>`, and pushes
+#   the tag. That push starts this job.
+#   To publish a tag that is already pushed, run this pipeline by hand and
+#   choose the tag as the ref to run on.
+#
+#   The graph refuses a tag whose commit is not on or after the latest
+#   baseline it holds, and a tag it already holds at another commit. Neither
+#   is fixed by running the job again: tag a new baseline.
+#
+# PROTECT THE TAGS:
+#   Whoever can push a `baseline/*` tag decides what the graph indexes as
+#   the team's accepted definition. Restrict who can create, move or delete
+#   tags of that name in your host's settings. This file cannot do it.
+#
+# CONFIGURE THIS:
+#   Set these, outside the repository:
+#        GOVKIT_GRAPH_REPOSITORY    variable  The repository as the graph
+#                                             knows it, as owner/name.
+#        GOVKIT_PDG_URL             secret    The graph's https:// address.
+#        GOVKIT_PDG_SERVICE_CLIENT_ID
+#                                   secret    The identifier of a client your
+#                                             identity provider gives the
+#                                             service role, bound to this
+#                                             repository.
+#        GOVKIT_PDG_SERVICE_CLIENT_SECRET
+#                                   secret    That client's secret. Each run
+#                                             exchanges the two for a fresh
+#                                             token (OAuth 2.0 client
+#                                             credentials). No token is
+#                                             stored. Only the one step
+#                                             receives these. They are not
+#                                             the read-only credential of
+#                                             pdg-authority-gate.
+#        GOVKIT_PDG_TOKEN_URL       variable  Optional. The identity
+#                                             provider's token address. Not
+#                                             set, it is found from what the
+#                                             graph and its issuer publish.
+#        GOVKIT_PDG_SCOPE           variable  Optional. A scope to ask for,
+#                                             when your identity provider
+#                                             requires one.
+#
+# WHAT IS SENT:
+#   The repository and the tag, and nothing else. The graph reads the tag
+#   from the Git host.
+#
+# WHEN IT FAILS, AND WHEN IT ONLY WARNS:
+#   It fails when the graph refused the tag, indexed it at another commit
+#   than this clone holds, left a package out, the sign-in was refused or a
+#   setting is wrong.
+#   When the graph gave no usable answer the job passes with a warning that
+#   the baseline may not be indexed. Run the job again: publishing a
+#   baseline the graph already holds changes nothing.
+#   See docs/BASELINE_PUBLISH.md.
+#
+# AZURE NOTES:
+#   - GOVKIT_GRAPH_REPOSITORY is a pipeline variable. It is required: Azure
+#     Repos does not name a repository as owner/name.
+#   - GOVKIT_PDG_URL and the client identifier and secret are secret
+#     variables. A secret reaches a step only where it is mapped.
+#   - The graph takes a pipeline's own identity token from GitHub Actions
+#     only, so this template signs in with the client identifier and secret.
+#
+# Add this file as a pipeline of its own. It has no pull request trigger.
+
+trigger:
+  tags:
+    include:
+      - baseline/*
+
+pr: none
+
+pool:
+  vmImage: ubuntu-latest
+
+stages:
+  - stage: Baseline
+    displayName: Baseline
+    condition: and(ne(variables['GOVKIT_GRAPH_REPOSITORY'], ''), startsWith(variables['Build.SourceBranch'], 'refs/tags/baseline/'))
+    jobs:
+      - job: Baseline
+        displayName: baseline
+        steps:
+          - checkout: self
+            # The tag must be in the clone, with the history before it.
+            fetchDepth: 0
+            fetchTags: true
+            persistCredentials: false
+
+          - task: UsePythonVersion@0
+            inputs:
+              versionSpec: '3.12'
+            displayName: Set up Python
+
+          - script: pip install govkit~=0.24.0
+            displayName: Install GovKit
+
+          # The only step that receives a credential for the graph.
+          - bash: |
+              tag="${BASELINE_REF#refs/tags/}"
+              case "$BASELINE_REF" in
+                refs/tags/baseline/?*) ;;
+                *)
+                  echo "This job publishes the baseline tag it ran on, and it did not run on one."
+                  exit 2
+                  ;;
+              esac
+              # A setting that is not defined arrives empty on GitHub and as its own
+              # unexpanded name on Azure. Either way it is not set.
+              for name in GOVKIT_PDG_URL GOVKIT_PDG_SERVICE_CLIENT_ID \
+                GOVKIT_PDG_SERVICE_CLIENT_SECRET GOVKIT_PDG_TOKEN_URL GOVKIT_PDG_SCOPE \
+                GOVKIT_PDG_AUDIENCE; do
+                value="${!name:-}"
+                if [ -z "$value" ] || [ "$value" = "\$(${name})" ]; then
+                  unset "$name"
+                fi
+              done
+              # The job's own identity token, where the provider issues one and an
+              # audience is set. It is asked for here, held in this step only and never
+              # stored. The client identifier and secret are then not used.
+              if [ -n "${GOVKIT_PDG_AUDIENCE:-}" ] && [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then
+                unset GOVKIT_PDG_SERVICE_CLIENT_ID GOVKIT_PDG_SERVICE_CLIENT_SECRET
+                GOVKIT_PDG_SERVICE_TOKEN="$(
+                  curl --silent --show-error --fail --max-time 30 --get \
+                    --header "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN:-}" \
+                    --data-urlencode "audience=${GOVKIT_PDG_AUDIENCE}" \
+                    "${ACTIONS_ID_TOKEN_REQUEST_URL}" |
+                    python3 -c 'import json, sys; print(json.load(sys.stdin)["value"])'
+                )"
+                echo "::add-mask::${GOVKIT_PDG_SERVICE_TOKEN}"
+                export GOVKIT_PDG_SERVICE_TOKEN
+              fi
+              set +e
+              govkit baseline publish --target . \
+                --repository "$GOVKIT_GRAPH_REPOSITORY" \
+                --baseline "$tag"
+              status=$?
+              set -e
+              if [ "$status" -eq 3 ]; then
+                echo "##vso[task.logissue type=warning]The graph gave no usable answer, so the baseline may not be indexed. Run this job again; publishing an indexed baseline changes nothing."
+                exit 0
+              fi
+              exit "$status"
+            env:
+              BASELINE_REF: $(Build.SourceBranch)
+              GOVKIT_GRAPH_REPOSITORY: $(GOVKIT_GRAPH_REPOSITORY)
+              GOVKIT_PDG_URL: $(GOVKIT_PDG_URL)
+              GOVKIT_PDG_SERVICE_CLIENT_ID: $(GOVKIT_PDG_SERVICE_CLIENT_ID)
+              GOVKIT_PDG_SERVICE_CLIENT_SECRET: $(GOVKIT_PDG_SERVICE_CLIENT_SECRET)
+              GOVKIT_PDG_TOKEN_URL: $(GOVKIT_PDG_TOKEN_URL)
+              GOVKIT_PDG_SCOPE: $(GOVKIT_PDG_SCOPE)
+            displayName: Publish the baseline

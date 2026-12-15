@@ -10,6 +10,37 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- **The pipeline templates need no person to name the baseline** (#312).
+  - `govkit verification-run build` no longer needs `--baseline`: without it
+    the baseline is the nearest `baseline/*` tag the commit descends from.
+  - New command `govkit baseline indexed --repository OWNER/NAME` asks the
+    graph whether it holds that tag at the same commit, complete, and under
+    the same revision digest contract version. Exit 0 it does, 1 it does not
+    (`not-indexed`, `commit-differs`, `digest-contract-differs`, `partial`)
+    or was refused, 2 could not start, 3 no usable answer.
+  - New templates `ci/github/baseline.yml` and `ci/azure/baseline.yml`
+    publish a baseline when a person pushes a `baseline/*` tag. They create
+    no tag, are not gates and are in no install set.
+  - `verification-run.yml` runs `baseline indexed` before it posts a run.
+  - On GitHub both templates can send the job's own identity token: set the
+    variable `GOVKIT_PDG_AUDIENCE` and store no secret. Azure signs in with
+    a client identifier and secret as before.
+  - `baseline publish` prints the revision digest contract version the graph
+    indexed under, and explains `BASELINE_NOT_DESCENDANT` with the latest
+    baseline the graph holds.
+  - No test reaches a real graph or GitHub's token endpoint, and no template
+    has run on its provider. ADR 0044.
+
+### Changed
+
+- **`verification-run.yml` no longer reads `GOVKIT_BASELINE_TAG` or
+  `GOVKIT_BASELINE_DIGEST_CONTRACT`** (#312). Remove both settings. The job
+  is skipped until `GOVKIT_GRAPH_REPOSITORY` is set, which GitHub projects
+  must now set too, and the repository needs a `baseline/*` tag. A baseline
+  indexed under digest contract version 1 needs a new baseline. When the
+  graph gives no usable answer the job now passes with a warning and sends
+  nothing for that build; a refusal or a wrong setting still fails it.
+
 - **A verification run can carry the agent's self-reported run record** (#305).
   `govkit verification-run build --run-record FILE` reads a run record an
   agent wrote about its rounds of work and, for each feature the record names

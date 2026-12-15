@@ -53,7 +53,7 @@ Three recordings (2026-12-05 to 2026-12-09) ran GovKit 0.24.0 against a deployed
 
 ## 4. Decisions
 
-Made by the maintainer on 2026-12-09; D15 to D22 on 2026-12-10. This section is the record of these decisions: nothing that decides this work is kept only in an issue comment or a session note.
+Made by the maintainer on 2026-12-09; D15 to D22 on 2026-12-10; D23 on 2026-12-15. This section is the record of these decisions: nothing that decides this work is kept only in an issue comment or a session note.
 
 | # | Decision |
 |---|---|
@@ -79,6 +79,7 @@ Made by the maintainer on 2026-12-09; D15 to D22 on 2026-12-10. This section is 
 | D20 | The renamed command is `govkit validate-contract`, and the commitment's file is `commitments/<key>/contract.json`. The skill pack that writes the file changes in step |
 | D21 | `validate-contract` stays a separate command from `verify-contract`: the first checks local files only, the second contacts the graph |
 | D22 | The rename (B3c) is done first and does not wait for the commitment shape change in engine package 41 (#340). B7 changes the shape later |
+| D23 | On GitHub a pipeline signs in with the job's own identity token and stores no secret (engine package 40). Publishing a baseline is a workflow of its own that the tag push starts; `verification-run.yml` checks that the tag is indexed and does not publish. The token request lives in the template, so the CLI's sign-in stays standards only (D9). Azure keeps client credentials. No template creates a tag: a person tags |
 
 ## 5. Design
 
@@ -184,7 +185,7 @@ D17 was proposed from D15 and D16 and accepted by the maintainer on 2026-12-10. 
 
 - A later run does not send an earlier build's results. A missed run is sent by running that job again.
 - A baseline that was not published is published by the next run of `baseline.yml`, because publishing is a no-op when the tag is indexed.
-- Today the `verification-run.yml` job fails when the graph does not answer. B5 changes it.
+- Before B5 the `verification-run.yml` job failed when the graph did not answer. It now passes with a warning.
 
 ## 6. Increments
 
@@ -260,7 +261,7 @@ Three engine packages already merged (the engine's pull request 335) are in step
 | B3b | #307 | merged (pull request 335) | `baseline:definition` joins a judged feature's checks when a baseline tag resolves; `definition-not-baselined` escalates first; `--baseline` overrides; no tag adds nothing. ADR 0039. Refinement answers: derived from Git with an override, never a file in the tree; escalate with its own code; one comparer serves `build` too |
 | B3c | #310 | merged (pull request 336) | Command, option, file, schema, fixtures, modules, the rule and six skills of all three agents. No compatibility layer; `verify-contract` names a package left under `baseline.json`. `aipos-feature-create` still names `baseline.json` at 439b68e and must change in step (D20) |
 | B4 | #311 | merged (pull request 337) | `baseline_publish.py`, `govkit baseline publish`, ADR 0040, `docs/BASELINE_PUBLISH.md`, one guidance sentence for all three agents. The engine route exists (`POST /v1/requirements/ingest`, discovery-engine 07d597a). Counts are not compared and the digest contract version is not printed; no test reaches a real graph |
-| B5 | #312 | blocked: engine package 38 (#337), engine package 39 (#338) | |
+| B5 | #312 | in review | `build` derives the baseline from Git when `--baseline` is not given; `govkit baseline indexed` (`baseline_index.py`) compares the graph's entry with the local tag; `baseline.yml` for both providers publishes a pushed tag; `verification-run.yml` drops both variables, checks before it posts and warns on no answer; GitHub can use the job's identity token (D23). `publish` prints the digest contract version, which B4 could not. ADR 0044. No template tags a commit, which #312 asked for. Engine packages 38, 39 and 40 are merged (discovery-engine 9d523d4b). No template has run and no test reaches a graph or GitHub's token endpoint |
 | B6 | #313 | merged (pull request 340) | `build` states each reported feature's definition and the digest contract version; `contract_version` 3; `push` reads `/health` and removes the statement for an older graph; refusals explained. ADR 0041. Written against the engine's branch `feat/37-contract-version-3`, since merged (discovery-engine 4335719). No retry during a rolling deploy, by a maintainer decision of 2026-12-12: `push` reports the mismatch and the caller pushes again |
 | B6a | #305 | merged (pull request 342) | `build --run-record` reads the pack's run record and sends one agent run for each feature the run sends a result for; `push` removes them for a graph before version 3 and prints the key or bound a refusal names. ADR 0042. Engine package 34 is merged (discovery-engine aef5c656). The loop skills' run record guide and the pack README name the one reader. Confirmed by the maintainer on 2026-12-13: agent runs only for features with a sent result; a record that has not stopped is not sent; the record's schema stays in the pack; the pack stays at version 2.0.0 |
 | B7 | #314 | blocked: engine package 41 (#340) | |

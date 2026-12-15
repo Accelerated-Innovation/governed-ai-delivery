@@ -83,9 +83,11 @@ Unanswered = pdg_transport.Unanswered
 class Refused(Exception):
     """The graph refused the request. Nothing was indexed."""
 
-    def __init__(self, status: int, code: str) -> None:
+    def __init__(self, status: int, code: str, latest_tag: str | None = None) -> None:
         super().__init__(f"{status} {code}")
         self.status, self.code = status, code
+        #: The latest baseline the graph holds, when the refusal names it (engine package 38).
+        self.latest_tag = latest_tag
 
 
 @dataclass(frozen=True)
@@ -100,6 +102,9 @@ class Report:
     failed: tuple[tuple[str, str], ...]
     #: How many packages the graph did not index.
     failures: int
+    #: The revision digest contract version the baseline was indexed under, when
+    #: the graph states it (engine package 39).
+    digest_version: int | None = None
 
     @property
     def unchanged(self) -> bool:
@@ -155,7 +160,7 @@ def service_token(
 
 def _refusal(status: int, raw: bytes) -> Refused:
     """What an error body says, read as data. An unreadable body is still a refusal."""
-    code = None
+    code = latest = None
     try:
         body = json.loads(raw)
     except (ValueError, RecursionError):
@@ -166,7 +171,21 @@ def _refusal(status: int, raw: bytes) -> Refused:
             held = body.get(key)
             if isinstance(held, dict):
                 code = code or pdg_transport.plain(held.get("code"))
-    return Refused(status, code or "UNSPECIFIED")
+                details = held.get("details")
+                if isinstance(details, dict):
+                    latest = latest or _tag(details.get("latest_tag"))
+    return Refused(status, code or "UNSPECIFIED", latest)
+
+
+def _tag(value: object) -> str | None:
+    """A tag name from a response, or None unless it is one plain word the graph accepts."""
+    if (
+        isinstance(value, str)
+        and 0 < len(value) <= TAG_MAX
+        and not any(c.isspace() or not 32 < ord(c) < 127 for c in value)
+    ):
+        return value
+    return None
 
 
 def _reason(value: object) -> str:
@@ -196,6 +215,9 @@ def _report(data: object, sent: dict) -> Report:
         raise unusable
     if data.get("repository") != sent["repository"] or data.get("tag") != sent["tag"]:
         raise Unanswered("the graph's answer is about another baseline")
+    version = data.get("revision_digest_contract_version")
+    if version is not None and (type(version) is not int or version < 1):
+        raise unusable
     failed = tuple(
         (
             pdg_transport.plain(entry.get("package")) or "(unnamed)",
@@ -203,7 +225,7 @@ def _report(data: object, sent: dict) -> Report:
         )
         for entry in listed[:NAMED]
     )
-    return Report(sent["repository"], sent["tag"], commit, counts, failed, len(listed))
+    return Report(sent["repository"], sent["tag"], commit, counts, failed, len(listed), version)
 
 
 def publish(
@@ -275,6 +297,8 @@ def render(report: Report) -> str:
         f"{counts['resolved']} resolved on this run",
         f"  {counts['derived_ids']} scenario identifier(s) derived from a title",
     ]
+    if report.digest_version is not None:
+        lines.append(f"Indexed under revision digest contract version {report.digest_version}.")
     if report.failures:
         lines.append(f"{report.failures} package(s) were not indexed:")
         lines += [f"  {package}: {reason}" for package, reason in report.failed]
