@@ -1,6 +1,6 @@
 # Baseline and contract plan
 
-Status: in progress. B1 to B7, B6a, B9 and B10 are merged; B8, #319 and #320 are open. Section 9 is the record.
+Status: in progress. B1 to B7, B6a, B9 and B10 are merged; B8 is closed as not needed (D24); #319 and #320 are decided (D25, D26) and not built. Section 9 is the record.
 Plan version: 0.6.
 Prepared: 2026-12-09. Revised: 2026-12-10 (D15 to D22, Section 5.7).
 Baseline inspected: govkit 0.24.0, commit 649b097; `discovery-engine` `main` after its pull request 335, read-only.
@@ -53,7 +53,7 @@ Three recordings (2026-12-05 to 2026-12-09) ran GovKit 0.24.0 against a deployed
 
 ## 4. Decisions
 
-Made by the maintainer on 2026-12-09; D15 to D22 on 2026-12-10; D23 on 2026-12-15. This section is the record of these decisions: nothing that decides this work is kept only in an issue comment or a session note.
+Made by the maintainer on 2026-12-09; D15 to D22 on 2026-12-10; D23 to D29 on 2026-12-15. This section is the record of these decisions: nothing that decides this work is kept only in an issue comment or a session note.
 
 | # | Decision |
 |---|---|
@@ -80,6 +80,12 @@ Made by the maintainer on 2026-12-09; D15 to D22 on 2026-12-10; D23 on 2026-12-1
 | D21 | `validate-contract` stays a separate command from `verify-contract`: the first checks local files only, the second contacts the graph |
 | D22 | The rename (B3c) is done first and does not wait for the commitment shape change in engine package 41 (#340). B7 changes the shape later |
 | D23 | On GitHub a pipeline signs in with the job's own identity token and stores no secret (engine package 40). Publishing a baseline is a workflow of its own that the tag push starts; `verification-run.yml` checks that the tag is indexed and does not publish. The token request lives in the template, so the CLI's sign-in stays standards only (D9). Azure keeps client credentials. No template creates a tag: a person tags |
+| D24 | B8 (#315) is closed as not needed. GovKit reads features only from `features/<name>/`, so the directory name already makes a feature identifier unique in a repository. It is reopened if a layout that holds features elsewhere is added |
+| D25 | #319 is built with a `{feature}` placeholder in an artifact reference of the accepted conformance configuration. The feature comes only from the request or `--feature`, never from the inspected tree. A configuration with no placeholder is unchanged. An ADR amends ADR 0007 |
+| D26 | #320: the planning skills install through the `gherkin-delivery` pack, for all three agents from one source under `extensions/`. That pack already stands in for level 4, so this is a step away from the level install. It is tracked apart from #220 |
+| D27 | No pipeline template tags a commit. A person pushes a `baseline/*` tag and the push starts `baseline.yml`. This replaces what #312 asked for. In `verification-run.yml`, `GOVKIT_GRAPH_REPOSITORY` is required on GitHub too, the build is under digest contract version 2 only, a baseline the graph does not hold fails the job, and `baseline indexed` uses the write credential (ADR 0044) |
+| D28 | The authority check as built in B7 stays: without `--repository` the whole commitment must authorize; a commitment's baseline is compared feature by feature and any difference is drift; behavior outside `features/<name>/acceptance.feature` fails once the repository is named. `scripts/aipos_pilot.py` keeps its out-of-step note and is not rewritten (ADR 0043) |
+| D29 | `baseline publish` reads a null `revision_digest_contract_version` as not stated, the same as an absent one. A stated version must be 1 or 2 |
 
 ## 5. Design
 
@@ -265,9 +271,9 @@ Three engine packages already merged (the engine's pull request 335) are in step
 | B6 | #313 | merged (pull request 340) | `build` states each reported feature's definition and the digest contract version; `contract_version` 3; `push` reads `/health` and removes the statement for an older graph; refusals explained. ADR 0041. Written against the engine's branch `feat/37-contract-version-3`, since merged (discovery-engine 4335719). No retry during a rolling deploy, by a maintainer decision of 2026-12-12: `push` reports the mismatch and the caller pushes again |
 | B6a | #305 | merged (pull request 342) | `build --run-record` reads the pack's run record and sends one agent run for each feature the run sends a result for; `push` removes them for a graph before version 3 and prints the key or bound a refusal names. ADR 0042. Engine package 34 is merged (discovery-engine aef5c656). The loop skills' run record guide and the pack README name the one reader. Confirmed by the maintainer on 2026-12-13: agent runs only for features with a sent result; a record that has not stopped is not sent; the record's schema stays in the pack; the pack stays at version 2.0.0 |
 | B7 | #314 | merged (pull request 344) | `verify-contract` and `verify-authority` read the commitment shape of engine package 41 (discovery-engine 9ea5dd9a): `--repository` selects this repository's answer, and `verify-contract` compares each authorized contract's features with the bound baseline tag. The two fields the engine removed are no longer read; against the current engine the old check refused every contract that declares a source. Both gate templates pass `--repository`. ADR 0043. `scripts/aipos_pilot.py` no longer runs against the graph and is not rewritten here |
-| B8 | #315 | open | |
+| B8 | #315 | closed, not built (D24) | Features are read only from `features/<name>/`, so an identifier cannot repeat in a repository |
 | B9 | #316 | merged (pull request 331) | Schema, two examples, doctor D022 (a warning), `docs/DEVELOPMENT_TOKEN.md`. The fields are copied from `aipos-plugins` at commit 439b68e. `conform --feature` does not read a token |
 | B10 | #322 | merged (pull request 329) | Pack 2.0.0 names `claude-code` alone. Refinement answers: the existing `agents` manifest field is used; refused at resolution (a profile that pins the earlier version gets `unavailable-pin` first, where no source holds that version, as with the bundled catalog); an earlier Codex or Copilot install keeps its files and a later apply is refused; the skill sources are unchanged |
 | — | #317 | merged (pull request 330) | Reproduced: the bound output directory refused any `..`. A `..` is now accepted where it names the same directory read as text and followed on disk |
 | — | #318 | merged (pull request 332) | The refusal is deliberate (ADR 0002); the message and the guide now name the supported step. |
-| — | #319, #320 | open | |
+| — | #319, #320 | decided, not built | D25: a `{feature}` placeholder. D26: the planning skills in `gherkin-delivery`. #319 is next |
