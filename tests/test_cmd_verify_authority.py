@@ -51,7 +51,7 @@ def enable_pdg(project, **extra):
 
 def run(project, enforce=False, commitment=None, monkeypatch=None, status=None,
         unreachable=None, token="s3cret-value", require_authority=False,
-        url="https://pdg.example.internal"):
+        url="https://pdg.example.internal", repository=None):
     if monkeypatch is not None:
         # A credential by default: most cases are about the *answer*, and
         # leaving it unset would make every one of them fail as "undetermined,
@@ -76,6 +76,7 @@ def run(project, enforce=False, commitment=None, monkeypatch=None, status=None,
     args = argparse.Namespace(
         target=str(project), contract=str(project / "contract.json"),
         enforce=enforce, commitment=commitment, require_authority=require_authority,
+        repository=repository,
     )
     out = io.StringIO()
     code = 0
@@ -127,9 +128,11 @@ def _authorizing(project=None):
     if project is not None:
         digest = compute_digest(json.loads((project / "contract.json").read_text()))
     return {"commitment_id": "cmt-1", "opportunity_ref": "PDG-OPP-4471",
-            "baseline_digest": digest, "source_scope": "app",
-            "source_revision": "1" * 40, "consequence_class": "standard",
+            "baseline_digest": digest, "consequence_class": "standard",
             "status": "authorizing", "authorizes_work": True, "reason": None,
+            "repositories": [{"repository": "acme/app", "baseline_tag": "baseline/1",
+                              "commit": "1" * 40, "authorizes_work": True,
+                              "code": None, "missing": []}],
             "schema_version": 1}
 
 
@@ -285,3 +288,47 @@ def test_broken_contract_json_is_a_controlled_failure(project, monkeypatch):
 
     assert code == 2
     assert "Traceback" not in output
+
+
+# --- one repository's answer (engine package 41) ------------------------------
+
+def _two_repositories(project):
+    """Authorized in acme/app; acme/other's baseline is not indexed yet."""
+    status = _authorizing(project)
+    status.update(status="incomplete", authorizes_work=False, reason="COMMITMENT_INCOMPLETE")
+    status["repositories"].append(
+        {"repository": "acme/other", "baseline_tag": "baseline/1", "commit": "2" * 40,
+         "authorizes_work": False, "code": "COMMITMENT_INCOMPLETE", "missing": []}
+    )
+    return status
+
+
+def test_a_named_repository_is_answered_on_its_own(project, monkeypatch):
+    enable_pdg(project)
+
+    code, output = run(project, enforce=True, commitment="cmt-1", monkeypatch=monkeypatch,
+                       status=_two_repositories(project), repository="Acme/App")
+
+    assert code == 0, output
+    assert "acme/app" in output and "baseline/1" in output
+
+
+def test_without_a_repository_every_repository_must_authorize(project, monkeypatch):
+    enable_pdg(project)
+
+    code, output = run(project, enforce=True, commitment="cmt-1", monkeypatch=monkeypatch,
+                       status=_two_repositories(project))
+
+    assert code == 1
+    assert "every repository" in output
+
+
+@pytest.mark.parametrize("name", ["app", "acme/app/x", "https://github.com/acme/app", "", " "])
+def test_a_repository_that_is_not_owner_and_name_is_a_bad_invocation(project, monkeypatch, name):
+    enable_pdg(project)
+
+    code, output = run(project, enforce=True, commitment="cmt-1", monkeypatch=monkeypatch,
+                       status=_authorizing(project), repository=name)
+
+    assert code == 2
+    assert "--repository" in output

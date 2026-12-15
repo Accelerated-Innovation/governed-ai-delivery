@@ -35,7 +35,15 @@ import sys
 from pathlib import Path
 
 from . import paths, pdg_client
-from .authority_check import Outcome, PdgUnreachable, Result, exit_status, verify
+from .authority_check import (
+    REPOSITORY_HELP,
+    Outcome,
+    PdgUnreachable,
+    Result,
+    exit_status,
+    stated_repository,
+    verify,
+)
 from .marker import warn_legacy_deprecation
 
 TOKEN_ENV = "GOVKIT_PDG_TOKEN"
@@ -56,7 +64,7 @@ class MarkerUnreadable(RuntimeError):
     Distinct from absent, because defaulting a broken marker to `none` is
     fail-open: corrupt the file in a pull request and an enforced gate
     reports not-applicable.
-    """ 
+    """
 
 
 def _authority(target: Path) -> dict:
@@ -85,8 +93,10 @@ def cmd_verify_authority(args: argparse.Namespace) -> None:
     try:
         authority = _authority(target)
     except MarkerUnreadable as unreadable:
-        print(f"cannot determine this project's authority configuration: {unreadable}",
-              file=sys.stderr)
+        print(
+            f"cannot determine this project's authority configuration: {unreadable}",
+            file=sys.stderr,
+        )
         sys.exit(2)
 
     if (authority.get("source") or "none") != "pdg":
@@ -109,6 +119,12 @@ def cmd_verify_authority(args: argparse.Namespace) -> None:
             "revision, which needs no PDG."
         )
         sys.exit(0)
+
+    try:
+        repository = stated_repository(getattr(args, "repository", None))
+    except ValueError as invalid:
+        print(str(invalid), file=sys.stderr)
+        sys.exit(2)
 
     contract_path = Path(args.contract).resolve()
     if not contract_path.is_file():
@@ -140,6 +156,7 @@ def cmd_verify_authority(args: argparse.Namespace) -> None:
             f"no verification credential: set {TOKEN_ENV} to a read-only PDG token",
         )
     else:
+
         def fetch(commitment_id: str) -> dict:
             status = pdg_client.fetch_status(base_url, commitment_id, token=token)
             if status is None:
@@ -148,7 +165,9 @@ def cmd_verify_authority(args: argparse.Namespace) -> None:
             return status
 
         try:
-            result = verify(contract, commitment_id=args.commitment, fetch=fetch)
+            result = verify(
+                contract, commitment_id=args.commitment, fetch=fetch, repository=repository
+            )
         except _NoSuchCommitment as absent:
             result = Result(
                 Outcome.NOT_AUTHORIZED,
@@ -197,15 +216,19 @@ def register(subparsers) -> None:
     p.add_argument("--target", required=True, help=paths.TARGET_HELP)
     p.add_argument("--contract", required=True, help="Path to the contract JSON")
     p.add_argument(
-        "--require-authority", action="store_true",
+        "--require-authority",
+        action="store_true",
         help="Fail if this project is not configured to verify against a PDG. For a "
-             "protected boundary, so a change to the marker cannot disable the gate.",
+        "protected boundary, so a change to the marker cannot disable the gate.",
     )
-    p.add_argument("--commitment", default=None,
-                   help="The commitment id the PDG recorded for this contract")
     p.add_argument(
-        "--enforce", action="store_true",
+        "--commitment", default=None, help="The commitment id the PDG recorded for this contract"
+    )
+    p.add_argument("--repository", default=None, metavar="OWNER/NAME", help=REPOSITORY_HELP)
+    p.add_argument(
+        "--enforce",
+        action="store_true",
         help="Fail closed: exit non-zero unless the PDG confirms current authority. "
-             "For the protected boundary; omit for advisory local checks.",
+        "For the protected boundary; omit for advisory local checks.",
     )
     p.set_defaults(func=cmd_verify_authority)

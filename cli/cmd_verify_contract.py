@@ -32,7 +32,7 @@ import sys
 from pathlib import Path
 
 from . import contract_gate, paths, pdg_client
-from .authority_check import PdgUnreachable
+from .authority_check import REPOSITORY_HELP, PdgUnreachable, stated_repository
 from .cmd_verify_authority import TOKEN_ENV, URL_ENV, MarkerUnreadable, _authority
 
 
@@ -97,6 +97,11 @@ def cmd_verify_contract(args: argparse.Namespace) -> None:
         sys.exit(0)
 
     roots = _checkouts(args)
+    try:
+        repository = stated_repository(getattr(args, "repository", None))
+    except ValueError as invalid:
+        print(str(invalid), file=sys.stderr)
+        sys.exit(2)
 
     base_url = os.environ.get(URL_ENV)
     if base_url and not base_url.lower().startswith("https://"):
@@ -138,6 +143,7 @@ def cmd_verify_contract(args: argparse.Namespace) -> None:
         require_commitments=require,
         roots=roots,
         base_ref=getattr(args, "base_ref", None),
+        repository=repository,
     )
     _report(report, enforced=enforced)
     sys.exit(contract_gate.exit_status(report, enforced=enforced))
@@ -161,8 +167,17 @@ def _report(report: contract_gate.GateReport, *, enforced: bool) -> None:
             package.authorized
         ]
         print(f"  {package.key}: {authority} — {package.authority_detail}")
+        if package.baseline is not None:
+            equal = "equal to its baseline" if package.baseline.ok else "NOT equal to its baseline"
+            print(f"  {package.key}: {equal} ({package.baseline.code}) — {package.baseline.detail}")
 
-    if report.ok:
+    compared = any(package.baseline is not None for package in report.packages)
+    if report.ok and compared:
+        print(
+            f"  contract: {len(report.packages)} commitment(s) current, undrifted and equal "
+            f"to their baseline"
+        )
+    elif report.ok:
         print(f"  contract: {len(report.packages)} commitment(s) current and undrifted")
     elif not enforced:
         # Advisory. Saying so matters: an exit code of zero beside a list of
@@ -192,6 +207,13 @@ def register(subparsers) -> None:
         help="Git ref this change is proposed against. Supplying it "
         "lets the gate refuse a commitment deleted from the "
         "tree while the PDG still says it authorizes work.",
+    )
+    p.add_argument(
+        "--repository",
+        default=None,
+        metavar="OWNER/NAME",
+        help=REPOSITORY_HELP + " With it each authorized commitment is also compared "
+        "with the baseline tag it binds here, which this checkout must hold.",
     )
     p.add_argument(
         "--require-authority",

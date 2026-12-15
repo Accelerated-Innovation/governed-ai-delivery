@@ -245,3 +245,160 @@ def test_the_base_reference_is_optional_and_off_by_default(marked):
     register(parser.add_subparsers(dest="command"))
 
     assert parser.parse_args(["verify-contract", "--target", "."]).base_ref is None
+
+
+# --- this repository's answer, and its baseline (#314) ------------------------
+
+
+def _git(repo, *args) -> str:
+    import subprocess
+
+    return subprocess.run(
+        ["git", "-C", str(repo), *args], check=True, capture_output=True, text=True
+    ).stdout.strip()
+
+
+FEATURE = """\
+Feature: Response approval
+
+  @rule:only-approved-may-send
+  Rule: Only an approved response may be sent
+
+    @scenario:unapproved-blocked
+    Scenario: An unapproved response cannot be sent
+      Given a drafted response
+      When the representative sends it
+      Then the send is refused
+"""
+TAG = "baseline/2026-12-14"
+
+
+@pytest.fixture
+def bound(marked, monkeypatch):
+    """A project whose one commitment the graph answers for `acme/app` at a
+    baseline tag this checkout holds."""
+    from cli import cmd_verify_contract as command
+    from cli.behavior_contract import compute_digest
+
+    target = marked("pdg")
+    feature = target / "features" / "response-approval"
+    feature.mkdir(parents=True)
+    (feature / "acceptance.feature").write_text(FEATURE, encoding="utf-8")
+    _git(target, "init", "-q")
+    _git(target, "config", "user.email", "test@example.invalid")
+    _git(target, "config", "user.name", "test")
+    _git(target, "add", "-A")
+    _git(target, "commit", "-m", "accepted definition")
+    _git(target, "tag", TAG)
+    commit = _git(target, "rev-parse", "HEAD")
+    package = target / "commitments" / "send-approval"
+    package.mkdir(parents=True)
+    contract = {
+        "version": 1,
+        "commitment_key": "send-approval",
+        "opportunity": {"opportunity_ref": "OPP-1", "outcome": "x"},
+        "sources": [{
+            "source_key": "app", "repository": "https://example.invalid/acme/app",
+            "revision": commit, "path": "features", "kind": "repository",
+        }],
+        "selected_behavior": [{
+            "ref": "app/response-approval#scenario:unapproved-blocked",
+            "kind": "scenario", "id_source": "tag",
+        }],
+    }
+    (package / "contract.json").write_text(json.dumps(contract), encoding="utf-8")
+    (package / "commitment.json").write_text(
+        json.dumps({"commitment_id": "cmt-1"}), encoding="utf-8"
+    )
+    status = {
+        "schema_version": 1, "commitment_id": "cmt-1", "opportunity_ref": "OPP-1",
+        "baseline_digest": compute_digest(contract), "status": "incomplete",
+        "authorizes_work": False, "reason": "COMMITMENT_INCOMPLETE",
+        "repositories": [
+            {"repository": "acme/app", "baseline_tag": TAG, "commit": commit,
+             "authorizes_work": True, "code": None, "missing": []},
+            {"repository": "acme/other", "baseline_tag": TAG, "commit": "2" * 40,
+             "authorizes_work": False, "code": "COMMITMENT_INCOMPLETE", "missing": []},
+        ],
+    }
+    monkeypatch.setenv("GOVKIT_PDG_URL", "https://pdg.invalid")
+    monkeypatch.setenv("GOVKIT_PDG_TOKEN", "read-only")
+    monkeypatch.setattr(command.pdg_client, "fetch_status", lambda *_a, **_k: status)
+    return target
+
+
+def _args(target, repository=None, **kw):
+    args = Args(target, **kw)
+    args.repository = repository
+    return args
+
+
+def test_a_named_repository_passes_on_its_own_answer_and_an_equal_baseline(bound, capsys):
+    code = run(_args(bound, "Acme/App", enforce=True, require_authority=True))
+    out = capsys.readouterr().out
+
+    assert code == 0, out
+    assert f"baseline {TAG}" in out and "equal" in out
+    assert "1 commitment(s) current, undrifted and equal to their baseline" in out
+
+
+def test_without_the_repository_another_repositorys_answer_holds_this_one_back(bound, capsys):
+    code = run(_args(bound, enforce=True, require_authority=True))
+    out = capsys.readouterr().out
+
+    assert code == 1
+    assert "NOT authorized" in out and "every repository" in out
+
+
+def test_a_tree_that_left_its_baseline_fails_the_enforced_gate(bound, capsys):
+    path = bound / "features" / "response-approval" / "acceptance.feature"
+    path.write_text(
+        FEATURE + "\n    @scenario:another\n    Scenario: Another\n      Given a thing\n",
+        encoding="utf-8",
+    )
+
+    code = run(_args(bound, "acme/app", enforce=True, require_authority=True))
+    out = capsys.readouterr().out
+
+    assert code == 1
+    assert "NOT equal to its baseline" in out and "1 added" in out
+
+
+def test_the_same_drift_only_advises_without_enforce(bound, capsys):
+    path = bound / "features" / "response-approval" / "acceptance.feature"
+    path.write_text(
+        FEATURE + "\n    @scenario:another\n    Scenario: Another\n      Given a thing\n",
+        encoding="utf-8",
+    )
+
+    assert run(_args(bound, "acme/app", require_authority=True)) == 0
+    assert "advisory only" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("name", ["app", "acme/app/x", "https://github.com/acme/app", ""])
+def test_a_repository_that_is_not_owner_and_name_is_refused_before_anything_is_asked(
+    bound, capsys, name
+):
+    code = run(_args(bound, name, enforce=True, require_authority=True))
+
+    assert code == 2
+    assert "--repository" in capsys.readouterr().err
+
+
+def test_the_repository_option_is_registered():
+    import argparse
+
+    from cli.cmd_verify_authority import register as register_authority
+    from cli.cmd_verify_contract import register
+
+    parser = argparse.ArgumentParser()
+    subparsers = parser.add_subparsers(dest="command")
+    register(subparsers)
+    register_authority(subparsers)
+
+    gate = parser.parse_args(["verify-contract", "--target", ".", "--repository", "acme/app"])
+    one = parser.parse_args(
+        ["verify-authority", "--target", ".", "--contract", "c.json", "--repository", "acme/app"]
+    )
+
+    assert gate.repository == one.repository == "acme/app"

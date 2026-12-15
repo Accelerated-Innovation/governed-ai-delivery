@@ -18,6 +18,14 @@ WHAT THIS IS FOR
     have failed every gate in production. Reading two sides carefully is
     not the same as running them together.
 
+OUT OF STEP WITH THE ENGINE SINCE 2026-12-14
+    Engine package 41 changed what a commitment binds (a baseline tag and a
+    commit for each repository) and removed the confirmation route. This
+    script still approves with `source_scope` and `source_revision` and
+    posts a confirmation, so it no longer runs against a current engine.
+    Rewriting it needs a registered repository with an indexed baseline.
+    See plans/decisions/0043-commitment-binds-baselines.md.
+
 WHAT IT REFUSES TO DO
     It never claims a case passed that it did not run. Cases it cannot
     execute are reported as NOT RUN with the reason, because a matrix

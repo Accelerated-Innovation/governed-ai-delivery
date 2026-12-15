@@ -38,8 +38,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import contract_check
-from .authority_check import Outcome, PdgUnreachable, verify
+from . import contract_baseline, contract_check
+from .authority_check import Outcome, PdgUnreachable, authorizes, verify
 
 COMMITMENTS_DIR = "commitments"
 CONTRACT_FILE = "contract.json"
@@ -94,12 +94,18 @@ class PackageResult:
     authorized: bool | None = None
     authority_detail: str = ""
     error: str | None = None
+    #: The tree compared with the baseline the commitment binds here. None when
+    #: it was not compared: no repository was named, or the package is not
+    #: authorized (#314).
+    baseline: contract_baseline.Comparison | None = None
 
     @property
     def ok(self) -> bool:
         if self.error is not None:
             return False
         if self.drift is None or not self.drift.ok:
+            return False
+        if self.baseline is not None and not self.baseline.ok:
             return False
         return self.authorized is True
 
@@ -269,8 +275,13 @@ def run(
     require_commitments: bool = False,
     roots: dict[str, Path] | None = None,
     base_ref: str | None = None,
+    repository: str | None = None,
 ) -> GateReport:
     """Check every commitment package in `target`.
+
+    `repository` is this repository as the graph registers it. With it each
+    commitment is asked about this repository alone, and an authorized package
+    is also compared with the baseline tag the commitment binds here.
 
     `fetch` is the same bounded client seam `authority_check.verify` uses, so
     the interesting cases — a withdrawn approval, an outage, a replayed
@@ -291,7 +302,7 @@ def run(
         present.add(key)
 
     if base_ref:
-        _check_removals(target, base_ref, present, fetch, report)
+        _check_removals(target, base_ref, present, fetch, report, repository)
 
     if not contracts:
         if require_commitments:
@@ -322,8 +333,9 @@ def run(
         # contract used to raise out of the whole run — every later package
         # then went unchecked *and unreported*, which at a gate is the worst
         # of both: no answer, and no sign that an answer is missing.
+        package_roots = _roots_for(contract, target, supplied)
         try:
-            result.drift = contract_check.check(contract, _roots_for(contract, target, supplied))
+            result.drift = contract_check.check(contract, package_roots)
         except Exception as broken:  # noqa: BLE001 - one bad file must not end the run
             result.error = f"the contract could not be checked: {broken}"
             result.authority_detail = "not checked: the contract could not be checked"
@@ -336,7 +348,9 @@ def run(
             continue
 
         try:
-            outcome = verify(contract, commitment_id=commitment_id, fetch=fetch)
+            outcome = verify(
+                contract, commitment_id=commitment_id, fetch=fetch, repository=repository
+            )
         except NoSuchCommitment as absent:
             result.authorized = False
             result.authority_detail = str(absent)
@@ -349,6 +363,10 @@ def run(
         result.authority_detail = outcome.detail
         if outcome.outcome is Outcome.AUTHORIZED:
             result.authorized = True
+            if outcome.baseline_tag is not None and outcome.commit is not None:
+                result.baseline = _baseline(
+                    contract, target, package_roots, outcome.baseline_tag, outcome.commit
+                )
         elif outcome.outcome is Outcome.NOT_AUTHORIZED:
             result.authorized = False
         else:
@@ -357,12 +375,26 @@ def run(
     return report
 
 
+def _baseline(
+    contract: dict, target: Path, roots: dict[str, Path], tag: str, commit: str
+) -> contract_baseline.Comparison:
+    """The comparison, contained: a failure to compare is not a pass."""
+    try:
+        return contract_baseline.compare(contract, target, roots, tag, commit)
+    except Exception as broken:  # noqa: BLE001 - one bad package must not end the run
+        return contract_baseline.Comparison(
+            contract_baseline.UNAVAILABLE,
+            f"the tree could not be compared with baseline {tag}: {type(broken).__name__}",
+        )
+
+
 def _check_removals(
     target: Path,
     base_ref: str,
     present: set[str],
     fetch: Callable[[str], dict],
     report: GateReport,
+    repository: str | None = None,
 ) -> None:
     """Refuse a deletion the PDG has not been told about.
 
@@ -407,7 +439,15 @@ def _check_removals(
                 f"asked whether it still authorizes work: {unreachable}"
             )
             continue
-        if status.get("authorizes_work") is not False:
+        # Asked about this repository when it is named. An answer that cannot
+        # be read is not a "no", so it refuses the removal too.
+        answer = authorizes(status, repository) if isinstance(status, dict) else None
+        if answer is None:
+            report.problems.append(
+                f"{key} was removed from {COMMITMENTS_DIR}/ and the PDG's answer about "
+                "it could not be read, so whether it still authorizes work is not known."
+            )
+        elif answer:
             report.problems.append(
                 f"{key} was removed from {COMMITMENTS_DIR}/ but still authorizes work. "
                 "Invalidate the commitment in the PDG first; deleting the file "
@@ -423,9 +463,9 @@ def _pointer_at(target: Path, ref: str, key: str) -> tuple[str | None, str | Non
         # — and took the whole run down during the removal check, which is
         # the one path where a crash and a pass are hard to tell apart.
         blob = subprocess.run(
-            ["git", "-C", str(target), "show",
-             f"{ref}:{COMMITMENTS_DIR}/{key}/{POINTER_FILE}"],
-            check=True, capture_output=True,
+            ["git", "-C", str(target), "show", f"{ref}:{COMMITMENTS_DIR}/{key}/{POINTER_FILE}"],
+            check=True,
+            capture_output=True,
         ).stdout
     except (OSError, subprocess.CalledProcessError):
         return None, None

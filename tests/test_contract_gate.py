@@ -46,6 +46,10 @@ Feature: Response approval
 """
 
 
+REPOSITORY = "acme/support-app"
+TAG = "baseline/2026-12-14"
+
+
 def _git(repo, *args):
     subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, text=True)
 
@@ -110,8 +114,15 @@ def authorizing(contract: dict) -> dict:
         "authorizes_work": True,
         "baseline_digest": compute_digest(contract),
         "opportunity_ref": contract["opportunity"]["opportunity_ref"],
-        "source_scope": source["source_key"],
-        "source_revision": source["revision"],
+        "reason": None,
+        "repositories": [{
+            "repository": REPOSITORY,
+            "baseline_tag": TAG,
+            "commit": source["revision"],
+            "authorizes_work": True,
+            "code": None,
+            "missing": [],
+        }],
     }
 
 
@@ -122,9 +133,18 @@ def fetcher(project, *, authorizes=True):
         path = project / "commitments" / key / "contract.json"
         status = authorizing(json.loads(path.read_text(encoding="utf-8")))
         status["commitment_id"] = commitment_id
-        status["authorizes_work"] = authorizes
+        _set(status, authorizes)
         return status
     return fetch
+
+
+def _set(status: dict, authorizes: bool) -> None:
+    """The whole commitment and its one repository answer alike."""
+    status["authorizes_work"] = authorizes
+    status["reason"] = None if authorizes else "COMMITMENT_INCOMPLETE"
+    for entry in status["repositories"]:
+        entry["authorizes_work"] = authorizes
+        entry["code"] = None if authorizes else "COMMITMENT_INCOMPLETE"
 
 
 def remembering_fetcher(project, *, authorizes):
@@ -143,8 +163,8 @@ def remembering_fetcher(project, *, authorizes):
     }
 
     def fetch(commitment_id: str) -> dict:
-        status = dict(remembered[commitment_id])
-        status["authorizes_work"] = authorizes
+        status = json.loads(json.dumps(remembered[commitment_id]))
+        _set(status, authorizes)
         return status
     return fetch
 
@@ -496,6 +516,57 @@ def test_a_commitment_the_pdg_no_longer_authorizes_may_be_removed(project):
     report = contract_gate.run(project, fetch=fetch, base_ref=base)
 
     assert report.ok
+
+
+@pytest.mark.parametrize("broken", ["flag", "reason", "repositories"])
+def test_a_removal_the_pdg_answers_unreadably_is_refused_as_unknown(project, broken):
+    """Review of #314. An answer that cannot be read is not a "no": the file
+    may not go, and the message must not say the commitment still authorizes
+    work, because nobody knows that."""
+    _git(project, "add", "-A")
+    _git(project, "commit", "-m", "commitment on the base branch")
+    base = subprocess.run(
+        ["git", "-C", str(project), "rev-parse", "HEAD"],
+        check=True, capture_output=True, text=True,
+    ).stdout.strip()
+    remembered = remembering_fetcher(project, authorizes=False)
+    (project / "commitments" / "support-response-approval" / "contract.json").unlink()
+
+    def fetch(commitment_id):
+        status = remembered(commitment_id)
+        if broken == "flag":
+            status["authorizes_work"] = "false"
+            for entry in status["repositories"]:
+                entry["authorizes_work"] = "false"
+        elif broken == "reason":
+            status["reason"] = ["COMMITMENT_INVALIDATED"]
+        else:
+            del status["repositories"]
+        return status
+
+    for repository in (None, REPOSITORY):
+        report = contract_gate.run(project, fetch=fetch, base_ref=base, repository=repository)
+
+        assert not report.ok
+        (problem,) = report.problems
+        assert "could not be read" in problem
+        assert "but still authorizes work" not in problem and "Invalidate" not in problem
+
+
+def test_a_removed_commitment_that_still_authorizes_says_to_invalidate_it(project):
+    _git(project, "add", "-A")
+    _git(project, "commit", "-m", "commitment on the base branch")
+    base = subprocess.run(
+        ["git", "-C", str(project), "rev-parse", "HEAD"],
+        check=True, capture_output=True, text=True,
+    ).stdout.strip()
+    fetch = remembering_fetcher(project, authorizes=True)
+    (project / "commitments" / "support-response-approval" / "contract.json").unlink()
+
+    report = contract_gate.run(project, fetch=fetch, base_ref=base)
+
+    (problem,) = report.problems
+    assert "still authorizes work" in problem and "Invalidate" in problem
 
 
 def test_a_removal_the_pdg_cannot_be_asked_about_is_refused(project):

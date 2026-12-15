@@ -414,3 +414,45 @@ def test_the_readme_carries_the_stale_window_and_both_host_settings():
     assert "invalidat" in readme
     assert "up to date" in readme
     assert "expir" in readme
+
+
+# --- the baseline each commitment binds (#314) --------------------------------
+
+
+@pytest.mark.parametrize("path", [GITHUB, AZURE])
+def test_the_gate_names_this_repository_from_outside_the_tree(path):
+    """The PDG answers for each repository on its own. The name comes from the
+    provider or a pipeline variable, never from a file the pull request holds."""
+    body = path.read_text(encoding="utf-8")
+
+    assert '--repository "$GOVKIT_GRAPH_REPOSITORY"' in body
+    assert "GOVKIT_GRAPH_REPOSITORY:" in body
+
+
+def test_the_github_gate_takes_the_base_repository():
+    assert "GOVKIT_GRAPH_REPOSITORY: ${{ github.repository }}" in GITHUB.read_text(
+        encoding="utf-8"
+    )
+
+
+def test_the_azure_gate_takes_a_pipeline_variable():
+    """Azure Repos does not name a repository as owner/name."""
+    body = AZURE.read_text(encoding="utf-8")
+
+    assert "GOVKIT_GRAPH_REPOSITORY: $(GOVKIT_GRAPH_REPOSITORY)" in body
+    assert "Build.Repository.Name" not in body
+
+
+def test_both_clones_hold_the_tags_the_comparison_reads():
+    assert "fetch-depth: 0" in GITHUB.read_text(encoding="utf-8")
+    azure = AZURE.read_text(encoding="utf-8")
+    assert "fetchDepth: 0" in azure and "fetchTags: true" in azure
+
+
+@pytest.mark.parametrize("path", [GITHUB, AZURE])
+def test_the_template_says_what_the_baseline_comparison_needs(path):
+    body = " ".join(path.read_text(encoding="utf-8").replace("#", " ").split())
+
+    assert "THE BASELINE EACH COMMITMENT BINDS" in body
+    assert "govkit baseline check" in body
+    assert "features/<name>/acceptance.feature" in body

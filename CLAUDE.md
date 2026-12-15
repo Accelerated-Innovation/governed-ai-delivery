@@ -262,6 +262,21 @@ A change is rarely one file. Changing a schema means updating starter templates 
 - **Not verified.** No test shows that an agent follows the guidance.
 - **Keep aligned.** `tests/test_baseline_tag.py`, `tests/test_baseline_drift.py`, `tests/test_baseline_tree.py`, `tests/test_baseline_guidance.py`, `tests/test_baseline_publish.py` and `tests/wheel_baseline_smoke.py` (all three agents).
 
+### Commitment authority
+
+`authority_check.py` reads the graph's answer about one commitment for `govkit verify-authority` and `govkit verify-contract`; `contract_gate.py` runs it for every package under `commitments/`; `contract_baseline.py` compares an authorized package's features with the baseline tag its commitment binds. See ADR 0043.
+
+- **A commitment binds baselines** (engine package 41): for each repository a `baseline/*` tag, its commit and the selected identifiers. The graph derives authority from its index. `source_scope`, `source_revision` and the confirmation route are gone; do not read or call them.
+- **`--repository` names this repository,** in lower case, and the answer is then this repository's own. Without it the whole commitment must authorize. Never read the name from a Git remote, the contract or any file in the tree.
+- **Unreadable is unknown.** An answer without usable `repositories`, or an authorizing entry without a tag and a full commit, is undetermined, never a verdict. A commitment withdrawn as a whole authorizes nowhere.
+- **Response text is data.** Print a code only when it reads as one; count missing requirements and never name them.
+- **The local comparison is `baseline_drift` through `baseline_tree`,** whole features, only for a package the graph authorizes in a named repository. The tag is read from `refs/tags/` in this checkout and must name the bound commit. It opens no connection.
+- **Not equal is not ok.** `tag-not-here`, `tag-differs`, `outside-baseline` (selected behavior outside `features/<name>/acceptance.feature`), `nothing-here`, `unavailable` and `drifted` all fail an enforced gate. `contract_baseline.CODES` is a public contract: add, never rename.
+- **GovKit never approves, invalidates or replaces a commitment.** The credential is the read-only `GOVKIT_PDG_TOKEN`.
+- **Both `pdg-authority-gate.yml` templates pass `--repository` and fetch tags.** Keep the two in step; Azure takes `GOVKIT_GRAPH_REPOSITORY`.
+- **Not verified.** No test reaches a real graph, no real approval has passed this check, and neither template has run. `scripts/aipos_pilot.py` still uses the old request and no longer runs against the graph.
+- **Keep aligned.** `tests/test_authority_check.py`, `tests/test_contract_gate.py`, `tests/test_contract_baseline.py`, the two command tests, `tests/test_pdg_authority_gate.py` and the behavior-contract rule of all three agents.
+
 ### Development Token record
 
 `development_token.py` backs doctor check D022: each `.govkit/tokens/*.json` record is compared with `governance/schemas/development-token.schema.json`. See `docs/DEVELOPMENT_TOKEN.md`.
