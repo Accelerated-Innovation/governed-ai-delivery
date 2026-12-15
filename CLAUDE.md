@@ -317,6 +317,14 @@ A change is rarely one file. Changing a schema means updating starter templates 
 
 `change_scope.py` captures bounded Git observations; `change_policy.py` reads accepted provider configuration; `change_architecture.py` measures scoped literal constraints; `change_defects.py` adapts existing eligibility/red-green execution. `change_conformance.py` recomputes request requirements and composes I04 checks. See ADR 0007 and `docs/CHANGE_CONFORMANCE.md`. Keep accepted policy outside the inspected tree, commands explicitly opted in, missing semantic/platform evidence unknown, and synthetic eight-pilot wheel coverage aligned. `artifact:experiment-record` maps assessor errors to FAIL and outstanding/unknown findings to UNKNOWN; `artifact:architecture-preflight` honors a declared outcome block. `migration.py` preserves legacy ownership and obligations; `maintenance.py` separately assesses release, resource, fit and CI facts.
 
+`artifact_references.py` lets an artifact reference of the accepted configuration stand for the judged feature (ADR 0045).
+
+- **One placeholder, `{feature}`,** as one whole path segment, once, in an artifact reference only. Impact rules, constraints, `protected` and contract scopes stay literal (ADR 0007).
+- **The names are the run's own:** `--feature`, or the features the captured change touches. Never read one from the configuration, the request or the inspected tree.
+- **Unresolved is unknown.** With no judged feature the artifact is `UNKNOWN` (`feature-not-selected`), never absent and never a pass on its other references.
+- **No placeholder, no change.** Keep every report for a literal configuration byte-identical.
+- The module is pure. `tests/test_artifact_references.py` covers the rule and the engine.
+
 `definition_change.py` backs `change:definition` (ADR 0026): a change may add scenarios and criteria, and a removed or altered one, or a changed `Background` above an existing scenario, fails.
 
 - The check is added only when the change touches a feature definition file. Keep every other report byte-identical.

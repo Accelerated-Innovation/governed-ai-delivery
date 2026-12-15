@@ -72,6 +72,23 @@ having no *additional* path-derived risks; it never erases request risks.
 Unclassified changes block and make unmeasured risks visible. A broad rule such as
 `.` is a consequential accepted policy choice, not automatic source-code analysis.
 
+#### An artifact reference for the judged feature
+
+An artifact reference may hold one placeholder, `{feature}`, so that one accepted
+configuration serves every feature:
+
+```json
+"artifacts": [{"id": "plan", "references": ["features/{feature}/plan.md"]}]
+```
+
+- **What it stands for.** The feature `--feature` names, or each feature the change touches when the run judges those. The name never comes from the configuration, the request or a file in the inspected tree.
+- **Where it may appear.** Only in an artifact reference, as one whole path segment, once. Impact rules, constraints and the `protected` section stay literal.
+- **Several judged features.** Each must hold the file. The check keeps the identifier `artifact:<id>` and names any missing path.
+- **No judged feature.** The check is `UNKNOWN` with the code `feature-not-selected`. Run conformance with `--feature`.
+- **No placeholder.** Nothing changes.
+
+See [ADR 0045](../plans/decisions/0045-artifact-reference-names-the-judged-feature.md).
+
 Commands have unique IDs, argv arrays and explicit timeouts (1–300 seconds).
 `{python}` selects the running interpreter. There is no shell interpolation by
 GovKit. Commands execute in the inspected project only on repeatable

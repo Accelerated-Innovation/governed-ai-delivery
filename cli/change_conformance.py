@@ -13,6 +13,7 @@ from datetime import datetime
 from pathlib import Path, PurePosixPath
 
 from . import (
+    artifact_references,
     baseline_drift,
     baseline_tag,
     baseline_tree,
@@ -492,7 +493,7 @@ def _preflight_state(content: bytes) -> tuple[State, str | None]:
     return _PREFLIGHT_STATES[outcome["status"]], f"preflight outcome is {outcome['status']}"
 
 
-def _artifact_check(identifier, references, request, proof, test_check):
+def _artifact_check(identifier, references, request, proof, test_check, unresolved=False):
     def check(context):
         if identifier == "experiment-record":
             return _experiment_check(request, context, proof)
@@ -511,6 +512,15 @@ def _artifact_check(identifier, references, request, proof, test_check):
                     Execution.NOT_RUN,
                     "No independent project-test provider is configured",
                 )
+            )
+        if unresolved:
+            # Never read as absent, and never a pass on the other references.
+            return _outcome(
+                State.UNKNOWN,
+                f"{identifier}: a reference names {artifact_references.PLACEHOLDER} and no "
+                "feature is judged; select a feature",
+                proof,
+                code=artifact_references.NOT_SELECTED,
             )
         if not references:
             return _outcome(
@@ -1123,7 +1133,13 @@ def inspect_change(
             ),
             "Architecture approval is independent of source content",
         )
-    artifacts = {a["id"]: a["references"] for a in policy["artifacts"]}
+    # A reference may stand for each judged feature (ADR 0045). The names are
+    # the run's own, from `--feature` or the captured change.
+    expanded = {
+        a["id"]: artifact_references.expand(a["references"], [name for name, _, _ in judged])
+        for a in policy["artifacts"]
+    }
+    artifacts = {identifier: list(e.references) for identifier, e in expanded.items()}
     if "defect:eligibility" in required:
         registry.register(
             "defect:eligibility",
@@ -1148,6 +1164,7 @@ def inspect_change(
                 request,
                 proof,
                 registry.get("project:tests"),
+                unresolved=identifier in expanded and expanded[identifier].unresolved,
             ),
             artifact["reason"],
             scope=tuple(plan.document["scope"]),
