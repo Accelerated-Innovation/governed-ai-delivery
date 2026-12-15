@@ -266,7 +266,7 @@ A change is rarely one file. Changing a schema means updating starter templates 
 - **`baseline_index.py` backs `govkit baseline indexed`** (ADR 0044): it reads the graph's list of a repository's baselines and compares one entry with the local tag.
   - It writes nothing, sends the repository's name only, and uses the write credential, never `GOVKIT_PDG_TOKEN`: its caller is the pipeline that posts the run.
   - It compares the commit, the digest contract version and `partial`. It never compares feature files.
-  - `CODES` and the exit statuses (0, 1, 2, 3) are public contracts. The page bound is `MAX_PAGES`; a tag not found within it is no usable answer (exit 3), never `not-indexed`.
+  - `CODES` and the exit statuses (0, 1, 2, 3) are public contracts. The page bound is `MAX_PAGES`; when the graph lists more baselines than the bound and the tag was not among those read, that is no usable answer (exit 3). `not-indexed` is only for a list read to its end.
 - **`ci/{github,azure}/baseline.yml` publish the tag the job ran on** and refuse any other ref. They create no tag, are not gates and are in no manifest. `tests/test_baseline_template.py` runs each template's own script; keep the two in step.
 - **Where the resolver is used.** `verification-run build` without `--baseline` (ADR 0044), `conform --feature` (ADR 0039), `baseline check`, `publish` and `indexed`.
 - **Not verified.** No test shows that an agent follows the guidance.

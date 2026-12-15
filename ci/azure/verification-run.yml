@@ -87,7 +87,8 @@
 #   When the graph gave no usable answer the job passes with a warning. If
 #   it was the question about the baseline, nothing was sent. If it was the
 #   post, the graph may or may not have recorded the run. Either way run the
-#   job again: sending the same run again is safe, and a later build does
+#   job again. A rerun is a new attempt and posts a new run under a new
+#   reference; a run the graph already recorded stays. A later build does
 #   not send this one's results.
 #   Failing tests do not stop the run: a failed result is still a result.
 #   This shows that result files existed for the commit. It is not proof that
@@ -240,7 +241,7 @@ stages:
               fi
               set -e
               if [ "$status" -eq 3 ]; then
-                echo "##vso[task.logissue type=warning]The graph gave no usable answer, so this build's results may not have been recorded. Run this job again; sending the same run again is safe."
+                echo "##vso[task.logissue type=warning]The graph gave no usable answer, so this build's results may not have been recorded. Run this job again to send them. A rerun posts a new run; one already recorded stays."
                 exit 0
               fi
               exit "$status"
