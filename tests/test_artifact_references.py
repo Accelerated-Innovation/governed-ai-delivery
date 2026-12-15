@@ -170,3 +170,47 @@ def test_a_misplaced_placeholder_makes_the_accepted_policy_unusable(tmp_path):
 
     assert report.exit_code != 0
     assert result(report, "artifact:plan").outcome.state is not State.PASS
+
+
+def test_a_fix_record_with_an_unresolved_placeholder_does_not_pass_on_its_literal_path(tmp_path):
+    """Review of #319. A literal fix record beside an unresolved placeholder
+    must not make the defect eligible: the two checks would disagree."""
+    import shutil
+
+    from tests.test_change_conformance import git, setup
+    from tests.test_discovery import write
+    from tests.test_fixes import _valid_record
+    from tests.test_workflows import request
+
+    target, trusted, _ = setup(tmp_path)
+    doc = request("defect")
+    doc["references"] = [
+        {"kind": "established-behavior", "reference": "architecture.md", "authority": "accepted"},
+        {"kind": "regression-test", "reference": "tests/test_service.py", "authority": "observed"},
+    ]
+    shutil.copy(trusted / "architecture.md", target / "architecture.md")
+    write(target, "tests/test_service.py", "# existing regression\n")
+    record = _valid_record("restore")
+    record["expectation"]["source"] = "architecture.md"
+    record["reproduction"]["test"] = "tests/test_service.py"
+    record["surface"]["paths"] = ["src/service.py"]
+    write(target, "fixes/restore/fix.yaml", json.dumps(record))
+    path = trusted / "conformance.json"
+    config = json.loads(path.read_text())
+    config["artifacts"].append(
+        {"id": "fix-record", "references": ["fixes/restore/fix.yaml", "fixes/{feature}/fix.yaml"]}
+    )
+    path.write_text(json.dumps(config))
+    write(target, "src/service.py", "# broken baseline\n")
+    git(target, "add", ".")
+    git(target, "commit", "-qm", "reproduce bug")
+    base = git(target, "rev-parse", "HEAD")
+    write(target, "src/service.py", "# good fixed\n")
+
+    report = inspect(
+        target, trusted, base, doc, execute_checks=("project:tests", "defect:eligibility")
+    )
+
+    eligibility = result(report, "defect:eligibility")
+    assert eligibility.outcome.state is State.UNKNOWN
+    assert "{feature}" in eligibility.outcome.summary

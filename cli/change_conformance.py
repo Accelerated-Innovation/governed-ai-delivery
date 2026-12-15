@@ -1140,7 +1140,20 @@ def inspect_change(
         for a in policy["artifacts"]
     }
     artifacts = {identifier: list(e.references) for identifier, e in expanded.items()}
-    if "defect:eligibility" in required:
+    fix_record = expanded.get("fix-record")
+    if "defect:eligibility" in required and fix_record is not None and fix_record.unresolved:
+        # The fix record's own check is unknown for this; eligibility must not
+        # pass on whichever literal reference is left.
+        registry.register(
+            "defect:eligibility",
+            lambda _: CheckOutcome(
+                State.UNKNOWN,
+                Execution.NOT_RUN,
+                f"A fix-record reference names {artifact_references.PLACEHOLDER} and no "
+                "feature is judged; select a feature",
+            ),
+        )
+    elif "defect:eligibility" in required:
         registry.register(
             "defect:eligibility",
             executable_check(

@@ -25,7 +25,7 @@ The maintainer decided on 2026-12-15 (plan decision D25) to allow a placeholder 
 - One accepted policy can serve every feature in a repository.
 - A run without `--feature` and without the changed-features setting cannot satisfy such a reference. A project that uses the placeholder runs conformance for a feature.
 - A changed-features run that touches several features fails the artifact for all when one feature lacks the file. The message names the missing path.
-- The `fix-record` artifact accepts the placeholder. Defect eligibility still needs exactly one fix record: a defect run that judges no feature finds none, and one that judges several features finds several, so both stay unknown. Use the placeholder there only with `--feature`.
+- The `fix-record` artifact accepts the placeholder. Defect eligibility still needs exactly one fix record: a defect run that judges no feature finds none, and one that judges several features finds several, so both stay unknown. Use the placeholder there only with `--feature`. When a fix-record reference is unresolved, eligibility is unknown too, and no literal fix record beside it is read.
 - Three artifacts never read their configured references, with or without a placeholder: `change-record` reflects the request, `test-evidence` is the project-test provider's result, and `experiment-record` reads the records the request references (ADR 0020). A placeholder in a reference of one of these changes nothing and resolves nothing.
 - References keep their order and number. Nothing is merged, so a literal configuration reads exactly what it read before.
 - Evidence and findings name the resolved paths, so a saved report shows which feature's file was read.
