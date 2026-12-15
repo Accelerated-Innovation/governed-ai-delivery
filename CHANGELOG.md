@@ -10,6 +10,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- **An artifact reference may stand for the feature being judged** (#319).
+  In the accepted conformance configuration, a path segment that is exactly
+  `{feature}` in an artifact reference is replaced by the feature
+  `govkit conform --feature` names, or by each feature the change touches
+  when the run judges those. One accepted policy then serves every feature.
+  Each judged feature must hold the file. A run that judges no feature
+  reports the artifact as unknown (`feature-not-selected`). A configuration
+  with no placeholder is unchanged. ADR 0045.
+
 - **The pipeline templates need no person to name the baseline** (#312).
   - `govkit verification-run build` no longer needs `--baseline`: without it
     the baseline is the nearest `baseline/*` tag the commit descends from.

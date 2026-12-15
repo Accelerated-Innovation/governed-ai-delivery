@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from . import artifact_references
 from .observation_limits import DEFAULT_MAX_FILE_BYTES, ObservationLimits
 from .pack_loading import contained_file
 from .schema_validation import DocumentError, content_digest, parse_document, validate_document
@@ -41,7 +42,8 @@ def load_change_policy(target: Path, profile):
         if rule in protected:
             protected[rule] = [_scope(p) for p in protected[rule]]
     for item in document["artifacts"]:
-        item["references"] = [_scope(p) for p in item["references"]]
+        # A reference may stand for the judged feature (ADR 0045).
+        item["references"] = [artifact_references.validate(p) for p in item["references"]]
     contracts = list(profile.document["policy"].get("contracts", []))
     for transition in profile.document["policy"].get("transitions", []):
         contracts.extend(
