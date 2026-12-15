@@ -221,7 +221,12 @@ A change is rarely one file. Changing a schema means updating starter templates 
 - **Refused versus unanswered.** A 4xx is a refusal (exit 1). A 5xx, a timeout, a redirect or a success that is not the stored run is no answer (exit 3). Do not follow redirects or add retries.
 - **Response text is data.** Print only the status, a reason code and named identifiers or keys, through `_plain`. Never print a response body or the token.
 - **Nothing to send is exit 0,** with no address or token needed.
-- **The template is not a gate and is in no manifest.** `ci/{github,azure}/verification-run.yml` run on the default branch only, are skipped until `GOVKIT_BASELINE_TAG` is set, take no stored token, and give the client identifier and secret to the last step only. Keep the two in step; `tests/test_verification_run_template.py` runs each template's own scripts.
+- **The template is not a gate and is in no manifest.** `ci/{github,azure}/verification-run.yml` run on the default branch only and are skipped until `GOVKIT_GRAPH_REPOSITORY` is set (ADR 0044).
+  - No setting names the baseline or its digest contract version. Do not add one back: the build reads the tag from Git.
+  - The last step runs `govkit baseline indexed`, then `push`, and is the only step that holds a credential. It never publishes.
+  - No usable answer (status 3) passes with a warning and sends nothing. A refusal or a wrong setting fails the job. Do not make status 1 or 2 pass.
+  - No token is stored. On GitHub, with `GOVKIT_PDG_AUDIENCE` set, the step asks for the job's own identity token; that request lives in the template, never in `pdg_signin.py`.
+  - Keep the two in step; `tests/test_verification_run_template.py` runs each template's own scripts.
 - **Not verified.** No test reaches a real graph, and the templates have not run on either provider. Do not claim otherwise.
 
 `pdg_transport.py` and `pdg_signin.py` carry every call to the graph (ADR 0036).
@@ -250,7 +255,7 @@ A change is rarely one file. Changing a schema means updating starter templates 
 - **`definition_change.py` is separate.** It stays on digest contract version 1 and compares with `--base`.
 - **Public contract.** `CODES` in both modules, the option names and the exit codes (0, 1, 2): add, never rename.
 - **One guidance block.** The section `## Baseline tag (skip unless this project has one)` is byte-identical in the behavior-contract rule, the four planning skills and the level 4 and 5 entry instructions of all three agents; `tests/test_baseline_guidance.py` keeps it so. It applies only when the project has a `baseline/*` tag. The rule's opening exempts the section from the rule's own graph condition; keep that. Exit 0 is worded as what the check compares: do not restore "every definition equals the baseline".
-- **`baseline_publish.py` is the one module here that opens a connection** (ADR 0040, `docs/BASELINE_PUBLISH.md`). It backs `govkit baseline publish`, the second write GovKit makes to the graph.
+- **`baseline_publish.py` and `baseline_index.py` are the two modules here that open a connection.** `baseline_publish.py` (ADR 0040, `docs/BASELINE_PUBLISH.md`) backs `govkit baseline publish`, the second write GovKit makes to the graph.
   - It sends the repository and the tag and nothing else, through `pdg_transport` and `pdg_signin` with the write credential. Never add a file, a digest or a count to the request.
   - The repository is the `--repository` option, sent in lower case: the graph registers a repository in lower case and matches it exactly (engine package 42). Never read it from a Git remote.
   - GovKit creates no tag, pushes none and does not ask the Git host for one.
@@ -258,7 +263,12 @@ A change is rarely one file. Changing a schema means updating starter templates 
   - `REPOSITORY`, `COUNTS` and `REASONS` are copied from `discovery-engine` (`src/engine/api/schemas.py`). Do not loosen them.
   - `CODES` and the exit statuses (0, 1, 2, 3) are public contracts.
   - `check` must stay offline; a test keeps it so. No test reaches a real graph.
-- **Not yet.** `verification-run build` uses the comparer against the tag it is given (ADR 0038) and `conform --feature` uses the resolver (ADR 0039); the pipeline templates (#312) do not use the resolver.
+- **`baseline_index.py` backs `govkit baseline indexed`** (ADR 0044): it reads the graph's list of a repository's baselines and compares one entry with the local tag.
+  - It writes nothing, sends the repository's name only, and uses the write credential, never `GOVKIT_PDG_TOKEN`: its caller is the pipeline that posts the run.
+  - It compares the commit, the digest contract version and `partial`. It never compares feature files.
+  - `CODES` and the exit statuses (0, 1, 2, 3) are public contracts. The page bound is `MAX_PAGES`; a tag past it is `not-indexed`.
+- **`ci/{github,azure}/baseline.yml` publish the tag the job ran on** and refuse any other ref. They create no tag, are not gates and are in no manifest. `tests/test_baseline_template.py` runs each template's own script; keep the two in step.
+- **Where the resolver is used.** `verification-run build` without `--baseline` (ADR 0044), `conform --feature` (ADR 0039), `baseline check`, `publish` and `indexed`.
 - **Not verified.** No test shows that an agent follows the guidance.
 - **Keep aligned.** `tests/test_baseline_tag.py`, `tests/test_baseline_drift.py`, `tests/test_baseline_tree.py`, `tests/test_baseline_guidance.py`, `tests/test_baseline_publish.py` and `tests/wheel_baseline_smoke.py` (all three agents).
 

@@ -1469,3 +1469,56 @@ class TestCommand:
         after = sorted(p.as_posix() for p in repo.rglob("*") if ".git/" not in p.as_posix())
         assert before == after
         assert _build(repo)["features"][0]["evidence"] == "current"
+
+
+class TestTheBaselineIsDerivedFromGit:
+    """Without `--baseline`, the nearest `baseline/*` ancestor tag (D2, #312)."""
+
+    DERIVED = "baseline/2026-12-01"
+
+    def _run(self, monkeypatch, capsys, repo: Path, *extra: str) -> tuple[int, str, str]:
+        from cli import govkit
+
+        monkeypatch.setattr(
+            "sys.argv",
+            [
+                "govkit", "verification-run", "build", "--target", str(repo),
+                "--repository", FACTS["repository"],
+                "--run-reference", FACTS["run_reference"],
+                "--build-ref", FACTS["build_reference"],
+                "--artifact", FACTS["artifact_reference"],
+                *extra,
+            ],
+        )  # fmt: skip
+        with pytest.raises(SystemExit) as stopped:
+            govkit.main()
+        captured = capsys.readouterr()
+        return stopped.value.code, captured.out, captured.err
+
+    def test_the_nearest_baseline_tag_is_the_runs_baseline(self, repo, monkeypatch, capsys):
+        _git(repo, "tag", self.DERIVED)
+        _results(repo)
+        code, out, _ = self._run(monkeypatch, capsys, repo)
+        assert code == 0
+        assert json.loads(out)["request"]["baseline_tag"] == self.DERIVED
+
+    def test_a_stated_baseline_still_wins(self, repo, monkeypatch, capsys):
+        _git(repo, "tag", self.DERIVED)
+        _results(repo)
+        code, out, _ = self._run(monkeypatch, capsys, repo, "--baseline", TAG)
+        assert code == 0
+        assert json.loads(out)["request"]["baseline_tag"] == TAG
+
+    def test_no_baseline_tag_exits_2_and_prints_no_document(self, repo, monkeypatch, capsys):
+        code, out, err = self._run(monkeypatch, capsys, repo)
+        assert (code, out) == (2, "")
+        assert "no baseline/* tag" in err
+
+    def test_two_baselines_on_one_commit_are_never_chosen_between(
+        self, repo, monkeypatch, capsys
+    ):
+        _git(repo, "tag", self.DERIVED)
+        _git(repo, "tag", "baseline/2026-12-02")
+        code, out, err = self._run(monkeypatch, capsys, repo)
+        assert (code, out) == (2, "")
+        assert self.DERIVED in err and "baseline/2026-12-02" in err

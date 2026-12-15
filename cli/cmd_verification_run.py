@@ -17,6 +17,7 @@ from pathlib import Path
 
 from . import (
     agent_runs,
+    baseline_tag,
     paths,
     pdg_signin,
     scenario_identity,
@@ -37,10 +38,15 @@ def cmd_build(args: argparse.Namespace) -> None:
     if not target.is_dir():
         _refuse(f"target directory '{target}' does not exist.")
     try:
+        stated = args.baseline
+        if stated is None:
+            # Derived from Git, never guessed: the nearest baseline tag by ancestry,
+            # and an error when there is none or more than one (ADR 0037).
+            stated = baseline_tag.resolve(target).tag
         facts = verification_run.check_facts(
             run_reference=args.run_reference,
             repository=args.repository,
-            baseline_tag=args.baseline,
+            baseline_tag=stated,
             build_reference=args.build_ref,
             artifact_reference=args.artifact,
             digest_version=args.digest_contract,
@@ -52,7 +58,12 @@ def cmd_build(args: argparse.Namespace) -> None:
             agent_runs.check_count(len(args.run_record))
             records = [agent_runs.load(Path(path)) for path in args.run_record]
         document = verification_run.build(target, facts, run_records=records)
-    except (verification_run.RunError, ValueError, RecursionError) as exc:
+    except (
+        verification_run.RunError,
+        baseline_tag.BaselineError,
+        ValueError,
+        RecursionError,
+    ) as exc:
         _refuse(str(exc))
     if args.output is not None:
         try:
@@ -266,11 +277,13 @@ def register(subparsers) -> None:
     build.add_argument("--target", default=".", help=paths.TARGET_HELP)
     build.add_argument(
         "--baseline",
-        required=True,
+        default=None,
         metavar="TAG",
         help=(
-            "The baseline tag the graph has indexed. A result is sent only when the "
-            "tag holds its scenario or criterion at the same revision."
+            "The baseline tag the graph has indexed, in place of the nearest "
+            f"{baseline_tag.PREFIX}* tag that is an ancestor of the current commit. A "
+            "result is sent only when the tag holds its scenario or criterion at the "
+            "same revision."
         ),
     )
     build.add_argument(
