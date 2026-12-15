@@ -85,6 +85,8 @@ configuration serves every feature:
 - **Where it may appear.** Only in an artifact reference, as one whole path segment, once. Impact rules, constraints and the `protected` section stay literal.
 - **Several judged features.** Each must hold the file. The check keeps the identifier `artifact:<id>` and names any missing path.
 - **No judged feature.** The check is `UNKNOWN` with the code `feature-not-selected`. Run conformance with `--feature`.
+- **The fix record.** Defect eligibility needs exactly one `fix-record`. With the placeholder that means a run with `--feature`; a run that judges several features, or none, leaves it unknown.
+- **Artifacts that read no reference.** `change-record`, `test-evidence` and `experiment-record` do not read configured references, so a placeholder there has no effect.
 - **No placeholder.** Nothing changes.
 
 See [ADR 0045](../plans/decisions/0045-artifact-reference-names-the-judged-feature.md).

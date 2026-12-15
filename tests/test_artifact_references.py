@@ -28,6 +28,14 @@ def test_a_reference_without_the_placeholder_is_left_alone():
     assert not ar.uses("docs/{draft}/plan.md")
 
 
+def test_literal_references_keep_their_order_and_number():
+    """Review of #319: a literal configuration's report must not change, so
+    nothing is merged or reordered, also when a feature is judged."""
+    twice = ["docs/plan.md", "docs/a.md", "docs/plan.md"]
+    assert ar.expand(twice, []).references == tuple(twice)
+    assert ar.expand(twice, ["refunds"]).references == tuple(twice)
+
+
 def test_the_placeholder_becomes_each_judged_feature_in_order():
     assert ar.uses(PLAN)
     assert ar.expand([PLAN], ["refunds"]).references == ("features/refunds/plan.md",)

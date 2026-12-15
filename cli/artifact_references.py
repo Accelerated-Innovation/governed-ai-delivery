@@ -87,5 +87,6 @@ def expand(references, features) -> Expanded:
             resolved = [reference.replace(PLACEHOLDER, name) for name in names]
         else:
             unresolved, resolved = True, []
-        found.extend(r for r in resolved if r not in found)
+        # Nothing is merged: a literal configuration reads what it read before.
+        found.extend(resolved)
     return Expanded(tuple(found), unresolved)
