@@ -286,7 +286,7 @@ When the graph refuses a run, the command prints the status, the graph's reason 
 - Failing tests do not stop the run: a failed result is still a result.
 - Nothing to send passes with a notice, and the graph is not asked anything.
 - A refusal, a refused sign-in or a wrong setting fails the job.
-- No usable answer from the graph passes with a warning, and nothing is sent for that build. The graph being away does not stop a build.
+- No usable answer from the graph passes with a warning. If the question about the baseline got no answer, nothing is sent for that build. If the post got none, the graph may have recorded the run. Run the job again in either case. A rerun is a new attempt, so it posts a new run under a new reference, and a run the graph already recorded stays. The graph being away does not stop a build.
 - A definition that changed since the baseline fails the build step, and nothing is posted: the step sets the run aside as `verification-run.not-posted.json`, so the post step finds none. The job summary names the features.
 
 | Setting | Kind | Meaning |

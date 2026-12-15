@@ -414,7 +414,9 @@ def test_no_answer_from_the_graph_passes_with_a_warning(provider, tmp_path, sile
     """D17: the graph being away stops no build. A refusal still fails it."""
     posted = _run(provider, POST, tmp_path, tmp_path, **_stand_ins(tmp_path, **silent))
     assert posted.returncode == 0, posted.stdout + posted.stderr
-    assert "nothing was sent for this build" in posted.stdout
+    # A push that got no answer may still have been recorded: do not say it was not.
+    assert "may not have been recorded" in posted.stdout
+    assert "nothing was sent" not in posted.stdout
     mark = "::warning" if provider == "github" else "type=warning"
     assert mark in posted.stdout
 
