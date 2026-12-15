@@ -38,8 +38,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   is skipped until `GOVKIT_GRAPH_REPOSITORY` is set, which GitHub projects
   must now set too, and the repository needs a `baseline/*` tag. A baseline
   indexed under digest contract version 1 needs a new baseline. When the
-  graph gives no usable answer the job now passes with a warning and sends
-  nothing for that build; a refusal or a wrong setting still fails it.
+  graph gives no usable answer the job now passes with a warning; a refusal or a wrong setting still fails it.
 
 - **A verification run can carry the agent's self-reported run record** (#305).
   `govkit verification-run build --run-record FILE` reads a run record an

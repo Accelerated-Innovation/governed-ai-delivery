@@ -216,7 +216,8 @@ def _report(data: object, sent: dict) -> Report:
     if data.get("repository") != sent["repository"] or data.get("tag") != sent["tag"]:
         raise Unanswered("the graph's answer is about another baseline")
     version = data.get("revision_digest_contract_version")
-    if version is not None and (type(version) is not int or version < 1):
+    # Outside the versions this command knows is not a success (ADR 0044).
+    if version is not None and (type(version) is not int or version not in (1, 2)):
         raise unusable
     failed = tuple(
         (

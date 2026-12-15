@@ -494,6 +494,12 @@ class TestWhatEnginePackages38And39Added:
         with pytest.raises(bp.Unanswered):
             _publish(_Graph(revision_digest_contract_version=value))
 
+    @pytest.mark.parametrize("value", [3, 10])
+    def test_a_version_this_command_does_not_know_is_not_the_report(self, value):
+        """ADR 0044: outside 1 and 2 is no usable answer, never a success."""
+        with pytest.raises(bp.Unanswered):
+            _publish(_Graph(revision_digest_contract_version=value))
+
     def test_the_account_states_the_version(self):
         text = bp.render(_publish(_Graph(revision_digest_contract_version=1)))
         assert "Indexed under revision digest contract version 1." in text

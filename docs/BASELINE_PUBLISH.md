@@ -108,7 +108,7 @@ It reads the graph's list of the repository's baselines and compares one entry w
 | `digest-contract-differs` | The graph indexed the tag under another revision digest contract version than the one stated |
 | `partial` | The graph left a package out. Publish the baseline again |
 
-The check reads at most 1,000 baselines, newest first. A tag older than that is reported `not-indexed`.
+The check reads at most 1,000 baselines. When the graph lists more and the tag is not among those read, the answer is not known and the command exits 3.
 
 ## In CI
 
