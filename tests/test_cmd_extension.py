@@ -235,6 +235,60 @@ class TestExtensionAddSkills:
         assert (team_copy / "SKILL.md").read_text(encoding="utf-8") == "team-edited"
         assert "skip: .claude/skills/craft-unit-testing/" in capsys.readouterr().out
 
+    @pytest.mark.parametrize(
+        "extra",
+        ["    level_install: true\n", "    project_types: [api]\n"],
+    )
+    @pytest.mark.parametrize("force", [False, True])
+    def test_a_skill_only_the_pack_install_handles_is_never_installed_here(
+        self, tmp_path, monkeypatch, capsys, extra, force
+    ):
+        """#320, ADR 0046. A skill the level install also ships, or one for
+        some project types, is installed by `govkit pack` alone: this command
+        would overwrite the level install's copy with --force and cannot
+        write a skill for a project type."""
+        monkeypatch.setattr(paths, "EXTENSION_PACKS_DIR", tmp_path / "packs")
+        self._bundle_skills_pack(tmp_path / "packs", manifest_extra=extra)
+        target = self._target_with_marker(tmp_path)
+        level_copy = target / ".claude" / "skills" / "craft-unit-testing"
+        level_copy.mkdir(parents=True)
+        (level_copy / "SKILL.md").write_text("from the level install", encoding="utf-8")
+
+        cmd_extension_add(_add_args("craft-pack", target, force=force))
+
+        assert (level_copy / "SKILL.md").read_text(encoding="utf-8") == "from the level install"
+        assert "govkit pack" in capsys.readouterr().out
+
+    def test_a_reference_to_a_skipped_skill_still_gets_its_installed_name(
+        self, tmp_path, monkeypatch
+    ):
+        """Review of #349. `govkit pack` installs the skipped skill under its
+        `install_as` name, so a skill installed here must refer to it by that
+        name, as it did before the skill was skipped."""
+        monkeypatch.setattr(paths, "EXTENSION_PACKS_DIR", tmp_path / "packs")
+        pack = self._bundle_skills_pack(
+            tmp_path / "packs",
+            manifest_extra="    level_install: true\n"
+            "  - path: skills/review\n"
+            "    install_as: craft-review\n",
+        )
+        review = pack / "skills" / "review"
+        (review / "agents").mkdir(parents=True)
+        (review / "SKILL.md").write_text(
+            "---\nname: review\ndescription: d\n---\nbody\n", encoding="utf-8"
+        )
+        (review / "agents" / "openai.yaml").write_text(
+            'interface:\n  default_prompt: "Use $unit-testing first."\n', encoding="utf-8"
+        )
+        target = self._target_with_marker(tmp_path)
+
+        cmd_extension_add(_add_args("craft-pack", target))
+
+        skills = target / ".claude" / "skills"
+        assert not (skills / "craft-unit-testing").exists()
+        prompt = (skills / "craft-review" / "agents" / "openai.yaml").read_text(encoding="utf-8")
+        assert "$craft-unit-testing" in prompt
+
     def test_force_refreshes_the_skill_dir(self, tmp_path, monkeypatch):
         monkeypatch.setattr(paths, "EXTENSION_PACKS_DIR", tmp_path / "packs")
         self._bundle_skills_pack(tmp_path / "packs")

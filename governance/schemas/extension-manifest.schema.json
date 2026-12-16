@@ -205,6 +205,17 @@
             "type": "string",
             "pattern": "^[a-z0-9][a-z0-9-]*$",
             "description": "Directory name under the agent's skills dir. Convention: <pack-prefix>-<skill-name>."
+          },
+          "project_types": {
+            "type": "array",
+            "items": { "enum": ["api", "cli", "ui-react", "ui-angular", "ui-nextjs", "data"] },
+            "minItems": 1,
+            "uniqueItems": true,
+            "description": "The project types this skill is for. `govkit pack` installs it only when the accepted profile's repository.project_type is one of them, and writes its SKILL.md for that type's docs area. Absent: every project type. `govkit extension add` does not install a skill that states this."
+          },
+          "level_install": {
+            "type": "boolean",
+            "description": "True when `govkit apply` installs a skill of the same name. `govkit pack` then leaves an existing copy its lock does not own in place and reports it, and `govkit extension add` does not install the skill."
           }
         }
       }

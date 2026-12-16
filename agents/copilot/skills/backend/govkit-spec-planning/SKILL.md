@@ -3,7 +3,23 @@ name: govkit-spec-planning
 description: Generate a feature plan (plan.md) and eval_criteria.yaml from NFRs and acceptance scenarios. Use when the user asks to plan a feature or invokes /govkit-spec-planning.
 ---
 
+# Spec Planning
+
 Plan the implementation of the named feature. When invoked, determine the feature name from the user's request; if it is not provided, ask before proceeding.
+
+## Project contracts that are not installed
+
+This skill reads project contracts: architecture and evaluation documents under `docs/`, templates and schemas under `governance/`, and in some projects `.govkit/skill_context.yaml`. A project set up with `govkit pack` alone does not hold them yet. If one of those contracts does not exist:
+
+- Say which file is missing before you continue.
+- Work from the files that exist and from the code.
+- Do not invent what a missing contract would say, and do not write one.
+- State in your output that the missing contract was not checked.
+- Where this skill asks you to confirm something against a missing contract, or to compare a result with a scale it defines, write "not checked". Do not confirm it and do not report it as passed.
+- A step that this skill allows only after such a check is not allowed yet. Ask the person whether to go on.
+- A missing `.govkit/skill_context.yaml` is not an empty one. Take no default from it, such as a single service or a source root: find the layout in the code, and say that you did. If the code does not show which service or root the work belongs to, ask the person.
+
+This section covers only those contracts. It does not cover a file under `features/`: when one is missing, do what the rest of this skill says, and ask for the file when the skill says nothing.
 
 ## Behavior contract (skip unless this project has one)
 
@@ -117,13 +133,13 @@ Feature specs:
 - Acceptance: `features/<feature_name>/acceptance.feature`
 
 Architecture standards:
-- `docs/{{docs_area}}/architecture/**`
+- `docs/{{docs_area}}/architecture/` (all files)
 
 Evaluation standards:
-- Global evaluation contract: `docs/{{docs_area}}/evaluation/eval_criteria.md`
+- `docs/{{docs_area}}/evaluation/eval_criteria.md`
 
 Existing artifacts (read if present, update if needed):
-- Feature eval config: `features/<feature_name>/eval_criteria.yaml`
+- `features/<feature_name>/eval_criteria.yaml`
 
 ## Instructions
 
@@ -144,10 +160,7 @@ Existing artifacts (read if present, update if needed):
      using the project's own folder names, not generic ones.
 4. Flag any deviation from architecture contracts:
 <!-- govkit:docs-area backend -->
-   - `ARCH_CONTRACT.md`
-   - `BOUNDARIES.md`
-   - `API_CONVENTIONS.md`
-   - `SECURITY_AUTH_PATTERNS.md`
+   - `ARCH_CONTRACT.md`, `BOUNDARIES.md`, `API_CONVENTIONS.md`, `SECURITY_AUTH_PATTERNS.md`
 <!-- /govkit:docs-area -->
 <!-- govkit:docs-area data -->
    - `ARCH_CONTRACT.md`, `BOUNDARIES.md`, `DATA_QUALITY_CONTRACT.md`,
@@ -158,42 +171,26 @@ Existing artifacts (read if present, update if needed):
    - New outbound dependency or external integration
    - Boundary change or exception
    - New pattern or approach not already documented
-6. Produce two outputs:
 
-### Output A: Plan (Markdown)
-Create `features/<feature_name>/plan.md` content with:
+## Output A: Plan
+
+Write `features/<feature_name>/plan.md` with:
 - Task checklist (files/modules to create or edit)
 - Test plan (unit, integration, contract)
 - LLM eval hooks and where they run
 - Risks, open questions, and follow-ups
 - ADR status (required or not required)
 
-### Output B: Feature Eval Criteria (YAML)
-Create or update `features/<feature_name>/eval_criteria.yaml` to conform to:
-- `docs/{{docs_area}}/evaluation/eval_criteria.md` schema and thresholds
-Include, at minimum:
+## Output B: Feature Eval Criteria
+
+Write or update `features/<feature_name>/eval_criteria.yaml` conforming to `docs/{{docs_area}}/evaluation/eval_criteria.md`. Include at minimum:
 - FIRST enforcement settings
-- 7 virtues enforcement settings
-- Any LLM-specific dimensions required by this feature (groundedness, safety, tone, etc.)
-- Dataset or prompt-set reference placeholder if none exists yet
+- 7 Virtues enforcement settings
+- Any LLM-specific dimensions required by this feature
+- Dataset or prompt-set reference placeholder
 - Fail-on-regression behavior
 
-### Output A: Evaluation Compliance Summary
-
-plan.md must include an Evaluation Compliance Summary with predicted FIRST and Virtue scores. Use the scoring rubrics for reference:
-
-- FIRST rubric: `docs/{{docs_area}}/evaluation/FIRST_SCORING_RUBRIC.md`
-- Virtue rubric: `docs/{{docs_area}}/evaluation/VIRTUE_SCORING_RUBRIC.md`
-
-Do not proceed if predicted FIRST average or Virtue average is below 4.0.
-
-## Output rules
-
-- Output A first, then Output B.
-- Keep Output B as valid YAML and ready to commit.
-- No implementation code in this step.
-
-This output will feed `/govkit-implementation-plan`.
+Output A first, then Output B. No implementation code in this step.
 
 <!-- govkit:docs-area data -->
 ### Data projects

@@ -103,6 +103,20 @@ A change is rarely one file. Changing a schema means updating starter templates 
 
 `govkit profile` saves metadata; `govkit pack` separately resolves and installs pinned resources and native skills without a legacy marker. See `docs/CAPABILITY_PACKS.md` and ADR 0003. Keep the strict manifest/profile/lock schemas synchronized, and verify payload resources from a clean wheel. Agent-neutral pack skill sources live under `extensions/`; do not create three divergent copies. Pack resources, examples and detection are not accepted project policy.
 
+### Planning skills in the gherkin-delivery pack
+
+`extensions/gherkin-delivery/` carries the six planning skills so a profile-only project can plan (#320, ADR 0046).
+
+- **Four copies, kept equal.** The pack copy and the three agents' level-install copies of each skill are byte-identical; `tests/test_gherkin_delivery_planning.py` keeps them so. Change all four together.
+- **`project_types` on a skill entry** selects it by the profile's `repository.project_type` and writes its `SKILL.md` for that docs area through `expand_skill_tokens`. A skill without the key is never rendered that way: existing packs must install the bytes they installed before.
+- **`level_install: true`** lets `govkit pack` leave a copy its lock does not own and record it in `skills_left`. It is never a way around protection: a skill the lock owns is still protected when edited, and a lock that leaves another skill is refused.
+- **No change without the keys.** `skills_left` and a preview's `notices` exist only when there is something to state. Keep other locks and previews byte-identical.
+- **`expand_skill_tokens` is replayed by locks now.** A change that alters a typed skill's bytes needs a renderer version.
+- **`govkit extension add` skips a skill with either key,** also with `--force`.
+- **Owed at the next release.** Raise the pack's `govkit_min_version` to the release that first reads the two keys (ADR 0046). An older GovKit would install all six skills unrendered.
+- **Not done.** The architecture contracts and `.govkit/skill_context.yaml` are installed only by `govkit apply`; the skills' section `## Project contracts that are not installed` covers their absence. Nothing removes the level install's skills.
+- **Keep aligned.** The manifest, the pack README, both schemas, `tests/test_pack_typed_skills.py`, `tests/test_gherkin_delivery_planning.py` and `tests/wheel_pack_smoke.py`.
+
 ### The loop-engineering pack
 
 `extensions/loop-engineering/` is an opt-in pack of guidance for working in rounds: on a feature against `govkit conform --feature`, and on a pull request against the project's GovKit check. See `plans/LOOP_READY_GATES_PLAN.md` (L11) and `docs/CAPABILITY_PACKS.md`.

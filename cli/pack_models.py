@@ -20,6 +20,11 @@ class PackDependency:
 class PackSkill:
     path: str
     install_as: str
+    # The project types the skill is for. Empty: every project type (ADR 0046).
+    project_types: tuple[str, ...] = ()
+    # The level install ships a skill of this name too. A copy the lock does
+    # not own is then left in place, never replaced.
+    level_install: bool = False
 
 
 @dataclass(frozen=True)

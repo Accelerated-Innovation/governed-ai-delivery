@@ -71,6 +71,31 @@ capability_pack:
 
 The `skills` section and `checks` contribution are independently optional. Dependencies name `capability`, `version`, and a nonempty `reason`. Optional `agents` narrows supported integrations; a profile for another agent is refused with a reason that names the pack, the agents it supports and the profile's agent. Root `supported_project_types` constrains applicability. Resource kinds are `advisory`, `contract`, `defaults`, `example`, and `reference`; copying a resource never promotes it to accepted project policy. Declare every non-skill resource a pack needs. Skill directories include all their files, including references. Entry points must be standalone Python scripts; additional resources must be declared explicitly.
 
+### Skills for some project types, and skills the level install also ships
+
+A skill entry takes two optional keys:
+
+```yaml
+skills:
+  - path: skills/govkit-spec-planning
+    install_as: govkit-spec-planning
+    project_types: [api, cli, data]
+    level_install: true
+```
+
+- **`project_types`.** `govkit pack` installs the skill only when the accepted profile's `repository.project_type` is listed, and writes its `SKILL.md` for that type's docs area: `{{docs_area}}` is filled in and only the matching `govkit:docs-area` sections are kept. The pinned copy under `.govkit/packs/` keeps the source text. A profile with no project type gets no such skill; the preview says so in a `Note:` line and in `notices`.
+- **`level_install: true`.** `govkit apply` ships a skill of the same name. If the project already holds it and the pack lock does not own it, `govkit pack` leaves it in place, reports it, and records the name in the lock's `skills_left`. Once that copy is removed, the next `govkit pack apply` installs the pack's own. An edited skill the lock owns is still protected.
+- **`govkit extension add` installs neither.** It skips a skill that states either key, also with `--force`.
+
+The `gherkin-delivery` pack uses both for the planning skills:
+
+| Project type | Skills installed |
+|---|---|
+| `api`, `cli`, `data` | `govkit-architecture-preflight`, `govkit-spec-planning`, `govkit-implementation-plan` |
+| `ui-react`, `ui-angular`, `ui-nextjs` | `govkit-ui-architecture-preflight`, `govkit-ui-spec-planning`, `govkit-ui-implementation-plan` |
+
+These skills read architecture contracts under `docs/<area>/architecture/` and `.govkit/skill_context.yaml`. Only `govkit apply` installs those today. In a project set up with `govkit pack` alone, each skill tells the agent to name a missing file, work from what exists and invent no contract. See [ADR 0046](../plans/decisions/0046-planning-skills-in-gherkin-delivery.md).
+
 Legacy manifests are normalized from their contract capabilities, skill declarations, implementation profiles, templates and licenses. References to another `extensions/<id>/...` contract add an explicit dependency with its reference as the reason. `supported_levels` survives only as legacy provenance. New resolution does not infer a level or enable Gherkin from an LLM capability. Legacy installation commands retain their level semantics and original layouts. Legacy contract prose may still refer to that layout; the new path pins these documents as reference material rather than rewriting or accepting them as project architecture.
 
 ## Portable resources and ownership

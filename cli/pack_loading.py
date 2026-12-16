@@ -11,6 +11,7 @@ from packaging.version import InvalidVersion, Version
 
 from . import paths
 from .agent_layout import AGENT_LAYOUTS
+from .marker import TYPE_AREA
 from .pack_models import PackCheck, PackDependency, PackFile, PackSkill, PackSnapshot
 from .schema_validation import (
     DocumentError,
@@ -80,6 +81,23 @@ def _legacy_contract(manifest: dict) -> dict:
     }
 
 
+def _skill(entry: dict) -> PackSkill:
+    """One skill entry. The two optional keys are checked here as well as by
+    the schema: a manifest pinned in a lock is read through this path too."""
+    types = entry.get("project_types", [])
+    if "project_types" in entry and (
+        not isinstance(types, list)
+        or not types
+        or len(set(types)) != len(types)
+        or any(t not in TYPE_AREA for t in types)
+    ):
+        raise PackError(f"Skill {entry['install_as']} names project types that cannot be used")
+    level_install = entry.get("level_install", False)
+    if not isinstance(level_install, bool):
+        raise PackError(f"Skill {entry['install_as']}: level_install must be true or false")
+    return PackSkill(entry["path"], entry["install_as"], tuple(types), level_install)
+
+
 def load_pack(root: Path, *, source_kind: str = "local") -> PackSnapshot:
     root = root.absolute()
     try:
@@ -103,7 +121,7 @@ def load_pack(root: Path, *, source_kind: str = "local") -> PackSnapshot:
         )
         for dependency in requires:
             SpecifierSet("" if dependency.version == "*" else dependency.version)
-        skills = tuple(PackSkill(s["path"], s["install_as"]) for s in manifest.get("skills", []))
+        skills = tuple(_skill(s) for s in manifest.get("skills", []))
         checks = tuple(
             PackCheck(c["id"], c["path"], c.get("required", False)) for c in block.get("checks", [])
         )

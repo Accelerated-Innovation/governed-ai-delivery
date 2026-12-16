@@ -77,6 +77,8 @@ def cmd_pack(args: argparse.Namespace) -> None:
                 print(f"Unresolved [{decision.code}]: {decision.message}")
             for op in preview.operations:
                 print(f"  {op.action}: {op.path} (owner: {op.owner})")
+            for notice in preview.notices:
+                print(f"Note: {notice}")
         if not preview.resolution.ready or any(
             op.action == "protected" for op in preview.operations
         ):

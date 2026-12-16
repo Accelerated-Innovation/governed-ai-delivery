@@ -222,6 +222,7 @@ def _install_pack_skills(
     skills_root = skills_base.resolve()
     declared_now: set[str] = set()
     sources = []
+    named: list[tuple[str, bytes]] = []
     for entry in skills:
         if not isinstance(entry, dict):
             continue
@@ -240,8 +241,20 @@ def _install_pack_skills(
         if (source / "SKILL.md").is_symlink():
             print(f"  WARN: skipping skills entry with symlink SKILL.md {path!r}")
             continue
-        sources.append((install_as, source, (source / "SKILL.md").read_bytes()))
-    aliases = skill_aliases((name, content) for name, _, content in sources)
+        content = (source / "SKILL.md").read_bytes()
+        named.append((install_as, content))
+        if entry.get("level_install") or "project_types" in entry:
+            # Installed by `govkit pack` alone (ADR 0046): it leaves the level
+            # install's copy in place and writes a skill for the project type.
+            # Its name still counts, so a skill installed here refers to it
+            # by the name `govkit pack` gives it.
+            print(
+                f"  skip: {install_as} is installed by `govkit pack`, not by this "
+                "command (it is for some project types or ships with `govkit apply`)"
+            )
+            continue
+        sources.append((install_as, source, content))
+    aliases = skill_aliases(named)
     for install_as, source, content in sources:
         # fs ops use the UNRESOLVED dest: resolving first would follow a
         # symlink and point rmtree at whatever the link targets. The resolved
