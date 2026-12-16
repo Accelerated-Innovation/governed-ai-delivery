@@ -216,6 +216,11 @@ capability_pack:
     - data
   - path: docs/data/architecture/PIPELINE_CONTRACT.md
     kind: contract
+    install_to: docs/data/architecture/PIPELINE_CONTRACT.md
+    project_types:
+    - data
+    stacks:
+    - python-dbt
   - path: docs/ui/architecture/ACCESSIBILITY_STANDARDS.md
     kind: contract
     install_to: docs/ui/architecture/ACCESSIBILITY_STANDARDS.md
@@ -366,6 +371,46 @@ capability_pack:
     - ui-react
     - ui-angular
     - ui-nextjs
+  - path: governance/backend/ArchitectureTest.cs.template
+    kind: reference
+    install_to: governance/backend/ArchitectureTest.cs.template
+    project_types:
+    - api
+    - cli
+    stacks:
+    - dotnet-aspnet
+  - path: governance/backend/ArchitectureTest.java.template
+    kind: reference
+    install_to: governance/backend/ArchitectureTest.java.template
+    project_types:
+    - api
+    - cli
+    stacks:
+    - java-spring-boot
+  - path: governance/backend/dependency-cruiser-reference.cjs
+    kind: reference
+    install_to: governance/backend/dependency-cruiser-reference.cjs
+    project_types:
+    - api
+    - cli
+    stacks:
+    - nodejs-fastify
+  - path: governance/backend/go-arch-lint-reference.yml
+    kind: reference
+    install_to: governance/backend/go-arch-lint-reference.yml
+    project_types:
+    - api
+    - cli
+    stacks:
+    - go-gin
+  - path: governance/backend/importlinter-reference.toml
+    kind: reference
+    install_to: governance/backend/importlinter-reference.toml
+    project_types:
+    - api
+    - cli
+    stacks:
+    - python-fastapi
   - path: governance/backend/schemas/eval_criteria.schema.json
     kind: contract
     install_to: governance/backend/schemas/eval_criteria.schema.json
@@ -446,3 +491,327 @@ capability_pack:
     - ui-react
     - ui-angular
     - ui-nextjs
+  - path: stacks/databricks-lakehouse/LINEAGE_OBSERVABILITY.md
+    kind: contract
+    install_to: docs/data/architecture/LINEAGE_OBSERVABILITY.md
+    project_types:
+    - data
+    stacks:
+    - databricks-lakehouse
+  - path: stacks/databricks-lakehouse/MODEL_LAYERING.md
+    kind: contract
+    install_to: docs/data/architecture/MODEL_LAYERING.md
+    project_types:
+    - data
+    stacks:
+    - databricks-lakehouse
+  - path: stacks/databricks-lakehouse/PII_HANDLING.md
+    kind: contract
+    install_to: docs/data/architecture/PII_HANDLING.md
+    project_types:
+    - data
+    stacks:
+    - databricks-lakehouse
+  - path: stacks/databricks-lakehouse/PIPELINE_CONTRACT.md
+    kind: contract
+    install_to: docs/data/architecture/PIPELINE_CONTRACT.md
+    project_types:
+    - data
+    stacks:
+    - databricks-lakehouse
+  - path: stacks/databricks-lakehouse/TECH_STACK.md
+    kind: contract
+    install_to: docs/data/architecture/TECH_STACK.md
+    project_types:
+    - data
+    stacks:
+    - databricks-lakehouse
+  - path: stacks/databricks-lakehouse/TESTING.md
+    kind: contract
+    install_to: docs/data/architecture/TESTING.md
+    project_types:
+    - data
+    stacks:
+    - databricks-lakehouse
+  - path: stacks/dotnet-aspnet/API_CONVENTIONS.md
+    kind: contract
+    install_to: docs/backend/architecture/API_CONVENTIONS.md
+    project_types:
+    - api
+    - cli
+    stacks:
+    - dotnet-aspnet
+  - path: stacks/dotnet-aspnet/LAYER_IMPLEMENTATION.md
+    kind: contract
+    install_to: docs/backend/architecture/LAYER_IMPLEMENTATION.md
+    project_types:
+    - api
+    - cli
+    stacks:
+    - dotnet-aspnet
+  - path: stacks/dotnet-aspnet/OBSERVABILITY_PORT_CONTRACT.md
+    kind: contract
+    install_to: docs/backend/architecture/OBSERVABILITY_PORT_CONTRACT.md
+    project_types:
+    - api
+    - cli
+    stacks:
+    - dotnet-aspnet
+  - path: stacks/dotnet-aspnet/SECURITY_AUTH_PATTERNS.md
+    kind: contract
+    install_to: docs/backend/architecture/SECURITY_AUTH_PATTERNS.md
+    project_types:
+    - api
+    - cli
+    stacks:
+    - dotnet-aspnet
+  - path: stacks/dotnet-aspnet/TECH_STACK.md
+    kind: contract
+    install_to: docs/backend/architecture/TECH_STACK.md
+    project_types:
+    - api
+    - cli
+    stacks:
+    - dotnet-aspnet
+  - path: stacks/dotnet-aspnet/TESTING.md
+    kind: contract
+    install_to: docs/backend/architecture/TESTING.md
+    project_types:
+    - api
+    - cli
+    stacks:
+    - dotnet-aspnet
+  - path: stacks/go-gin/API_CONVENTIONS.md
+    kind: contract
+    install_to: docs/backend/architecture/API_CONVENTIONS.md
+    project_types:
+    - api
+    - cli
+    stacks:
+    - go-gin
+  - path: stacks/go-gin/LAYER_IMPLEMENTATION.md
+    kind: contract
+    install_to: docs/backend/architecture/LAYER_IMPLEMENTATION.md
+    project_types:
+    - api
+    - cli
+    stacks:
+    - go-gin
+  - path: stacks/go-gin/OBSERVABILITY_PORT_CONTRACT.md
+    kind: contract
+    install_to: docs/backend/architecture/OBSERVABILITY_PORT_CONTRACT.md
+    project_types:
+    - api
+    - cli
+    stacks:
+    - go-gin
+  - path: stacks/go-gin/SECURITY_AUTH_PATTERNS.md
+    kind: contract
+    install_to: docs/backend/architecture/SECURITY_AUTH_PATTERNS.md
+    project_types:
+    - api
+    - cli
+    stacks:
+    - go-gin
+  - path: stacks/go-gin/TECH_STACK.md
+    kind: contract
+    install_to: docs/backend/architecture/TECH_STACK.md
+    project_types:
+    - api
+    - cli
+    stacks:
+    - go-gin
+  - path: stacks/go-gin/TESTING.md
+    kind: contract
+    install_to: docs/backend/architecture/TESTING.md
+    project_types:
+    - api
+    - cli
+    stacks:
+    - go-gin
+  - path: stacks/java-spring-boot/API_CONVENTIONS.md
+    kind: contract
+    install_to: docs/backend/architecture/API_CONVENTIONS.md
+    project_types:
+    - api
+    - cli
+    stacks:
+    - java-spring-boot
+  - path: stacks/java-spring-boot/LAYER_IMPLEMENTATION.md
+    kind: contract
+    install_to: docs/backend/architecture/LAYER_IMPLEMENTATION.md
+    project_types:
+    - api
+    - cli
+    stacks:
+    - java-spring-boot
+  - path: stacks/java-spring-boot/OBSERVABILITY_PORT_CONTRACT.md
+    kind: contract
+    install_to: docs/backend/architecture/OBSERVABILITY_PORT_CONTRACT.md
+    project_types:
+    - api
+    - cli
+    stacks:
+    - java-spring-boot
+  - path: stacks/java-spring-boot/SECURITY_AUTH_PATTERNS.md
+    kind: contract
+    install_to: docs/backend/architecture/SECURITY_AUTH_PATTERNS.md
+    project_types:
+    - api
+    - cli
+    stacks:
+    - java-spring-boot
+  - path: stacks/java-spring-boot/TECH_STACK.md
+    kind: contract
+    install_to: docs/backend/architecture/TECH_STACK.md
+    project_types:
+    - api
+    - cli
+    stacks:
+    - java-spring-boot
+  - path: stacks/java-spring-boot/TESTING.md
+    kind: contract
+    install_to: docs/backend/architecture/TESTING.md
+    project_types:
+    - api
+    - cli
+    stacks:
+    - java-spring-boot
+  - path: stacks/nodejs-fastify/API_CONVENTIONS.md
+    kind: contract
+    install_to: docs/backend/architecture/API_CONVENTIONS.md
+    project_types:
+    - api
+    - cli
+    stacks:
+    - nodejs-fastify
+  - path: stacks/nodejs-fastify/LAYER_IMPLEMENTATION.md
+    kind: contract
+    install_to: docs/backend/architecture/LAYER_IMPLEMENTATION.md
+    project_types:
+    - api
+    - cli
+    stacks:
+    - nodejs-fastify
+  - path: stacks/nodejs-fastify/OBSERVABILITY_PORT_CONTRACT.md
+    kind: contract
+    install_to: docs/backend/architecture/OBSERVABILITY_PORT_CONTRACT.md
+    project_types:
+    - api
+    - cli
+    stacks:
+    - nodejs-fastify
+  - path: stacks/nodejs-fastify/SECURITY_AUTH_PATTERNS.md
+    kind: contract
+    install_to: docs/backend/architecture/SECURITY_AUTH_PATTERNS.md
+    project_types:
+    - api
+    - cli
+    stacks:
+    - nodejs-fastify
+  - path: stacks/nodejs-fastify/TECH_STACK.md
+    kind: contract
+    install_to: docs/backend/architecture/TECH_STACK.md
+    project_types:
+    - api
+    - cli
+    stacks:
+    - nodejs-fastify
+  - path: stacks/nodejs-fastify/TESTING.md
+    kind: contract
+    install_to: docs/backend/architecture/TESTING.md
+    project_types:
+    - api
+    - cli
+    stacks:
+    - nodejs-fastify
+  - path: stacks/python-dbt/LINEAGE_OBSERVABILITY.md
+    kind: contract
+    install_to: docs/data/architecture/LINEAGE_OBSERVABILITY.md
+    project_types:
+    - data
+    stacks:
+    - python-dbt
+  - path: stacks/python-dbt/MODEL_LAYERING.md
+    kind: contract
+    install_to: docs/data/architecture/MODEL_LAYERING.md
+    project_types:
+    - data
+    stacks:
+    - python-dbt
+  - path: stacks/python-dbt/PII_HANDLING.md
+    kind: contract
+    install_to: docs/data/architecture/PII_HANDLING.md
+    project_types:
+    - data
+    stacks:
+    - python-dbt
+  - path: stacks/python-dbt/QUERY_CONVENTIONS.md
+    kind: contract
+    install_to: docs/data/architecture/QUERY_CONVENTIONS.md
+    project_types:
+    - data
+    stacks:
+    - python-dbt
+  - path: stacks/python-dbt/TECH_STACK.md
+    kind: contract
+    install_to: docs/data/architecture/TECH_STACK.md
+    project_types:
+    - data
+    stacks:
+    - python-dbt
+  - path: stacks/python-dbt/TESTING.md
+    kind: contract
+    install_to: docs/data/architecture/TESTING.md
+    project_types:
+    - data
+    stacks:
+    - python-dbt
+  - path: stacks/python-fastapi/API_CONVENTIONS.md
+    kind: contract
+    install_to: docs/backend/architecture/API_CONVENTIONS.md
+    project_types:
+    - api
+    - cli
+    stacks:
+    - python-fastapi
+  - path: stacks/python-fastapi/LAYER_IMPLEMENTATION.md
+    kind: contract
+    install_to: docs/backend/architecture/LAYER_IMPLEMENTATION.md
+    project_types:
+    - api
+    - cli
+    stacks:
+    - python-fastapi
+  - path: stacks/python-fastapi/OBSERVABILITY_PORT_CONTRACT.md
+    kind: contract
+    install_to: docs/backend/architecture/OBSERVABILITY_PORT_CONTRACT.md
+    project_types:
+    - api
+    - cli
+    stacks:
+    - python-fastapi
+  - path: stacks/python-fastapi/SECURITY_AUTH_PATTERNS.md
+    kind: contract
+    install_to: docs/backend/architecture/SECURITY_AUTH_PATTERNS.md
+    project_types:
+    - api
+    - cli
+    stacks:
+    - python-fastapi
+  - path: stacks/python-fastapi/TECH_STACK.md
+    kind: contract
+    install_to: docs/backend/architecture/TECH_STACK.md
+    project_types:
+    - api
+    - cli
+    stacks:
+    - python-fastapi
+  - path: stacks/python-fastapi/TESTING.md
+    kind: contract
+    install_to: docs/backend/architecture/TESTING.md
+    project_types:
+    - api
+    - cli
+    stacks:
+    - python-fastapi

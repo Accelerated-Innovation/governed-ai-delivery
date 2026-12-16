@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import replace
 from pathlib import Path, PurePosixPath, PureWindowsPath
 
@@ -99,16 +100,29 @@ def _skill(entry: dict) -> PackSkill:
     return PackSkill(entry["path"], entry["install_as"], tuple(types), level_install)
 
 
-def _project_file(resource: dict) -> tuple[str | None, tuple[str, ...]]:
+_STACK = re.compile(r"[a-z0-9][a-z0-9-]*")
+
+
+def _project_file(resource: dict) -> tuple[str | None, tuple[str, ...], tuple[str, ...]]:
     """Where a resource is written as a project file, and for which project
-    types (ADR 0047). Checked here as well as by the schema: a manifest pinned
-    in a lock is read through this path too."""
+    types and stacks (ADR 0047, ADR 0049). Checked here as well as by the
+    schema: a manifest pinned in a lock is read through this path too."""
     destination = resource.get("install_to")
     types = resource.get("project_types", [])
+    stacks = resource.get("stacks", [])
     if destination is None:
         if "project_types" in resource:
             raise PackError(f"Resource {resource['path']} names project types but no destination")
-        return None, ()
+        if "stacks" in resource:
+            raise PackError(f"Resource {resource['path']} names stacks but no destination")
+        return None, (), ()
+    if "stacks" in resource and (
+        not isinstance(stacks, list)
+        or not stacks
+        or any(not isinstance(s, str) or not _STACK.fullmatch(s) for s in stacks)
+        or len(set(stacks)) != len(stacks)
+    ):
+        raise PackError(f"Resource {resource['path']} names stacks that cannot be used")
     safe_relative(destination)
     if destination.split("/")[0] == ".govkit":
         raise PackError(f"A project file may not be written under .govkit/: {destination}")
@@ -119,7 +133,7 @@ def _project_file(resource: dict) -> tuple[str | None, tuple[str, ...]]:
         or any(t not in TYPE_AREA for t in types)
     ):
         raise PackError(f"Resource {resource['path']} names project types that cannot be used")
-    return destination, tuple(types)
+    return destination, tuple(types), tuple(stacks)
 
 
 def load_pack(root: Path, *, source_kind: str = "local") -> PackSnapshot:
@@ -167,7 +181,7 @@ def load_pack(root: Path, *, source_kind: str = "local") -> PackSnapshot:
         include("manifest.yaml", "manifest")
         for resource in block.get("resources", []):
             include(resource["path"], resource["kind"])
-            destination, types = _project_file(resource)
+            destination, types, stacks = _project_file(resource)
             if destination is None:
                 continue
             if resource["path"] in project_files:
@@ -175,11 +189,14 @@ def load_pack(root: Path, *, source_kind: str = "local") -> PackSnapshot:
                 raise PackError(
                     f"Resource {resource['path']} in {identifier} states more than one destination"
                 )
-            if destination in {d for d, _ in project_files.values()}:
-                raise PackError(
-                    f"Duplicate project file destination in {identifier}: {destination}"
-                )
-            project_files[resource["path"]] = (destination, types)
+            # One destination may be stated again only for other stacks: the
+            # profile's one stack then selects at most one of them (ADR 0049).
+            for other, _, others in project_files.values():
+                if other == destination and (not stacks or not others or set(stacks) & set(others)):
+                    raise PackError(
+                        f"Duplicate project file destination in {identifier}: {destination}"
+                    )
+            project_files[resource["path"]] = (destination, types, stacks)
         for skill in skills:
             skill_path = safe_relative(skill.path)
             include(f"{skill_path}/SKILL.md", "skill")
@@ -196,7 +213,10 @@ def load_pack(root: Path, *, source_kind: str = "local") -> PackSnapshot:
             include(license_file, "license")
         ordered = tuple(
             replace(
-                files[key], install_to=project_files[key][0], project_types=project_files[key][1]
+                files[key],
+                install_to=project_files[key][0],
+                project_types=project_files[key][1],
+                stacks=project_files[key][2],
             )
             if key in project_files
             else files[key]

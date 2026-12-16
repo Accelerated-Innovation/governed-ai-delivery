@@ -34,17 +34,24 @@ COPIED_SCHEMAS = [
     "governance/schemas/fix_record.schema.json",
     "governance/schemas/preflight-outcome.schema.json",
 ]
-# Not written by the pack in this increment (plan C3 and out of scope).
-STACK_REFERENCES = "governance/backend/"
+# A shared project artifact of the level install, not a contract document.
 NOT_CONTRACTS = {"governance/approval_policy.yaml"}
+BACKEND_STACKS = ["dotnet-aspnet", "go-gin", "java-spring-boot", "nodejs-fastify", "python-fastapi"]
+DATA_STACKS = ["databricks-lakehouse", "python-dbt"]
+# Every project type with each stack it can have; a UI type has none.
+TYPE_STACKS = [
+    *((t, s) for t in ("api", "cli") for s in BACKEND_STACKS),
+    *(("data", s) for s in DATA_STACKS),
+    *((t, None) for t in ("ui-angular", "ui-nextjs", "ui-react")),
+]
 
 
-def _profile(project_type, agent, capabilities=("architecture-contracts",)):
+def _profile(project_type, agent, capabilities=("architecture-contracts",), stack=None):
     return parse_profile(
         {
             "schema_version": 1,
             "source": {"reference": "policy.md", "authority": "accepted"},
-            "repository": {"id": "service", "project_type": project_type, "stack": None},
+            "repository": {"id": "service", "project_type": project_type, "stack": stack},
             "integrations": {"agent": agent, "ci": "github"},
             "capabilities": [{"id": name} for name in capabilities],
             "policy": {
@@ -60,12 +67,12 @@ def _preview(target, project_type, agent="claude-code", **kwargs):
     return preview_install(path, target, bundled_catalog(), govkit_version="0.25.0")
 
 
-def _level(target, agent, project_type, level="4"):
+def _level(target, agent, project_type, level="4", stack=None):
     from cli.cmd_apply import cmd_apply
 
     cmd_apply(
         argparse.Namespace(
-            agent=agent, level=level, type=project_type, ci="github", stack=None,
+            agent=agent, level=level, type=project_type, ci="github", stack=stack,
             target=str(target), force=False, yes=True, dry_run=False,
         )
     )  # fmt: skip
@@ -160,50 +167,124 @@ def test_every_file_of_the_pack_is_a_stated_resource():
     assert stated == held
 
 
-def test_a_project_file_is_written_at_its_own_path_and_a_stack_document_is_not_written():
+def test_a_contract_is_written_at_its_own_path():
     resources = _manifest()["capability_pack"]["resources"]
     for resource in resources:
-        if "install_to" in resource:
+        if "install_to" in resource and not resource["path"].startswith("stacks/"):
             assert resource["install_to"] == resource["path"]
     unwritten = {r["path"] for r in resources if "install_to" not in r}
+    # The six backend documents every backend stack replaces are pinned only.
     assert unwritten == {
         "README.md",
         "docs/ui/architecture/README.md",
         "docs/ui/architecture/NFRS_CONVENTIONS.md",
-        *(d for d in _stack_documents() if (PACK / d).is_file()),
+        *(d for d in _stack_documents() if d.startswith("docs/backend/")),
     }
+
+
+def test_a_stack_document_is_a_copy_of_the_overlays_and_is_stated_for_its_stack():
+    """`govkit stack apply` reads `cli/stacks/`; the pack holds copies (ADR 0049)."""
+    stated = {
+        r["path"]: r
+        for r in _manifest()["capability_pack"]["resources"]
+        if r["path"].startswith("stacks/")
+    }
+    expected = {}
+    for overlay in list_overlays():
+        for doc in overlay.docs:
+            path = f"stacks/{overlay.id}/{doc['src']}"
+            assert (PACK / path).read_bytes() == (overlay.root / doc["src"]).read_bytes(), path
+            expected[path] = {
+                "path": path,
+                "kind": "contract",
+                "install_to": doc["dest"],
+                "project_types": list(overlay.supported_types),
+                "stacks": [overlay.id],
+            }
+    assert stated == expected
+    held = sorted(
+        p.relative_to(PACK).as_posix() for p in (PACK / "stacks").rglob("*") if p.is_file()
+    )
+    assert held == sorted(expected)
+
+
+def test_a_document_only_some_stacks_replace_is_written_for_the_others():
+    stated = {r["path"]: r for r in _manifest()["capability_pack"]["resources"]}
+    pipeline = stated["docs/data/architecture/PIPELINE_CONTRACT.md"]
+    assert pipeline["stacks"] == ["python-dbt"] and pipeline["project_types"] == ["data"]
+
+
+def test_a_boundary_reference_is_written_for_its_stack():
+    """The same choice the level install makes with its boundary gate."""
+    selection = json.loads((paths.GOVERNANCE_DIR / "ci/legacy-selection.json").read_text("utf-8"))
+    by_stack = selection["variants"]["github"]["by_type"]["api"]["by_stack"]
+    expected = {
+        name: stack
+        for stack, entry in by_stack.items()
+        for name in entry["governed"]
+        if name.startswith("governance/")
+    }
+    assert sorted(expected.values()) == BACKEND_STACKS
+    stated = {r["path"]: r for r in _manifest()["capability_pack"]["resources"]}
+    for name, stack in expected.items():
+        assert stated[name]["stacks"] == [stack] and stated[name]["install_to"] == name
+        assert stated[name]["project_types"] == ["api", "cli"]
+        assert bundled_source(name) == PACK / name
 
 
 # --- a profile-only project --------------------------------------------------------
 
 
 @pytest.mark.parametrize("agent", AGENTS)
-@pytest.mark.parametrize("project_type", TYPES)
-def test_the_pack_writes_what_level_four_writes_for_the_project_type(tmp_path, agent, project_type):
+@pytest.mark.parametrize(("project_type", "stack"), TYPE_STACKS)
+def test_the_pack_writes_what_level_four_writes_for_the_project_type_and_stack(
+    tmp_path, agent, project_type, stack
+):
     level, packed = tmp_path / "level", tmp_path / "packed"
     level.mkdir()
     packed.mkdir()
-    _level(level, agent, project_type)
-    preview = _preview(packed, project_type, agent)
+    _level(level, agent, project_type, stack=stack)
+    preview = _preview(packed, project_type, agent, stack=stack)
     assert preview.resolution.ready and preview.notices == ()
     apply_install(preview)
 
-    expected = [
-        name
-        for name in _contract_files(level)
-        if name not in _stack_documents()
-        and name not in NOT_CONTRACTS
-        and not (name.startswith(STACK_REFERENCES) and name.count("/") == 2)
-    ]
+    expected = [name for name in _contract_files(level) if name not in NOT_CONTRACTS]
     assert _contract_files(packed) == expected
+    lock = json.loads((packed / pack_left.LOCK).read_text(encoding="utf-8"))
+    assert sorted(lock["project_files"]) == expected
     for name in expected:
         written = (packed / name).read_bytes()
-        assert written == (PACK / name).read_bytes()
         installed = (level / name).read_text(encoding="utf-8")
         assert written.decode("utf-8") == _strip_existing_header(installed), name
     assert not (packed / ".govkit/marker.json").exists()
     report = verify_lock(packed)
     assert report.ready and {state for _, state in report.project_files} == {"current"}
+
+
+def test_the_type_stack_pairs_cover_every_project_type_and_overlay():
+    assert sorted({t for t, _ in TYPE_STACKS}) == TYPES
+    assert sorted({s for _, s in TYPE_STACKS if s}) == sorted(o.id for o in list_overlays())
+
+
+@pytest.mark.parametrize(
+    ("stack", "reason"),
+    [
+        (None, "the profile states no stack"),
+        ("rust-axum", "no file is for the profile's stack rust-axum"),
+    ],
+)
+def test_a_backend_profile_without_a_bundled_stack_gets_no_stack_document_and_is_told(
+    tmp_path, stack, reason
+):
+    preview = _preview(tmp_path, "api", stack=stack)
+    assert preview.resolution.ready
+    (notice,) = preview.notices
+    assert notice.startswith(f"architecture-contracts: not written because {reason}: ")
+    assert "docs/backend/architecture/TECH_STACK.md" in notice
+    apply_install(preview)
+    assert not (tmp_path / "docs/backend/architecture/TECH_STACK.md").exists()
+    assert not (tmp_path / "governance/backend/importlinter-reference.toml").exists()
+    assert (tmp_path / "docs/backend/architecture/BOUNDARIES.md").is_file()
 
 
 def test_a_profile_with_no_project_type_gets_the_shared_schemas_and_a_notice(tmp_path):
@@ -241,15 +322,18 @@ def test_contracts_a_level_install_wrote_are_left_and_the_apply_passes(tmp_path,
 
 
 @pytest.mark.parametrize("agent", AGENTS)
-@pytest.mark.parametrize("project_type", ["api", "data", "ui-nextjs"])
+@pytest.mark.parametrize(
+    ("project_type", "stack"),
+    [("api", "go-gin"), ("data", "databricks-lakehouse"), ("ui-nextjs", None)],
+)
 def test_a_level_install_after_the_pack_leaves_every_project_file(
-    tmp_path, agent, project_type, capsys
+    tmp_path, agent, project_type, stack, capsys
 ):
-    apply_install(_preview(tmp_path, project_type, agent))
+    apply_install(_preview(tmp_path, project_type, agent, stack=stack))
     listed = sorted(pack_left.destinations(tmp_path))
     before = {n: (tmp_path / n).read_bytes() for n in listed}
     capsys.readouterr()
-    _level(tmp_path, agent, project_type)
+    _level(tmp_path, agent, project_type, stack=stack)
     assert {n: (tmp_path / n).read_bytes() for n in listed} == before
     assert "(a project file of the pack lock)" in capsys.readouterr().out
     report = verify_lock(tmp_path)
@@ -257,22 +341,25 @@ def test_a_level_install_after_the_pack_leaves_every_project_file(
 
 
 def test_an_upgrade_with_force_does_not_overwrite_a_project_file_the_person_edited(tmp_path):
-    apply_install(_preview(tmp_path, "api"))
-    _level(tmp_path, "claude-code", "api")
-    edited = tmp_path / "docs/backend/architecture/ARCH_CONTRACT.md"
-    edited.write_text("our own contract\n", encoding="utf-8")
+    apply_install(_preview(tmp_path, "api", stack="go-gin"))
+    _level(tmp_path, "claude-code", "api", stack="go-gin")
+    contract = tmp_path / "docs/backend/architecture/ARCH_CONTRACT.md"
+    stack_document = tmp_path / "docs/backend/architecture/TECH_STACK.md"
+    for edited in (contract, stack_document):
+        edited.write_text("our own\n", encoding="utf-8")
     _upgrade(tmp_path)
-    assert edited.read_text(encoding="utf-8") == "our own contract\n"
+    # Neither the governed copy nor the stack overlay wrote over them.
+    assert contract.read_text(encoding="utf-8") == "our own\n"
+    assert stack_document.read_text(encoding="utf-8") == "our own\n"
     untouched = tmp_path / "docs/backend/architecture/BOUNDARIES.md"
     assert untouched.read_bytes() == (PACK / "docs/backend/architecture/BOUNDARIES.md").read_bytes()
 
 
-def test_a_stack_document_is_still_the_level_installs(tmp_path):
-    """Stack documents are not project files of the pack yet (plan C3)."""
+def test_without_a_stack_the_level_install_still_writes_the_stack_documents(tmp_path):
     apply_install(_preview(tmp_path, "api"))
     assert not (tmp_path / "docs/backend/architecture/TECH_STACK.md").exists()
     _level(tmp_path, "claude-code", "api")
-    assert (tmp_path / "docs/backend/architecture/TECH_STACK.md").is_file()
+    assert "govkit:editable" in (tmp_path / "docs/backend/architecture/TECH_STACK.md").read_text()
 
 
 def _lock_listing(target, *names):

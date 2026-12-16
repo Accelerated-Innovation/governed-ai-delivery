@@ -17,9 +17,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   - Select the `architecture-contracts` capability. The files are chosen by
     the profile's project type and are project files: written when absent,
     replaced only while unedited, never deleted.
-  - Not written yet: the documents that vary by stack, the boundary-check
-    references and `.govkit/skill_context.yaml`.
+  - The documents that vary by stack and the boundary-check references are
+    chosen by the profile's `repository.stack` (increment C3, ADR 0049). For
+    each project type and bundled stack the pack writes what
+    `govkit apply --level 4 --stack <id>` writes under `docs/` and
+    `governance/`, less `governance/approval_policy.yaml`. A profile with no
+    stack, or an unknown one, gets none of them and the preview says so.
   - The pack needs GovKit 0.25.0.
+- **A pack resource may state `stacks`** (#352, increment C3, ADR 0049),
+  only with `install_to`. The file is written when the profile's stack is
+  one of them. One pack may state a destination again for stacks that do
+  not overlap. A pack that does not state the key is unchanged.
 - **A pack resource may be a project file** (#352, increment C1, ADR 0047).
   A resource entry may state `install_to`, a destination in the project, and
   `project_types`.
@@ -84,8 +92,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - **The contract documents and planning templates moved into the
   `architecture-contracts` pack folder** (#352, ADR 0048). `docs/backend/`,
-  `docs/data/`, `docs/ui/` and the two `governance/*/templates/` folders are
-  now under `extensions/architecture-contracts/` in this repository.
+  `docs/data/`, `docs/ui/`, the two `governance/*/templates/` folders and the
+  five boundary-check references under `governance/backend/` are now under
+  `extensions/architecture-contracts/` in this repository.
   - Installed paths and bytes did not change: `govkit apply`, `upgrade` and
     `init` write what they wrote before.
   - `govkit apply`, `govkit upgrade` and `govkit stack apply` no longer write

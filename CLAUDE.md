@@ -85,7 +85,7 @@ L3 ⊂ L4 ⊂ L5. **L3** = agent rules + architecture contracts, no `features/` 
 
 ### Stack overlays
 
-Only 6 architecture docs vary per backend/data stack (`TECH_STACK.md`, `API_CONVENTIONS.md`, `TESTING.md`, `LAYER_IMPLEMENTATION.md`, `SECURITY_AUTH_PATTERNS.md`, `OBSERVABILITY_PORT_CONTRACT.md`). They live in `cli/stacks/<id>/` with an `overlay.yaml`. Everything else under `extensions/architecture-contracts/docs/` is stack-agnostic baseline. `govkit stack apply <id>` swaps overlays post-install, respecting edit-protection.
+Only 6 architecture docs vary per backend/data stack (`TECH_STACK.md`, `API_CONVENTIONS.md`, `TESTING.md`, `LAYER_IMPLEMENTATION.md`, `SECURITY_AUTH_PATTERNS.md`, `OBSERVABILITY_PORT_CONTRACT.md`). They live in `cli/stacks/<id>/` with an `overlay.yaml`, and the `architecture-contracts` pack holds a copy of each under `stacks/<id>/`. Everything else under `extensions/architecture-contracts/docs/` is stack-agnostic baseline. `govkit stack apply <id>` swaps overlays post-install, respecting edit-protection.
 
 UI project types are standalone and reject both `--stack` and
 `govkit stack apply`. `ui-nextjs` uses its own server-first API-first payload;
@@ -119,7 +119,7 @@ A change is rarely one file. Changing a schema means updating starter templates 
 
 ### Project files from a pack
 
-A pack resource may state `install_to` and be written into the project (#352, ADR 0047). `plans/CONTRACTS_THROUGH_PACKS_PLAN.md` is the plan; C1 built the mechanism and the `architecture-contracts` pack uses it.
+A pack resource may state `install_to` and be written into the project (#352, ADR 0047), for some `project_types` and `stacks` (ADR 0049). `plans/CONTRACTS_THROUGH_PACKS_PLAN.md` is the plan; C1 built the mechanism and the `architecture-contracts` pack uses it.
 
 - **The lock does not own a project file.** It is never in `files` or `owners`, never `protected` and never drift. `project_files` holds the digest of the pack's bytes.
 - **`project_files` comes from the manifests and the profile alone.** Do not record there what was found in the project: the lock must replay.
@@ -129,7 +129,7 @@ A pack resource may state `install_to` and be written into the project (#352, AD
 - **No key, no change.** Keep every other lock, preview and verify report byte-identical.
 - **Level commands leave what the lock lists** (C-D11, ADR 0048). `pack_left.py` reads `project_files` from the lock as data; `copy_governed_or_shared` and `apply_overlay` skip those destinations, also with `--force`. A lock that cannot be read stops `apply`, `upgrade` and `stack apply` before they write; never read it as empty.
 - **A known limit, pinned by a test.** A level install rewrites a pack skill for every project type that still holds a `{{docs_area}}` token. Do not ship one in a bundled pack.
-- **Keep aligned.** Both manifest schemas, the lock schema, `tests/test_pack_project_files.py` and the project-file scenario in `tests/wheel_pack_smoke.py`.
+- **Keep aligned.** Both manifest schemas, the lock schema, `tests/test_pack_project_files.py`, `tests/test_pack_stack_files.py` and the project-file scenario in `tests/wheel_pack_smoke.py`.
 
 ### The architecture-contracts pack
 
@@ -139,9 +139,13 @@ A pack resource may state `install_to` and be written into the project (#352, AD
 - **`install_common.bundled_source` finds a governed or shared entry** in the pack folder first, then under `paths.REPO_ROOT`. The agent manifests name destinations and did not change; do not add the pack path to them.
 - **The pack holds an entry whole or not at all.** A manifest entry that is a folder is read from one place. A test keeps this.
 - **Nine schemas are copies.** The CLI loads them from `governance/` at run time, so they stay there and the pack copy is kept equal by a test. Change both.
-- **What it writes** equals `govkit apply --level 4` for the project type, less the seven documents a stack overlay writes, the boundary-check references and `governance/approval_policy.yaml`. The stack documents are pinned with no `install_to` until increment C3.
+- **What it writes** equals `govkit apply --level 4 --stack <id>` for every project type and bundled stack, less `governance/approval_policy.yaml`. A test runs both installs for all three agents.
+- **Stack files are chosen by the profile's `repository.stack`** (ADR 0049): a resource states `stacks`, only with `install_to`. No stack, or one no entry names, selects none and adds a notice. Never detect a stack and never add a default.
+- **`stacks/<id>/` holds copies of `cli/stacks/<id>/`,** which `govkit stack apply` still reads. Change the overlay's file and copy it; add a resource entry for a new document or stack. A test compares bytes and entries with every `overlay.yaml`.
+- **The five boundary-check references live in the pack folder** and are stated for the stack `governance/ci/legacy-selection.json` gives them.
+- **One destination, several entries** is allowed only for stacks that do not overlap.
 - **A new file in the pack folder needs a resource entry** with `install_to` equal to its path and the right `project_types`.
-- **Not done.** Stack documents by `repository.stack` (C3), the skill context from the profile (C4), migration and guides (C5).
+- **Not done.** The skill context from the profile (C4), migration and guides (C5).
 - **Keep aligned.** The manifest, the pack README, `tests/test_architecture_contracts_pack.py`, the pack list and the level-install scenario in `tests/wheel_pack_smoke.py`, and the guide section.
 
 ### The loop-engineering pack

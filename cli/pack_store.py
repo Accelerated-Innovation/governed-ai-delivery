@@ -134,11 +134,11 @@ def _project_files(profile: ProjectProfile, resolution: PackResolution) -> dict:
     """Destination -> (bytes, owning pack) for each project file the selected
     packs install for this project type. From the manifests and the profile
     alone: the project's own files are never read here."""
-    project_type = profile.repository.integrations.project_type
+    integrations = profile.repository.integrations
     found = {}
     for pack in resolution.packs:
         for item in pack.files:
-            if item.install_to is None or not _for_this_project(item, project_type):
+            if not item.written_for(integrations.project_type, integrations.stack):
                 continue
             # Two packs for one destination is `duplicate-project-file` in the
             # resolution, which stops the apply. The preview must still be
@@ -295,6 +295,25 @@ def _notices(profile, resolution, left) -> tuple[str, ...]:
             found.append(
                 f"{pack.id}: not written because the profile states no project type: "
                 + ", ".join(typed_files)
+            )
+        # Stack files this project type would get, were its stack one of theirs.
+        stack = profile.repository.integrations.stack
+        for_stacks = [
+            f
+            for f in pack.files
+            if f.install_to
+            and f.stacks
+            and (not f.project_types or project_type in f.project_types)
+        ]
+        if for_stacks and not any(stack in f.stacks for f in for_stacks):
+            reason = (
+                "the profile states no stack"
+                if stack is None
+                else f"no file is for the profile's stack {stack}"
+            )
+            found.append(
+                f"{pack.id}: not written because {reason}: "
+                + ", ".join(sorted({f.install_to for f in for_stacks}))
             )
         kept = sorted(s.install_as for s in pack.skills if s.install_as in left)
         if kept:

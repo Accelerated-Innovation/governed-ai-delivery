@@ -29,8 +29,10 @@ from pathlib import Path
 
 import pytest
 
+from tests.contract_sources import CONTRACTS
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
-TEMPLATE = REPO_ROOT / "governance" / "backend" / "ArchitectureTest.cs.template"
+TEMPLATE = CONTRACTS / "governance" / "backend" / "ArchitectureTest.cs.template"
 
 BASE = "MyService"
 # A realistic base namespace: it contains a dot, which is a regex

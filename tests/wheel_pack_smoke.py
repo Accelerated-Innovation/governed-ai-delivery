@@ -12,6 +12,7 @@ import yaml
 
 from cli import pack_loading, paths
 from cli.agent_layout import AGENT_LAYOUTS
+from cli.overlay import load_overlay
 from cli.pack_resolution import resolve_packs
 from cli.pack_store import verify_lock
 from cli.profiles import load_profile, parse_profile
@@ -288,11 +289,14 @@ with tempfile.TemporaryDirectory() as directory:
     )
     report = json.loads(verified.stdout)
     assert report["ready"] and report["project_files"] == {destination: "left"}
-# The architecture contracts beside a level install (#352, ADR 0048): the level
-# command reads its sources from the pack folder in the wheel and leaves every
-# file the pack lock lists.
+# The architecture contracts beside a level install (#352, ADR 0048 and 0049):
+# the profile's stack selects the stack documents, the level command reads its
+# sources from the pack folder in the wheel and leaves every file the pack lock
+# lists.
 contracts = next(p for p in catalog if p.id == "architecture-contracts")
 assert Path(contracts.root).is_relative_to(sys.prefix)
+go_gin = load_overlay("go-gin")
+assert Path(go_gin.root).is_relative_to(sys.prefix)
 for agent in AGENT_LAYOUTS:
     with tempfile.TemporaryDirectory() as directory:
         target = Path(directory) / "consumer"
@@ -301,7 +305,7 @@ for agent in AGENT_LAYOUTS:
             {
                 "schema_version": 1,
                 "source": {"reference": "policy.md", "authority": "accepted"},
-                "repository": {"id": "wheel-fixture", "project_type": "api"},
+                "repository": {"id": "wheel-fixture", "project_type": "api", "stack": "go-gin"},
                 "integrations": {"agent": agent},
                 "capabilities": [{"id": "architecture-contracts"}],
                 "policy": {"source": {"reference": "policy.md", "authority": "accepted"}},
@@ -314,9 +318,14 @@ for agent in AGENT_LAYOUTS:
         lock = json.loads((target / ".govkit/pack-lock.json").read_text())
         listed_files = sorted(lock["project_files"])
         before = {name: (target / name).read_bytes() for name in listed_files}
+        # The stack's own documents and boundary reference, with no header.
+        stack_document = target / "docs/backend/architecture/TECH_STACK.md"
+        assert stack_document.read_bytes() == (Path(go_gin.root) / "TECH_STACK.md").read_bytes()
+        assert "governance/backend/go-arch-lint-reference.yml" in listed_files
+        assert not (target / "governance/backend/importlinter-reference.toml").exists()
         level = subprocess.run(
             [sys.executable, "-I", "-m", "cli.govkit", "apply", "--agent", agent, "--level", "4"]
-            + ["--type", "api", "--ci", "github", "--target", str(target)],
+            + ["--type", "api", "--ci", "github", "--stack", "go-gin", "--target", str(target)],
             check=True,
             capture_output=True,
             text=True,
@@ -324,9 +333,7 @@ for agent in AGENT_LAYOUTS:
         )
         assert "(a project file of the pack lock)" in level.stdout
         assert {name: (target / name).read_bytes() for name in listed_files} == before
-        # A stack document is not the pack's yet, so the level install wrote it.
-        stack_document = target / "docs/backend/architecture/TECH_STACK.md"
-        assert "govkit:editable" in stack_document.read_text()
+        assert "govkit:editable" not in stack_document.read_text()
         assert (target / "governance/approval_policy.yaml").is_file()
         verified = subprocess.run(
             command + ["verify", "--target", str(target), "--json"],
@@ -341,7 +348,7 @@ for agent in AGENT_LAYOUTS:
         stack_document.unlink()
         stopped = subprocess.run(
             [sys.executable, "-I", "-m", "cli.govkit", "apply", "--agent", agent, "--level", "4"]
-            + ["--type", "api", "--ci", "github", "--target", str(target)],
+            + ["--type", "api", "--ci", "github", "--stack", "go-gin", "--target", str(target)],
             capture_output=True,
             text=True,
             stdin=subprocess.DEVNULL,

@@ -112,6 +112,7 @@ resources:
 
 - **`install_to`.** The destination, relative to the project and never under `.govkit/`. The pack's bytes are written there with no header.
 - **`project_types`.** Optional, and only with `install_to`. The file is written only for those project types.
+- **`stacks`.** Optional, and only with `install_to` (ADR 0049). The file is written only when the profile's `repository.stack` is one of them. One pack may state a destination more than once when the entries' stacks do not overlap. A profile with no stack, or with a stack no entry names, gets none of them, and the preview says which files were not written.
 - **The lock does not own the file.** It records the destination and the digest of the pack's bytes under `project_files`.
 
 `govkit pack preview` and `apply` give each project file one state:
@@ -140,18 +141,21 @@ Each file is a project file at the path `govkit apply --level 4` uses, chosen by
 
 | Project type | Written |
 |---|---|
-| `api`, `cli` | `docs/backend/architecture/`, `docs/backend/evaluation/`, `docs/backend/guides/`, `governance/backend/templates/` and `governance/backend/schemas/` |
+| `api`, `cli` | `docs/backend/architecture/`, `docs/backend/evaluation/`, `docs/backend/guides/`, `governance/backend/templates/` and `governance/backend/schemas/`, and the boundary-check reference of the stack |
 | `data` | `docs/data/architecture/` and `governance/data/schemas/` |
 | `ui-react`, `ui-angular`, `ui-nextjs` | the common files under `docs/ui/`, the folder of the project's framework, and `governance/ui/` |
 | every type | four shared schemas under `governance/schemas/` |
 
 A profile with no project type gets the shared schemas only, and the preview says which files were not written.
 
-Not written by the pack yet:
+The documents that vary by stack are chosen by the profile's `repository.stack` (ADR 0049):
 
-- **The documents a stack overlay writes:** `TECH_STACK.md`, `API_CONVENTIONS.md`, `TESTING.md`, `LAYER_IMPLEMENTATION.md`, `SECURITY_AUTH_PATTERNS.md` and `OBSERVABILITY_PORT_CONTRACT.md` for a backend project, and `PIPELINE_CONTRACT.md` for a data project. The pack pins their default text under `.govkit/packs/` as reference.
-- **The boundary-check references** under `governance/backend/`.
-- **`.govkit/skill_context.yaml`,** `governance/approval_policy.yaml`, CI workflows and feature starters.
+- **A bundled stack** (`python-fastapi`, `nodejs-fastify`, `go-gin`, `java-spring-boot`, `dotnet-aspnet`, `python-dbt` or `databricks-lakehouse`) gets that stack's documents, such as `TECH_STACK.md` and `TESTING.md`, and a backend stack also gets its boundary-check reference under `governance/backend/`.
+- **No stack, or another one,** gets none of them. The preview lists the files and the reason. Nothing is detected and there is no default stack.
+- **For each project type and bundled stack** the result equals `govkit apply --level 4 --stack <id>` under `docs/` and `governance/`, less `governance/approval_policy.yaml`. The bytes differ only by the editable header the level install adds.
+- **A stack that changes later** leaves the earlier stack's files in place. An unedited file at the same path is updated; an edited one is `left`.
+
+Not written by the pack: `governance/approval_policy.yaml`, CI workflows and feature starters. `.govkit/skill_context.yaml` is written by `govkit calibrate`.
 
 A project that also has a level install:
 

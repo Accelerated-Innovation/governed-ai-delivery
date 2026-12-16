@@ -28,8 +28,10 @@ from pathlib import Path
 
 import pytest
 
+from tests.contract_sources import CONTRACTS
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
-REFERENCE = REPO_ROOT / "governance" / "backend" / "importlinter-reference.toml"
+REFERENCE = CONTRACTS / "governance" / "backend" / "importlinter-reference.toml"
 
 LAYERS = ("api", "ports", "services", "models", "adapters", "common")
 
