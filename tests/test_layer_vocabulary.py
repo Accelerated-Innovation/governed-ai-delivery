@@ -25,8 +25,10 @@ from pathlib import Path
 
 import pytest
 
+from tests.contract_sources import CONTRACTS
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
-BASELINE_ARCH = REPO_ROOT / "docs" / "backend" / "architecture"
+BASELINE_ARCH = CONTRACTS / "docs" / "backend" / "architecture"
 
 # The canonical six, in dependency order (outermost first).
 CANONICAL_LAYERS = ("api", "ports", "services", "models", "adapters", "common")

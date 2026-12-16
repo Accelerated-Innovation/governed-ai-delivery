@@ -19,7 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from . import paths
+from . import pack_left, paths
 from .fs import copy_entry, read_text_or_none
 from .headers import GOVKIT_BLOCK_BEGIN, block_body_is_edited, upsert_govkit_block
 from .marker import _compare_version, read_govkit_marker
@@ -391,28 +391,60 @@ def retire_pre_namespace_agent_files(
         print(f"  retired {legacy_rel}  (superseded by {entry['dest']})")
 
 
+CONTRACTS_PACK = "architecture-contracts"
+
+
+def bundled_source(rel: str) -> Path:
+    """Where the bundle holds a governed or shared entry.
+
+    The contract documents and templates live in the architecture-contracts
+    pack (ADR 0048); every other entry is under the bundle root. The pack
+    holds each entry whole, so an entry found there is read only from there.
+    """
+    packed = paths.EXTENSION_PACKS_DIR / CONTRACTS_PACK / rel
+    return packed if packed.exists() else paths.REPO_ROOT / rel
+
+
 def copy_governed_or_shared(
     rel_paths: list, target: Path, prior_applied_at: str | None,
     force: bool, baseline: str,
     skip_existing: bool = True,
 ) -> None:
-    """Copy each governed/shared dir from the bundle (REPO_ROOT) to target.
+    """Copy each governed/shared dir from the bundle to target.
 
     `features/` entries are deferred — those land via `govkit init`, not
     apply/upgrade. `skip_existing=True` (the default) is correct for `apply`
     governed/shared and for `upgrade` shared. `upgrade` governed passes
     `skip_existing=False` because upgrade re-installs governed contracts.
+
+    A destination the pack lock lists as a project file is left, also with
+    `force`.
     """
+    leave = pack_left.paths_in(target)
     for rel in rel_paths:
         if rel.startswith(paths.FEATURES_PREFIX):
             continue
         copy_entry(
-            paths.REPO_ROOT / rel, target / rel,
+            bundled_source(rel), target / rel,
             skip_existing=skip_existing,
             applied_at=prior_applied_at,
             force=force,
             header_baseline=baseline,
+            leave=leave,
         )
+
+
+def stop_on_unreadable_pack_lock(target: Path) -> None:
+    """End a level command before it writes when the pack lock cannot be read.
+
+    The lock says which project files a pack wrote and the command must leave
+    (ADR 0048). An unreadable lock is never read as "none".
+    """
+    try:
+        pack_left.destinations(target)
+    except pack_left.LockUnreadable as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        sys.exit(1)
 
 
 def post_install_finalize(

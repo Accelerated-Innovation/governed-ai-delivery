@@ -21,6 +21,7 @@ assert Path(pack_loading.__file__).is_relative_to(sys.prefix)
 catalog = pack_loading.bundled_catalog()
 assert {p.id for p in catalog} == {
     "application-governance",
+    "architecture-contracts",
     "gherkin-delivery",
     "llm-evaluation",
     "llm-application",
@@ -89,6 +90,20 @@ for agent, layout in AGENT_LAYOUTS.items():
                 command + ["apply"] + options, check=True, capture_output=True, text=True
             )
             assert verify_lock(target).ready
+            # Project files (#352): the wheel's own bytes at the stated destinations.
+            written = {
+                f.install_to: f
+                for f in pack.files
+                if f.install_to and (not f.project_types or "api" in f.project_types)
+            }
+            assert bool(written) is (pack.id == "architecture-contracts"), pack.id
+            for destination, resource in written.items():
+                assert (target / destination).read_bytes() == resource.content, destination
+            if written:
+                assert len(written) > 30, len(written)
+                assert "docs/backend/architecture/BOUNDARIES.md" in written
+                assert not (target / "docs/backend/architecture/TECH_STACK.md").exists()
+                assert not (target / "docs/data").exists() and not (target / "docs/ui").exists()
             for skill in pack.skills:
                 native = target / layout.skills_dir / skill.install_as / "SKILL.md"
                 if skill.project_types and "api" not in skill.project_types:
@@ -273,6 +288,66 @@ with tempfile.TemporaryDirectory() as directory:
     )
     report = json.loads(verified.stdout)
     assert report["ready"] and report["project_files"] == {destination: "left"}
+# The architecture contracts beside a level install (#352, ADR 0048): the level
+# command reads its sources from the pack folder in the wheel and leaves every
+# file the pack lock lists.
+contracts = next(p for p in catalog if p.id == "architecture-contracts")
+assert Path(contracts.root).is_relative_to(sys.prefix)
+for agent in AGENT_LAYOUTS:
+    with tempfile.TemporaryDirectory() as directory:
+        target = Path(directory) / "consumer"
+        (target / ".govkit").mkdir(parents=True)
+        profile = parse_profile(
+            {
+                "schema_version": 1,
+                "source": {"reference": "policy.md", "authority": "accepted"},
+                "repository": {"id": "wheel-fixture", "project_type": "api"},
+                "integrations": {"agent": agent},
+                "capabilities": [{"id": "architecture-contracts"}],
+                "policy": {"source": {"reference": "policy.md", "authority": "accepted"}},
+            }
+        )
+        (target / ".govkit/profile.yaml").write_text(json.dumps(profile.document))
+        subprocess.run(
+            command + ["apply", "--target", str(target)], check=True, capture_output=True, text=True
+        )
+        lock = json.loads((target / ".govkit/pack-lock.json").read_text())
+        listed_files = sorted(lock["project_files"])
+        before = {name: (target / name).read_bytes() for name in listed_files}
+        level = subprocess.run(
+            [sys.executable, "-I", "-m", "cli.govkit", "apply", "--agent", agent, "--level", "4"]
+            + ["--type", "api", "--ci", "github", "--target", str(target)],
+            check=True,
+            capture_output=True,
+            text=True,
+            stdin=subprocess.DEVNULL,
+        )
+        assert "(a project file of the pack lock)" in level.stdout
+        assert {name: (target / name).read_bytes() for name in listed_files} == before
+        # A stack document is not the pack's yet, so the level install wrote it.
+        stack_document = target / "docs/backend/architecture/TECH_STACK.md"
+        assert "govkit:editable" in stack_document.read_text()
+        assert (target / "governance/approval_policy.yaml").is_file()
+        verified = subprocess.run(
+            command + ["verify", "--target", str(target), "--json"],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        report = json.loads(verified.stdout)
+        assert report["ready"] and set(report["project_files"].values()) == {"current"}
+        # An unreadable lock stops the level command before it writes.
+        (target / ".govkit/pack-lock.json").write_text("{")
+        stack_document.unlink()
+        stopped = subprocess.run(
+            [sys.executable, "-I", "-m", "cli.govkit", "apply", "--agent", agent, "--level", "4"]
+            + ["--type", "api", "--ci", "github", "--target", str(target)],
+            capture_output=True,
+            text=True,
+            stdin=subprocess.DEVNULL,
+        )
+        assert stopped.returncode == 1 and "cannot be read" in stopped.stderr, stopped
+        assert not stack_document.exists()
 print(
     f"Pack wheel smoke passed: {len(catalog)} packs, {installs} installs across 3 agents, {refusals} refusals for an unsupported agent, 2 profiles, portable references and independent checks"
 )

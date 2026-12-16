@@ -10,6 +10,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- **The `architecture-contracts` pack** (#352, increment C2, ADR 0048). A
+  project set up with `govkit profile` and `govkit pack` can now hold the
+  architecture and evaluation contracts, the planning templates and their
+  schemas, at the paths `govkit apply --level 4` uses.
+  - Select the `architecture-contracts` capability. The files are chosen by
+    the profile's project type and are project files: written when absent,
+    replaced only while unedited, never deleted.
+  - Not written yet: the documents that vary by stack, the boundary-check
+    references and `.govkit/skill_context.yaml`.
+  - The pack needs GovKit 0.25.0.
 - **A pack resource may be a project file** (#352, increment C1, ADR 0047).
   A resource entry may state `install_to`, a destination in the project, and
   `project_types`.
@@ -72,6 +82,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- **The contract documents and planning templates moved into the
+  `architecture-contracts` pack folder** (#352, ADR 0048). `docs/backend/`,
+  `docs/data/`, `docs/ui/` and the two `governance/*/templates/` folders are
+  now under `extensions/architecture-contracts/` in this repository.
+  - Installed paths and bytes did not change: `govkit apply`, `upgrade` and
+    `init` write what they wrote before.
+  - `govkit apply`, `govkit upgrade` and `govkit stack apply` no longer write
+    a file that the project's pack lock lists as a project file, also with
+    `--force`. They print `left` for it. A pack lock that cannot be read
+    stops them with status 1 before anything is written. A project with no
+    pack lock is unchanged.
 - **The source version is 0.25.0.** It is not published: no tag or release
   exists for it yet.
   - The gate templates in `ci/github/` and `ci/azure/` install
@@ -120,6 +141,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- **A discovery or migration preview with a project file was refused by its
+  own schema.** `discovery.schema.json` and `migration-preview.schema.json`
+  now accept the operation names `write`, `current` and `left`.
 - **Three gaps in the planning skills,** found in the review of #320 and
   fixed for all three agents and the `gherkin-delivery` pack copy.
   - The implementation-plan skill reads the `preflight_outcome` block and

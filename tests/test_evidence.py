@@ -25,6 +25,8 @@ from cli.evidence import (
     summarize,
 )
 
+from tests.contract_sources import CONTRACTS
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -195,10 +197,10 @@ def test_clear_is_never_measurable(tmp_path):
 def test_dimensions_match_the_shipped_rubrics():
     """Non-vacuous guard: the dimension list must be the rubrics' own, or this
     module is measuring something govkit never asked for."""
-    first = (REPO_ROOT / "docs" / "backend" / "evaluation" / "FIRST_SCORING_RUBRIC.md").read_text(
+    first = (CONTRACTS / "docs" / "backend" / "evaluation" / "FIRST_SCORING_RUBRIC.md").read_text(
         encoding="utf-8"
     )
-    virtues = (REPO_ROOT / "docs" / "backend" / "evaluation" / "VIRTUE_SCORING_RUBRIC.md").read_text(
+    virtues = (CONTRACTS / "docs" / "backend" / "evaluation" / "VIRTUE_SCORING_RUBRIC.md").read_text(
         encoding="utf-8"
     )
     for dim in ("Fast", "Isolated", "Repeatable", "Self-Verifying", "Timely"):

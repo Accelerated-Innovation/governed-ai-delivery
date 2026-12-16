@@ -33,9 +33,11 @@ from pathlib import Path
 
 import pytest
 
+from tests.contract_sources import CONTRACTS
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE = REPO_ROOT / "governance" / "backend" / "ArchitectureTest.java.template"
-BOUNDARIES = REPO_ROOT / "docs" / "backend" / "architecture" / "BOUNDARIES.md"
+BOUNDARIES = CONTRACTS / "docs" / "backend" / "architecture" / "BOUNDARIES.md"
 
 LAYERS = ("api", "ports", "services", "models", "adapters", "common")
 

@@ -94,7 +94,7 @@ The `gherkin-delivery` pack uses both for the planning skills:
 | `api`, `cli`, `data` | `govkit-architecture-preflight`, `govkit-spec-planning`, `govkit-implementation-plan` |
 | `ui-react`, `ui-angular`, `ui-nextjs` | `govkit-ui-architecture-preflight`, `govkit-ui-spec-planning`, `govkit-ui-implementation-plan` |
 
-These skills read architecture contracts under `docs/<area>/architecture/` and `.govkit/skill_context.yaml`. Only `govkit apply` installs those today. In a project set up with `govkit pack` alone, each skill tells the agent to name a missing file, work from what exists and invent no contract. See [ADR 0046](../plans/decisions/0046-planning-skills-in-gherkin-delivery.md).
+These skills read architecture contracts under `docs/<area>/architecture/` and `.govkit/skill_context.yaml`. The [`architecture-contracts` pack](#the-architecture-contracts-pack) writes most of the contracts; only `govkit apply` installs the documents that vary by stack and the skill context today. Where a file is missing, each skill tells the agent to name a missing file, work from what exists and invent no contract. See [ADR 0046](../plans/decisions/0046-planning-skills-in-gherkin-delivery.md).
 
 Legacy manifests are normalized from their contract capabilities, skill declarations, implementation profiles, templates and licenses. References to another `extensions/<id>/...` contract add an explicit dependency with its reference as the reason. `supported_levels` survives only as legacy provenance. New resolution does not infer a level or enable Gherkin from an LLM capability. Legacy installation commands retain their level semantics and original layouts. Legacy contract prose may still refer to that layout; the new path pins these documents as reference material rather than rewriting or accepting them as project architecture.
 
@@ -130,7 +130,36 @@ resources:
 - A file written this way is not accepted project policy. Reference it from the profile's `policy.contracts` for that.
 - `govkit extension add` does not write project files.
 
-No bundled pack uses these keys yet. `plans/CONTRACTS_THROUGH_PACKS_PLAN.md` plans the pack that will.
+The `architecture-contracts` pack uses these keys.
+
+### The architecture-contracts pack
+
+`architecture-contracts` writes the architecture and evaluation contracts, the planning templates and their schemas into a project that has no level install (ADR 0048). Select it by adding the `architecture-contracts` capability to the accepted profile. No other pack requires it, and it holds no skill.
+
+Each file is a project file at the path `govkit apply --level 4` uses, chosen by the profile's `repository.project_type`:
+
+| Project type | Written |
+|---|---|
+| `api`, `cli` | `docs/backend/architecture/`, `docs/backend/evaluation/`, `docs/backend/guides/`, `governance/backend/templates/` and `governance/backend/schemas/` |
+| `data` | `docs/data/architecture/` and `governance/data/schemas/` |
+| `ui-react`, `ui-angular`, `ui-nextjs` | the common files under `docs/ui/`, the folder of the project's framework, and `governance/ui/` |
+| every type | four shared schemas under `governance/schemas/` |
+
+A profile with no project type gets the shared schemas only, and the preview says which files were not written.
+
+Not written by the pack yet:
+
+- **The documents a stack overlay writes:** `TECH_STACK.md`, `API_CONVENTIONS.md`, `TESTING.md`, `LAYER_IMPLEMENTATION.md`, `SECURITY_AUTH_PATTERNS.md` and `OBSERVABILITY_PORT_CONTRACT.md` for a backend project, and `PIPELINE_CONTRACT.md` for a data project. The pack pins their default text under `.govkit/packs/` as reference.
+- **The boundary-check references** under `governance/backend/`.
+- **`.govkit/skill_context.yaml`,** `governance/approval_policy.yaml`, CI workflows and feature starters.
+
+A project that also has a level install:
+
+- **The pack leaves what the level install wrote.** A level-installed Markdown contract carries the editable header, so its bytes are not the pack's and its state is `left`.
+- **The level commands leave what the pack lock lists.** `govkit apply`, `govkit upgrade` and `govkit stack apply` do not write a destination in the lock's `project_files`, also with `--force`, and print `left` for it.
+- **An unreadable lock stops a level command.** When `.govkit/pack-lock.json` is there and cannot be read, the command ends with status 1 before it writes anything. Restore the lock or run `govkit pack apply`.
+
+The pack folder is the one source of these files in this repository. The level install reads them from there and writes the same destinations and bytes as before.
 
 ## Portable resources and ownership
 

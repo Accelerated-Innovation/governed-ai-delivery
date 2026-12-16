@@ -16,6 +16,7 @@ from pathlib import Path
 
 import yaml
 
+from . import pack_left
 from .fs import copy_entry, read_text_or_none
 
 # STACKS_DIR resolves to the bundled cli/stacks/ directory, mirroring how
@@ -161,6 +162,9 @@ def apply_overlay(
     Edit-protection (A2) is honored: if a target doc is user-edited since
     `applied_at`, the copy is refused unless `force=True`.
 
+    A destination the pack lock lists as a project file is left, also with
+    `force` (ADR 0048).
+
     Returns the list of destination paths that were written — taken from
     `copy_entry`, which knows. This used to watch dest's mtime instead, but
     `shutil.copy2` preserves the *source's* mtime, so a real overwrite could
@@ -169,6 +173,7 @@ def apply_overlay(
     mtime — and which returns early for anything that is not `.md`.
     """
     baseline = f"{overlay.id}@{overlay.version}"
+    leave = pack_left.paths_in(target)
     copied: list[Path] = []
     for doc in overlay.docs:
         src = overlay.root / doc["src"]
@@ -183,6 +188,7 @@ def apply_overlay(
             applied_at=applied_at,
             force=force,
             header_baseline=baseline,
+            leave=leave,
         ):
             copied.append(dest)
     return copied

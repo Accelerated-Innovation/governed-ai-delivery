@@ -10,6 +10,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.contract_sources import CONTRACTS
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SKILL_PATHS = [
     REPO_ROOT
@@ -210,7 +212,7 @@ def test_l5_starter_preflight_mirrors_template_sections(starter):
     the governed L5 template, including §15 Agent Topology and §16 Final Status."""
     numbered = re.compile(r"^## \d+\. .+$", re.MULTILINE)
     template = (
-        REPO_ROOT / "governance" / "backend" / "templates" / "l5-architecture-preflight.md"
+        CONTRACTS / "governance" / "backend" / "templates" / "l5-architecture-preflight.md"
     ).read_text(encoding="utf-8")
     starter_text = (REPO_ROOT / "features" / starter / "architecture_preflight.md").read_text(
         encoding="utf-8"

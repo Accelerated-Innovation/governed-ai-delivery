@@ -1898,6 +1898,7 @@ class TestSmokeApply:
         target.mkdir()
         monkeypatch.setattr("cli.paths.AGENTS_DIR", fake_repo / "agents")
         monkeypatch.setattr("cli.paths.REPO_ROOT", fake_repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", fake_repo / "extensions")
 
         cmd_apply(_apply_args(target))
 
@@ -1913,6 +1914,7 @@ class TestSmokeApply:
         target.mkdir()
         monkeypatch.setattr("cli.paths.AGENTS_DIR", fake_repo / "agents")
         monkeypatch.setattr("cli.paths.REPO_ROOT", fake_repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", fake_repo / "extensions")
 
         cmd_apply(_apply_args(target))
 
@@ -1930,6 +1932,7 @@ class TestSmokeApply:
         target.mkdir()
         monkeypatch.setattr("cli.paths.AGENTS_DIR", fake_repo / "agents")
         monkeypatch.setattr("cli.paths.REPO_ROOT", fake_repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", fake_repo / "extensions")
 
         cmd_apply(_apply_args(target))
 
@@ -1944,6 +1947,7 @@ class TestSmokeApply:
         target.mkdir()
         monkeypatch.setattr("cli.paths.AGENTS_DIR", fake_repo / "agents")
         monkeypatch.setattr("cli.paths.REPO_ROOT", fake_repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", fake_repo / "extensions")
 
         cmd_apply(_apply_args(target))
 
@@ -1972,6 +1976,7 @@ class TestSmokeApply:
         )
         monkeypatch.setattr("cli.paths.AGENTS_DIR", fake_repo / "agents")
         monkeypatch.setattr("cli.paths.REPO_ROOT", fake_repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", fake_repo / "extensions")
 
         cmd_apply(_apply_args(target))
 
@@ -1993,6 +1998,7 @@ class TestSmokeInit:
 
         fake_repo = self._bundled_repo(tmp_path)
         monkeypatch.setattr("cli.paths.REPO_ROOT", fake_repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", fake_repo / "extensions")
 
         target = tmp_path / "project"
         (target / "features").mkdir(parents=True)
@@ -2010,6 +2016,7 @@ class TestSmokeInit:
 
         fake_repo = self._bundled_repo(tmp_path)
         monkeypatch.setattr("cli.paths.REPO_ROOT", fake_repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", fake_repo / "extensions")
 
         target = tmp_path / "project"
         features_dir = target / "features"
@@ -2030,6 +2037,7 @@ class TestSmokeInit:
         the detected default."""
         fake_repo = self._bundled_repo(tmp_path, starter="starter_data")
         monkeypatch.setattr("cli.paths.REPO_ROOT", fake_repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", fake_repo / "extensions")
 
         target = tmp_path / "project"
         (target / "features").mkdir(parents=True)
@@ -2055,6 +2063,7 @@ class TestSmokeInit:
         """A cli-typed repo defaults to the cli starter, not backend."""
         fake_repo = self._bundled_repo(tmp_path, starter="starter_cli")
         monkeypatch.setattr("cli.paths.REPO_ROOT", fake_repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", fake_repo / "extensions")
 
         target = tmp_path / "project"
         (target / "features").mkdir(parents=True)
@@ -2071,6 +2080,7 @@ class TestSmokeInit:
         """--starter always wins over the marker-derived default."""
         fake_repo = self._bundled_repo(tmp_path, starter="starter_backend")
         monkeypatch.setattr("cli.paths.REPO_ROOT", fake_repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", fake_repo / "extensions")
 
         target = tmp_path / "project"
         (target / "features").mkdir(parents=True)
@@ -2088,6 +2098,7 @@ class TestSmokeInit:
 
         fake_repo = self._bundled_repo(tmp_path, starter="starter_ui")
         monkeypatch.setattr("cli.paths.REPO_ROOT", fake_repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", fake_repo / "extensions")
 
         target = tmp_path / "project"
         (target / "features").mkdir(parents=True)
@@ -2121,6 +2132,7 @@ class TestSmokeInit:
                 "ui-nextjs": "starter_ui_nextjs"}.get(starter, "starter_ui")
         fake_repo = self._bundled_repo(tmp_path, starter=slug)
         monkeypatch.setattr("cli.paths.REPO_ROOT", fake_repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", fake_repo / "extensions")
         target = tmp_path / "project"
         (target / "features").mkdir(parents=True)
         project_type = {"backend": "api"}.get(starter, starter)
@@ -2150,6 +2162,7 @@ class TestSmokeInit:
         """Without a marker the agent is unknown, so no invocation syntax is guessed."""
         fake_repo = self._bundled_repo(tmp_path)
         monkeypatch.setattr("cli.paths.REPO_ROOT", fake_repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", fake_repo / "extensions")
         target = tmp_path / "project"
         (target / "features").mkdir(parents=True)
 
@@ -2166,6 +2179,7 @@ class TestSmokeInit:
             "# Design", encoding="utf-8",
         )
         monkeypatch.setattr("cli.paths.REPO_ROOT", fake_repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", fake_repo / "extensions")
 
         target = tmp_path / "project"
         (target / "features").mkdir(parents=True)
@@ -2191,6 +2205,7 @@ class TestSmokeInit:
         from cli.cmd_init import _resolve_starter_dir
         fake_repo = self._bundled_repo(tmp_path, starter="starter_ui")
         monkeypatch.setattr("cli.paths.REPO_ROOT", fake_repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", fake_repo / "extensions")
 
         result = _resolve_starter_dir(ui_starter, level)
         assert result.name == "starter_ui", (
@@ -2203,6 +2218,7 @@ class TestSmokeInit:
 
         fake_repo = self._bundled_repo(tmp_path, starter="starter_ui_nextjs")
         monkeypatch.setattr("cli.paths.REPO_ROOT", fake_repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", fake_repo / "extensions")
 
         assert _resolve_starter_dir("ui-nextjs", level).name == "starter_ui_nextjs"
 
@@ -2360,6 +2376,7 @@ class TestCmdUpgrade:
         target = self._target_with_marker(tmp_path, repo, version="0.1.0")
         monkeypatch.setattr("cli.paths.AGENTS_DIR", repo / "agents")
         monkeypatch.setattr("cli.paths.REPO_ROOT", repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", repo / "extensions")
         monkeypatch.setattr("cli.version.GOVKIT_VERSION", "0.2.0")
 
         cmd_upgrade(argparse.Namespace(target=str(target), force=False))
@@ -2381,6 +2398,7 @@ class TestCmdUpgrade:
         target = self._target_with_marker(tmp_path, repo, version="0.1.0")
         monkeypatch.setattr("cli.paths.AGENTS_DIR", repo / "agents")
         monkeypatch.setattr("cli.paths.REPO_ROOT", repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", repo / "extensions")
         monkeypatch.setattr("cli.version.GOVKIT_VERSION", "0.2.0")
 
         cmd_upgrade(argparse.Namespace(target=str(target), force=False))
@@ -2397,6 +2415,7 @@ class TestCmdUpgrade:
         target = self._target_with_marker(tmp_path, repo, version=_GOVKIT_VERSION)
         monkeypatch.setattr("cli.paths.AGENTS_DIR", repo / "agents")
         monkeypatch.setattr("cli.paths.REPO_ROOT", repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", repo / "extensions")
 
         cmd_upgrade(argparse.Namespace(target=str(target), force=False))
 
@@ -2412,6 +2431,7 @@ class TestCmdUpgrade:
         target = self._target_with_marker(tmp_path, repo, version=_GOVKIT_VERSION)
         monkeypatch.setattr("cli.paths.AGENTS_DIR", repo / "agents")
         monkeypatch.setattr("cli.paths.REPO_ROOT", repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", repo / "extensions")
 
         cmd_upgrade(argparse.Namespace(target=str(target), force=True))
 
@@ -2424,6 +2444,7 @@ class TestCmdUpgrade:
         target = self._target_with_marker(tmp_path, repo, version="0.1.0")
         monkeypatch.setattr("cli.paths.AGENTS_DIR", repo / "agents")
         monkeypatch.setattr("cli.paths.REPO_ROOT", repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", repo / "extensions")
         monkeypatch.setattr("cli.version.GOVKIT_VERSION", "0.2.0")
 
         cmd_upgrade(argparse.Namespace(target=str(target), force=False))
@@ -2486,6 +2507,7 @@ class TestCmdUpgrade:
         stack, assumptions, calibration = self._calibrated_marker(target)
         monkeypatch.setattr("cli.paths.AGENTS_DIR", repo / "agents")
         monkeypatch.setattr("cli.paths.REPO_ROOT", repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", repo / "extensions")
         monkeypatch.setattr("cli.version.GOVKIT_VERSION", "0.2.0")
 
         cmd_upgrade(argparse.Namespace(target=str(target), force=False))
@@ -2508,6 +2530,7 @@ class TestCmdUpgrade:
         self._calibrated_marker(target)
         monkeypatch.setattr("cli.paths.AGENTS_DIR", repo / "agents")
         monkeypatch.setattr("cli.paths.REPO_ROOT", repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", repo / "extensions")
         monkeypatch.setattr("cli.version.GOVKIT_VERSION", "0.2.0")
 
         cmd_upgrade(argparse.Namespace(target=str(target), force=False))
@@ -2547,6 +2570,7 @@ class TestCmdUpgrade:
 
         monkeypatch.setattr("cli.paths.AGENTS_DIR", repo / "agents")
         monkeypatch.setattr("cli.paths.REPO_ROOT", repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", repo / "extensions")
         monkeypatch.setattr("cli.version.GOVKIT_VERSION", "0.12.0")
 
         with pytest.raises(SystemExit) as exc:
@@ -2699,6 +2723,7 @@ class TestUpgradeMigratesLegacyInstructionFile:
         repo, _ = _make_governance_repo(tmp_path)
         monkeypatch.setattr("cli.paths.AGENTS_DIR", repo / "agents")
         monkeypatch.setattr("cli.paths.REPO_ROOT", repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", repo / "extensions")
         monkeypatch.setattr("cli.version.GOVKIT_VERSION", "0.2.0")
         cmd_upgrade(argparse.Namespace(target=str(target), force=False))
 
@@ -2930,6 +2955,7 @@ class TestUpgradeRetiresPreNamespaceAgentFiles:
         repo = _make_namespaced_repo(tmp_path)
         monkeypatch.setattr("cli.paths.AGENTS_DIR", repo / "agents")
         monkeypatch.setattr("cli.paths.REPO_ROOT", repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", repo / "extensions")
         monkeypatch.setattr("cli.version.GOVKIT_VERSION", govkit_version)
         cmd_upgrade(argparse.Namespace(target=str(target), force=False))
 
@@ -3072,6 +3098,7 @@ class TestUpgradeRetiresPreNamespaceAgentFiles:
         repo, _ = _make_governance_repo(tmp_path)
         monkeypatch.setattr("cli.paths.AGENTS_DIR", repo / "agents")
         monkeypatch.setattr("cli.paths.REPO_ROOT", repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", repo / "extensions")
         monkeypatch.setattr("cli.version.GOVKIT_VERSION", "0.14.0")
         cmd_upgrade(argparse.Namespace(target=str(target), force=False))
 
@@ -3162,6 +3189,7 @@ class TestCmdUpgradeEditProtection:
         repo, target = self._setup_repo_and_target(tmp_path)
         monkeypatch.setattr("cli.paths.AGENTS_DIR", repo / "agents")
         monkeypatch.setattr("cli.paths.REPO_ROOT", repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", repo / "extensions")
         monkeypatch.setattr("cli.version.GOVKIT_VERSION", "0.2.0")
 
         cmd_upgrade(argparse.Namespace(target=str(target), force=False))
@@ -3180,6 +3208,7 @@ class TestCmdUpgradeEditProtection:
         repo, target = self._setup_repo_and_target(tmp_path)
         monkeypatch.setattr("cli.paths.AGENTS_DIR", repo / "agents")
         monkeypatch.setattr("cli.paths.REPO_ROOT", repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", repo / "extensions")
         monkeypatch.setattr("cli.version.GOVKIT_VERSION", "0.2.0")
 
         cmd_upgrade(argparse.Namespace(target=str(target), force=True))
@@ -3230,6 +3259,7 @@ class TestCmdUpgradeEditProtection:
 
         monkeypatch.setattr("cli.paths.AGENTS_DIR", repo / "agents")
         monkeypatch.setattr("cli.paths.REPO_ROOT", repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", repo / "extensions")
 
         monkeypatch.setattr("cli.version.GOVKIT_VERSION", "0.2.0")
         cmd_upgrade(argparse.Namespace(target=str(target), force=False))
@@ -3279,6 +3309,7 @@ class TestCmdUpgradeEditProtection:
 
         monkeypatch.setattr("cli.paths.AGENTS_DIR", repo / "agents")
         monkeypatch.setattr("cli.paths.REPO_ROOT", repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", repo / "extensions")
         monkeypatch.setattr("cli.version.GOVKIT_VERSION", "0.2.0")
 
         cmd_upgrade(argparse.Namespace(target=str(target), force=False))
@@ -3302,6 +3333,7 @@ class TestCmdApplyAddsEditableHeaders:
         target.mkdir()
         monkeypatch.setattr("cli.paths.AGENTS_DIR", repo / "agents")
         monkeypatch.setattr("cli.paths.REPO_ROOT", repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", repo / "extensions")
 
         cmd_apply(argparse.Namespace(
             agent="test-agent",
@@ -3368,6 +3400,7 @@ class TestCmdApplyStackOverlay:
         target.mkdir()
         monkeypatch.setattr("cli.paths.AGENTS_DIR", repo / "agents")
         monkeypatch.setattr("cli.paths.REPO_ROOT", repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", repo / "extensions")
 
         cmd_apply(argparse.Namespace(
             agent="test-agent", target=str(target),
@@ -3386,6 +3419,7 @@ class TestCmdApplyStackOverlay:
         target.mkdir()
         monkeypatch.setattr("cli.paths.AGENTS_DIR", repo / "agents")
         monkeypatch.setattr("cli.paths.REPO_ROOT", repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", repo / "extensions")
 
         cmd_apply(argparse.Namespace(
             agent="test-agent", target=str(target),
@@ -3405,6 +3439,7 @@ class TestCmdApplyStackOverlay:
         target.mkdir()
         monkeypatch.setattr("cli.paths.AGENTS_DIR", repo / "agents")
         monkeypatch.setattr("cli.paths.REPO_ROOT", repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", repo / "extensions")
 
         cmd_apply(argparse.Namespace(
             agent="test-agent", target=str(target),
@@ -3425,6 +3460,7 @@ class TestCmdApplyStackOverlay:
         target.mkdir()
         monkeypatch.setattr("cli.paths.AGENTS_DIR", repo / "agents")
         monkeypatch.setattr("cli.paths.REPO_ROOT", repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", repo / "extensions")
 
         cmd_apply(argparse.Namespace(
             agent="test-agent", target=str(target),
@@ -3444,6 +3480,7 @@ class TestCmdApplyStackOverlay:
         target.mkdir()
         monkeypatch.setattr("cli.paths.AGENTS_DIR", repo / "agents")
         monkeypatch.setattr("cli.paths.REPO_ROOT", repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", repo / "extensions")
 
         cmd_apply(argparse.Namespace(
             agent="test-agent", target=str(target),
@@ -3493,6 +3530,7 @@ class TestCmdApplyStackOverlay:
         target.mkdir()
         monkeypatch.setattr("cli.paths.AGENTS_DIR", tmp_path / "agents")
         monkeypatch.setattr("cli.paths.REPO_ROOT", tmp_path)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", tmp_path / "extensions")
 
         with pytest.raises(SystemExit):
             cmd_apply(argparse.Namespace(
@@ -3560,6 +3598,7 @@ class TestCmdApplyDetection:
         target.mkdir()
         monkeypatch.setattr("cli.paths.AGENTS_DIR", repo / "agents")
         monkeypatch.setattr("cli.paths.REPO_ROOT", repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", repo / "extensions")
 
         cmd_apply(argparse.Namespace(
             agent="test-agent",
@@ -3590,6 +3629,7 @@ class TestCmdApplyDetection:
 
         monkeypatch.setattr("cli.paths.AGENTS_DIR", repo / "agents")
         monkeypatch.setattr("cli.paths.REPO_ROOT", repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", repo / "extensions")
 
         cmd_apply(argparse.Namespace(
             agent="test-agent", target=str(target),
@@ -3619,6 +3659,7 @@ class TestCmdApplyDetection:
 
         monkeypatch.setattr("cli.paths.AGENTS_DIR", repo / "agents")
         monkeypatch.setattr("cli.paths.REPO_ROOT", repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", repo / "extensions")
 
         cmd_apply(argparse.Namespace(
             agent="test-agent", target=str(target),
@@ -3641,6 +3682,7 @@ class TestCmdApplyDetection:
 
         monkeypatch.setattr("cli.paths.AGENTS_DIR", repo / "agents")
         monkeypatch.setattr("cli.paths.REPO_ROOT", repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", repo / "extensions")
 
         cmd_apply(argparse.Namespace(
             agent="test-agent", target=str(target),
@@ -3666,6 +3708,7 @@ class TestCmdApplyDetection:
 
         monkeypatch.setattr("cli.paths.AGENTS_DIR", repo / "agents")
         monkeypatch.setattr("cli.paths.REPO_ROOT", repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", repo / "extensions")
 
         cmd_apply(argparse.Namespace(
             agent="test-agent", target=str(target),
@@ -3726,6 +3769,7 @@ class TestCmdApplyDetectFlag:
         )
         monkeypatch.setattr("cli.paths.AGENTS_DIR", repo / "agents")
         monkeypatch.setattr("cli.paths.REPO_ROOT", repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", repo / "extensions")
 
         cmd_apply(argparse.Namespace(
             agent="test-agent", target=str(target),
@@ -3754,6 +3798,7 @@ class TestCmdApplyDetectFlag:
         (target / "global.json").write_text('{"sdk":{}}', encoding="utf-8")
         monkeypatch.setattr("cli.paths.AGENTS_DIR", repo / "agents")
         monkeypatch.setattr("cli.paths.REPO_ROOT", repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", repo / "extensions")
 
         cmd_apply(argparse.Namespace(
             agent="test-agent", target=str(target),
@@ -3776,6 +3821,7 @@ class TestCmdApplyDetectFlag:
         target.mkdir()
         monkeypatch.setattr("cli.paths.AGENTS_DIR", repo / "agents")
         monkeypatch.setattr("cli.paths.REPO_ROOT", repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", repo / "extensions")
 
         # Should not raise
         cmd_apply(argparse.Namespace(
@@ -3795,6 +3841,7 @@ class TestCmdApplyDetectFlag:
         target.mkdir()
         monkeypatch.setattr("cli.paths.AGENTS_DIR", repo / "agents")
         monkeypatch.setattr("cli.paths.REPO_ROOT", repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", repo / "extensions")
 
         cmd_apply(argparse.Namespace(
             agent="test-agent", target=str(target),
@@ -3825,6 +3872,7 @@ class TestCmdApplyDetectFlag:
         )
         monkeypatch.setattr("cli.paths.AGENTS_DIR", repo / "agents")
         monkeypatch.setattr("cli.paths.REPO_ROOT", repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", repo / "extensions")
 
         cmd_apply(argparse.Namespace(
             agent="test-agent", target=str(target),
@@ -3853,6 +3901,7 @@ class TestCmdApplyDetectFlag:
         )
         monkeypatch.setattr("cli.paths.AGENTS_DIR", repo / "agents")
         monkeypatch.setattr("cli.paths.REPO_ROOT", repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", repo / "extensions")
 
         cmd_apply(argparse.Namespace(
             agent="test-agent", target=str(target),
@@ -3905,6 +3954,7 @@ class TestCmdStackApply:
         target.mkdir()
         monkeypatch.setattr("cli.paths.AGENTS_DIR", repo / "agents")
         monkeypatch.setattr("cli.paths.REPO_ROOT", repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", repo / "extensions")
         cmd_apply(argparse.Namespace(
             agent="test-agent", target=str(target),
             level="4", type="api", ci="github", stack=stack_id, force=False,
@@ -4020,6 +4070,7 @@ class TestCmdApplyWritesSetupReview:
         target.mkdir()
         monkeypatch.setattr("cli.paths.AGENTS_DIR", repo / "agents")
         monkeypatch.setattr("cli.paths.REPO_ROOT", repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", repo / "extensions")
 
         cmd_apply(argparse.Namespace(
             agent="test-agent", target=str(target),
@@ -4039,6 +4090,7 @@ class TestCmdApplyWritesSetupReview:
         target.mkdir()
         monkeypatch.setattr("cli.paths.AGENTS_DIR", repo / "agents")
         monkeypatch.setattr("cli.paths.REPO_ROOT", repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", repo / "extensions")
 
         cmd_apply(argparse.Namespace(
             agent="test-agent", target=str(target),
@@ -4072,6 +4124,7 @@ class TestCmdApplyWritesSetupReview:
 
         monkeypatch.setattr("cli.paths.AGENTS_DIR", repo / "agents")
         monkeypatch.setattr("cli.paths.REPO_ROOT", repo)
+        monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", repo / "extensions")
         monkeypatch.setattr("cli.version.GOVKIT_VERSION", "0.2.0")
 
         cmd_upgrade(argparse.Namespace(target=str(target), force=False))

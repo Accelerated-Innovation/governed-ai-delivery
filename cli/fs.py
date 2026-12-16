@@ -127,6 +127,7 @@ def _copy_file(
     src: Path, dest: Path,
     skip_existing: bool, applied_at: str | None, force: bool,
     header_baseline: str | None, header_see: str,
+    leave: frozenset[Path] = frozenset(),
 ) -> bool:
     """Copy a single file with edit-protection + header injection applied.
 
@@ -134,6 +135,9 @@ def _copy_file(
     refused, so callers can report what actually happened instead of inferring
     it. See `copy_entry`.
     """
+    if dest in leave:
+        print(f"  left    {dest}  (a project file of the pack lock)")
+        return False
     if skip_existing and dest.exists():
         print(f"  skipped {dest}  (already exists)")
         return False
@@ -156,6 +160,7 @@ def copy_entry(
     header_baseline: str | None = None,
     header_see: str = "GOVKIT_SETUP_REVIEW.md",
     exclude_basenames: set[str] | None = None,
+    leave: frozenset[Path] = frozenset(),
 ) -> bool:
     """Copy a file or directory tree. Returns True when anything was written.
 
@@ -180,6 +185,9 @@ def copy_entry(
     Exclusion: when `exclude_basenames` is supplied, files whose basename
     matches are silently skipped. This is available to callers that need to
     omit selected bundled files while preserving the source tree.
+
+    Left files: a destination in `leave` is never written, also with `force`.
+    Callers pass the project files the pack lock lists (`pack_left`).
     """
     if not src.exists():
         print(f"Error: source path does not exist: {src}")
@@ -199,11 +207,13 @@ def copy_entry(
                 header_baseline=header_baseline,
                 header_see=header_see,
                 exclude_basenames=exclude_basenames,
+                leave=leave,
             ):
                 wrote = True
         return wrote
     return _copy_file(
         src, dest, skip_existing, applied_at, force, header_baseline, header_see,
+        leave,
     )
 
 

@@ -28,6 +28,8 @@ from cli.approval import (
 )
 from cli.headers import format_editable_header
 
+from tests.contract_sources import CONTRACTS
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 POLICY_SRC = REPO_ROOT / "governance" / "approval_policy.yaml"
 SCHEMA_SRC = REPO_ROOT / "governance" / "schemas" / "approval_policy.schema.json"
@@ -456,7 +458,7 @@ class TestAdrStatusChecks:
         way, so if that text counted, the check would go silent for exactly the
         ADRs it exists to look at."""
         template = (
-            REPO_ROOT / "docs" / "backend" / "architecture" / "ADR" / "TEMPLATE.md"
+            CONTRACTS / "docs" / "backend" / "architecture" / "ADR" / "TEMPLATE.md"
         ).read_text(encoding="utf-8")
         copied = template.replace(
             "Proposed | Accepted | Rejected | Superseded", "Accepted", 1,

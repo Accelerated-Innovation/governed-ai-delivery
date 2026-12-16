@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -10,6 +11,8 @@ from jsonschema import Draft202012Validator
 from cli.cmd_apply import cmd_apply
 from cli.cmd_extension import cmd_extension_add
 from cli.extensions import discover_extensions, validate_extension
+
+from tests.contract_sources import CONTRACTS
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 EXT_DIR = REPO_ROOT / "extensions" / "llm-application"
@@ -52,13 +55,17 @@ def _declared_paths() -> list[str]:
     ]
 
 
-def test_extension_is_discovered_and_validates_cleanly():
+def test_extension_is_discovered_and_validates_cleanly(tmp_path):
     extension = next(
         (item for item in discover_extensions(REPO_ROOT) if item.id == "llm-application"),
         None,
     )
     assert extension is not None
-    assert validate_extension(extension, REPO_ROOT) == []
+    # A project that holds the core contracts and the installed extension: the
+    # manifest relates to both.
+    shutil.copytree(CONTRACTS / "docs", tmp_path / "docs")
+    shutil.copytree(EXT_DIR, tmp_path / "extensions" / "llm-application")
+    assert validate_extension(extension, tmp_path) == []
 
 
 def test_manifest_matches_extension_schema():
@@ -90,7 +97,7 @@ def test_all_relationship_paths_exist():
         relationships = contract_set.get("relates_to", {})
         for kind in ("extends", "supersedes"):
             for path in relationships.get(kind, []):
-                assert (REPO_ROOT / path).is_file(), (
+                assert (CONTRACTS / path).is_file() or (REPO_ROOT / path).is_file(), (
                     f"{contract_set['id']} declares missing {kind} path: {path}"
                 )
 

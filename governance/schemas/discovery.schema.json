@@ -458,7 +458,10 @@
               "preserve",
               "update",
               "protected",
-              "remove"
+              "remove",
+              "write",
+              "current",
+              "left"
             ]
           },
           "owner": {

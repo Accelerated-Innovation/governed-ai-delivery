@@ -24,7 +24,7 @@ import re
 
 import pytest
 
-DOCS = pathlib.Path("docs/backend/architecture")
+DOCS = pathlib.Path("extensions/architecture-contracts/docs/backend/architecture")
 TAGS = DOCS / "GHERKIN_TAGS.md"
 CONVENTIONS = DOCS / "GHERKIN_CONVENTIONS.md"
 SCHEMA = pathlib.Path("governance/schemas/behavior_contract.schema.json")

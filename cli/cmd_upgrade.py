@@ -25,6 +25,7 @@ from .install_common import (
     reconcile_legacy_instruction_files,
     resolve_path_scoped_dests,
     retire_pre_namespace_agent_files,
+    stop_on_unreadable_pack_lock,
 )
 from .manifest import load_manifest, resolve_variant_files
 from .marker import _compare_version, read_govkit_marker, write_govkit_marker
@@ -153,6 +154,8 @@ def cmd_upgrade(args: argparse.Namespace) -> None:
         print(f"\nAlready at govkit {version.GOVKIT_VERSION}. Nothing to upgrade.")
         print("Use --force to re-apply even when the version is current.")
         return
+
+    stop_on_unreadable_pack_lock(target)
 
     print(f"\nUpgrading govkit {stored_version} → {version.GOVKIT_VERSION}")
     print(f"  Agent: {agent}  Level: {stored_level}\n")

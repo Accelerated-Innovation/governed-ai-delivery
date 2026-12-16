@@ -492,7 +492,7 @@ jobs:
 
       - name: Apply --type data against a fresh tmp dir from the wheel install
         # The data install pulls from four distinct wheel locations
-        # (cli/stacks/python-dbt/, cli/docs/data/architecture/,
+        # (cli/stacks/python-dbt/, cli/ext/architecture-contracts/docs/data/architecture/,
         # cli/agents/claude-code/rules/data/, cli/agents/claude-code/claude-md/).
         # `stack list` only proves overlay.yaml shipped; this step proves the
         # rest of the data assets shipped too — a future packaging change that

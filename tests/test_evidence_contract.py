@@ -18,10 +18,12 @@ from pathlib import Path
 
 import pytest
 
+from tests.contract_sources import CONTRACTS
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 CONTRACT_PATHS = [
-    REPO_ROOT / "docs" / area / "evaluation" / "EVIDENCE_CONTRACT.md"
+    CONTRACTS / "docs" / area / "evaluation" / "EVIDENCE_CONTRACT.md"
     for area in ("backend", "ui")
 ]
 

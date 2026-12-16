@@ -41,6 +41,8 @@ from cli.cmd_upgrade import cmd_upgrade
 from cli.headers import parse_editable_header
 from cli.overlay import list_overlays
 
+from tests.contract_sources import CONTRACTS
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 STACK_DOC = "docs/backend/architecture/TECH_STACK.md"
@@ -59,7 +61,7 @@ class TestPremise:
         for overlay in list_overlays():
             for doc in overlay.docs:
                 src = overlay.root / doc["src"]
-                dest = REPO_ROOT / doc["dest"]
+                dest = CONTRACTS / doc["dest"]
                 if not src.is_file() or not dest.is_file():
                     continue
                 if _sha(src.read_text(encoding="utf-8")) != _sha(
@@ -170,6 +172,7 @@ def bundle(tmp_path, monkeypatch):
     repo = _make_repo(tmp_path)
     monkeypatch.setattr("cli.paths.AGENTS_DIR", repo / "agents")
     monkeypatch.setattr("cli.paths.REPO_ROOT", repo)
+    monkeypatch.setattr("cli.paths.EXTENSION_PACKS_DIR", repo / "extensions")
     monkeypatch.setattr("cli.overlay.STACKS_DIR", repo / "stacks")
     monkeypatch.setattr("cli.version.GOVKIT_VERSION", "0.2.0")
     return repo
