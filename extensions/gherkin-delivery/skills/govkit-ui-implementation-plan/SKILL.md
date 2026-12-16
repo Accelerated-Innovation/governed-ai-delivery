@@ -27,7 +27,7 @@ or business logic in Next.js server code.
 
 ## Project contracts that are not installed
 
-This skill reads project contracts: architecture and evaluation documents under `docs/`, and in some projects `.govkit/skill_context.yaml`. A project set up with `govkit pack` alone does not hold them yet. If one of those contracts does not exist:
+This skill reads project contracts: architecture and evaluation documents under `docs/`, templates and schemas under `governance/`, and in some projects `.govkit/skill_context.yaml`. A project set up with `govkit pack` alone does not hold them yet. If one of those contracts does not exist:
 
 - Say which file is missing before you continue.
 - Work from the files that exist and from the code.
@@ -35,6 +35,7 @@ This skill reads project contracts: architecture and evaluation documents under 
 - State in your output that the missing contract was not checked.
 - Where this skill asks you to confirm something against a missing contract, or to compare a result with a scale it defines, write "not checked". Do not confirm it and do not report it as passed.
 - A step that this skill allows only after such a check is not allowed yet. Ask the person whether to go on.
+- A missing `.govkit/skill_context.yaml` is not an empty one. Take no default from it, such as a single service or a source root: find the layout in the code, and say that you did.
 
 This section covers only those contracts. It does not cover a file under `features/`: when one is missing, do what the rest of this skill says, and ask for the file when the skill says nothing.
 
