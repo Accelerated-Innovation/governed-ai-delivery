@@ -92,11 +92,8 @@ for agent, layout in AGENT_LAYOUTS.items():
             )
             assert verify_lock(target).ready
             # Project files (#352): the wheel's own bytes at the stated destinations.
-            written = {
-                f.install_to: f
-                for f in pack.files
-                if f.install_to and (not f.project_types or "api" in f.project_types)
-            }
+            # This profile states no stack, so no stack file is written.
+            written = {f.install_to: f for f in pack.files if f.written_for("api", None)}
             assert bool(written) is (pack.id == "architecture-contracts"), pack.id
             for destination, resource in written.items():
                 assert (target / destination).read_bytes() == resource.content, destination
@@ -104,6 +101,8 @@ for agent, layout in AGENT_LAYOUTS.items():
                 assert len(written) > 30, len(written)
                 assert "docs/backend/architecture/BOUNDARIES.md" in written
                 assert not (target / "docs/backend/architecture/TECH_STACK.md").exists()
+                assert not (target / "governance/backend/go-arch-lint-reference.yml").exists()
+                assert "no stack" in " ".join(preview.get("notices", []))
                 assert not (target / "docs/data").exists() and not (target / "docs/ui").exists()
             for skill in pack.skills:
                 native = target / layout.skills_dir / skill.install_as / "SKILL.md"
