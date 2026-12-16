@@ -90,7 +90,8 @@ def test_fixed_allowlist_supports_applicable_and_inapplicable_workflows(tmp_path
 
 def test_runtime_rejects_replayed_lock_from_another_resolver_version(tmp_path, monkeypatch):
     target, trusted, base, req, _ = fixture(tmp_path)
-    upgraded = "0.21.2"
+    # Any other version every bundled pack accepts.
+    upgraded = "99.0.0"
     artifact = render_pipeline(
         compose_catalog(
             load_profile(trusted / ".govkit/profile.yaml"),

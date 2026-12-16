@@ -172,7 +172,7 @@ def run_pilot(workspace, agent):
         )
         assert check["state"] == "fail" and check["execution"] == "executed"
         service.write_bytes(original)
-        apply_install(preview_install(source, trusted, bundled_catalog(), govkit_version="0.21.2"))
+        apply_install(preview_install(source, trusted, bundled_catalog(), govkit_version="99.0.0"))
         stale = subprocess.run(
             ["bash", "-c", script], env=env, cwd=workspace, capture_output=True, text=True
         )

@@ -251,7 +251,7 @@ def test_all_shipped_packs_and_independent_capability_combinations_resolve():
         (["application-governance", "llm-evaluation"], "gherkin-delivery"),
         (["application-governance", "gherkin-delivery"], "llm-evaluation"),
     ]:
-        result = resolve_packs(profile(combination), catalog, govkit_version="0.21.1")
+        result = resolve_packs(profile(combination), catalog, govkit_version=GOVKIT_VERSION)
         assert result.ready
         assert absent not in {cap for pack in result.packs for cap in pack.provides}
 

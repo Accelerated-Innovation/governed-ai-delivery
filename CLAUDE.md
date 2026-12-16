@@ -113,7 +113,7 @@ A change is rarely one file. Changing a schema means updating starter templates 
 - **No change without the keys.** `skills_left` and a preview's `notices` exist only when there is something to state. Keep other locks and previews byte-identical.
 - **`expand_skill_tokens` is replayed by locks now.** A change that alters a typed skill's bytes needs a renderer version.
 - **`govkit extension add` skips a skill with either key,** also with `--force`.
-- **Owed at the next release.** Raise the pack's `govkit_min_version` to the release that first reads the two keys (ADR 0046). An older GovKit would install all six skills unrendered.
+- **The pack needs GovKit 0.25.0,** the first version that reads the two keys (ADR 0046). Do not lower its `govkit_min_version`: an older GovKit would install all six skills unrendered.
 - **Not done.** The architecture contracts and `.govkit/skill_context.yaml` are installed only by `govkit apply`; the skills' section `## Project contracts that are not installed` covers their absence. Nothing removes the level install's skills.
 - **Keep aligned.** The manifest, the pack README, both schemas, `tests/test_pack_typed_skills.py`, `tests/test_gherkin_delivery_planning.py` and `tests/wheel_pack_smoke.py`.
 
