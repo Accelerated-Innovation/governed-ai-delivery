@@ -202,6 +202,77 @@ for agent, layout in AGENT_LAYOUTS.items():
                 (moved / "preflight.md").write_text(f"```yaml\n{omitted}```\n")
                 subprocess.run(check, check=True, capture_output=True, text=True)
             installs += 1
+# A project file (#352, ADR 0047): a local pack given with --source, through the
+# wheel's own command and schemas. Written when absent, left once edited.
+with tempfile.TemporaryDirectory() as directory:
+    source, target = Path(directory) / "contracts", Path(directory) / "consumer"
+    destination = "docs/backend/architecture/BOUNDARIES.md"
+
+    def write_pack(version, body):
+        (source / "contracts").mkdir(parents=True, exist_ok=True)
+        (source / "contracts/BOUNDARIES.md").write_text(body)
+        manifest = {
+            "id": "wheel-contracts",
+            "name": "wheel-contracts",
+            "version": version,
+            "govkit_min_version": "0.0.0",
+            "extension_type": "skills",
+            "contract_sets": [],
+            "capability_pack": {
+                "schema_version": 1,
+                "provides": ["wheel-contracts"],
+                "requires": [],
+                "conflicts": [],
+                "resources": [
+                    {
+                        "path": "contracts/BOUNDARIES.md",
+                        "kind": "contract",
+                        "install_to": destination,
+                        "project_types": ["api"],
+                    }
+                ],
+            },
+        }
+        (source / "manifest.yaml").write_text(yaml.safe_dump(manifest))
+
+    def pack(action):
+        done = subprocess.run(
+            command + [action, "--target", str(target), "--source", str(source), "--json"],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        return {op["path"]: op["action"] for op in json.loads(done.stdout)["operations"]}
+
+    (target / ".govkit").mkdir(parents=True)
+    profile = parse_profile(
+        {
+            "schema_version": 1,
+            "source": {"reference": "policy.md", "authority": "accepted"},
+            "repository": {"id": "wheel-fixture", "project_type": "api"},
+            "integrations": {"agent": "claude-code"},
+            "capabilities": [{"id": "wheel-contracts"}],
+            "policy": {"source": {"reference": "policy.md", "authority": "accepted"}},
+        }
+    )
+    (target / ".govkit/profile.yaml").write_text(json.dumps(profile.document))
+    write_pack("1.0.0", "# Boundaries\n")
+    assert pack("preview")[destination] == "write"
+    assert not (target / destination).exists()
+    assert pack("apply")[destination] == "write"
+    assert (target / destination).read_text() == "# Boundaries\n"
+    (target / destination).write_text("# Boundaries\n\nOur own rule.\n")
+    write_pack("1.1.0", "# Boundaries, revised\n")
+    assert pack("apply")[destination] == "left"
+    assert (target / destination).read_text() == "# Boundaries\n\nOur own rule.\n"
+    verified = subprocess.run(
+        command + ["verify", "--target", str(target), "--json"],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    report = json.loads(verified.stdout)
+    assert report["ready"] and report["project_files"] == {destination: "left"}
 print(
     f"Pack wheel smoke passed: {len(catalog)} packs, {installs} installs across 3 agents, {refusals} refusals for an unsupported agent, 2 profiles, portable references and independent checks"
 )

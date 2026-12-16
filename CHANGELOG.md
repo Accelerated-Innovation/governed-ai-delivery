@@ -10,6 +10,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- **A pack resource may be a project file** (#352, increment C1, ADR 0047).
+  A resource entry may state `install_to`, a destination in the project, and
+  `project_types`.
+  - `govkit pack` writes the file when it is absent and replaces it only
+    while it is unedited. An edited or pre-existing file is `left`, which
+    never stops an apply.
+  - The lock records the destination and digest under `project_files` and
+    does not own the file. `govkit pack verify` reports a state for each and
+    never drift.
+  - No bundled pack uses the keys yet, and a pack that states neither
+    installs, locks and previews exactly as before.
+
 - **The planning skills install through the `gherkin-delivery` pack** (#320).
   A project set up with `govkit profile` and `govkit pack` now receives the
   architecture-preflight, spec-planning and implementation-plan skills, for

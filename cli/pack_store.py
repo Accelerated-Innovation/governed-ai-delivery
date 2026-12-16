@@ -38,6 +38,9 @@ from .schema_validation import (
 from .skill_templating import expand_skill_tokens
 
 _LOCK = ".govkit/pack-lock.json"
+# Operations that write nothing: an owned resource already in place, and a
+# project file that is current or left (ADR 0047).
+_UNWRITTEN = ("preserve", "current", "left")
 _PROFILE = ".govkit/profile.yaml"
 
 
@@ -87,6 +90,9 @@ class PackPreview:
 class LockVerification:
     agent: str | None
     decisions: tuple[PackDecision, ...]
+    # (destination, state) for each project file of the lock (ADR 0047). A
+    # state is never a decision: the lock does not own these files.
+    project_files: tuple[tuple[str, str], ...] = ()
 
     @property
     def ready(self):
@@ -118,6 +124,49 @@ def _existing(target: Path, relative: str) -> bytes | None:
 def _for_this_project(skill, project_type: str | None) -> bool:
     """Whether the profile's project type selects the skill (ADR 0046)."""
     return not skill.project_types or project_type in skill.project_types
+
+
+# The states of a project file (ADR 0047). A public contract: add, never rename.
+PROJECT_FILE_STATES = ("write", "update", "current", "left")
+
+
+def _project_files(profile: ProjectProfile, resolution: PackResolution) -> dict:
+    """Destination -> (bytes, owning pack) for each project file the selected
+    packs install for this project type. From the manifests and the profile
+    alone: the project's own files are never read here."""
+    project_type = profile.repository.integrations.project_type
+    found = {}
+    for pack in resolution.packs:
+        for item in pack.files:
+            if item.install_to is None or not _for_this_project(item, project_type):
+                continue
+            if item.install_to in found:
+                # Resolution reports this; never let one pack win silently.
+                raise PackError(f"Two packs write the project file {item.install_to}")
+            found[item.install_to] = (item.content, pack.id)
+    return found
+
+
+def _held(target: Path, relative: str) -> tuple[bytes | None, bool]:
+    """The bytes at a project file's destination, and whether it can be
+    written there. A link on the way, a folder or another kind of file is not
+    an error for a project file: it is left."""
+    try:
+        return _existing(target, relative), True
+    except PackError:
+        return None, False
+
+
+def _project_state(before: bytes | None, writable: bool, content: bytes, recorded) -> str:
+    """One of PROJECT_FILE_STATES. `recorded` is the digest the lock being
+    replaced holds for the destination, or None."""
+    if not writable:
+        return "left"
+    if before is None:
+        return "write"
+    if before == content:
+        return "current"
+    return "update" if recorded == content_digest(before) else "left"
 
 
 def _resources(
@@ -207,6 +256,14 @@ def _resources(
         lock["skill_rendering"] = skill_rendering
     if left:
         lock["skills_left"] = sorted(left)
+    project_files = _project_files(profile, resolution)
+    clash = sorted(project_files.keys() & files.keys())
+    if clash:
+        raise PackError(f"A project file would replace an owned resource: {clash[0]}")
+    if project_files:
+        lock["project_files"] = {
+            name: content_digest(content) for name, (content, _) in sorted(project_files.items())
+        }
     return files, owners, lock
 
 
@@ -223,6 +280,12 @@ def _notices(profile, resolution, left) -> tuple[str, ...]:
             found.append(
                 f"{pack.id}: not installed because the profile states no project type: "
                 + ", ".join(typed)
+            )
+        typed_files = sorted(f.install_to for f in pack.files if f.install_to and f.project_types)
+        if typed_files and project_type is None:
+            found.append(
+                f"{pack.id}: not written because the profile states no project type: "
+                + ", ".join(typed_files)
             )
         kept = sorted(s.install_as for s in pack.skills if s.install_as in left)
         if kept:
@@ -305,10 +368,11 @@ def preview_install(
         source_content = source.read_bytes()
         profile = load_profile(source)
         resolution = resolve_packs(profile, catalog, govkit_version=govkit_version)
-        old, old_owners = {}, {}
+        old, old_owners, recorded = {}, {}, {}
         previous_lock = _existing(target, _LOCK)
         if previous_lock is not None:
-            _, old, old_owners = _read_lock(target)
+            old_lock, old, old_owners = _read_lock(target)
+            recorded = old_lock.get("project_files", {})
         left = _left(target, profile, resolution, old)
         proposed, owners, lock = _resources(profile, resolution, left=left)
         operations = []
@@ -330,6 +394,20 @@ def preview_install(
                     before,
                     content,
                     owners.get(relative, old_owners.get(relative)),
+                )
+            )
+        # Project files: written when absent, replaced only while unedited,
+        # otherwise left. A destination that leaves the selection is not
+        # deleted, so only the proposed ones are listed.
+        for relative, (content, owner) in sorted(_project_files(profile, resolution).items()):
+            before, writable = _held(target, relative)
+            operations.append(
+                PackOperation(
+                    relative,
+                    _project_state(before, writable, content, recorded.get(relative)),
+                    before,
+                    content,
+                    owner,
                 )
             )
         lock_content = (canonical_json(lock) + "\n").encode()
@@ -392,7 +470,7 @@ def apply_install(preview: PackPreview) -> None:
         if any(op.action == "protected" for op in current.operations):
             raise PackError("Pack resources are protected; reconcile user edits explicitly")
         _accepted(current)
-        pending = [op for op in current.operations if op.action != "preserve"]
+        pending = [op for op in current.operations if op.action not in _UNWRITTEN]
         staged, completed, created_dirs, stats = {}, [], set(), {}
         try:
             for op in pending:
@@ -411,6 +489,8 @@ def apply_install(preview: PackPreview) -> None:
                 raise PackError("Stale profile source; preview again")
             _accepted(current)
             for op in current.operations:
+                if op.action == "left":
+                    continue  # Nothing is written there, and it may not be readable.
                 if _existing(preview.target, op.path) != op.before:
                     raise PackError("Stale pack destination; preview again")
             for op in pending:
@@ -465,7 +545,16 @@ def _verify_lock_snapshot(
                         "resource-drift", (relative,), "Missing or modified installed resource"
                     )
                 )
-        return lock, LockVerification(lock["agent"], tuple(decisions))
+        states = []
+        for relative, digest in sorted(lock.get("project_files", {}).items()):
+            before, writable = _held(target, relative)
+            if not writable:
+                states.append((relative, "left"))
+            elif before is None:
+                states.append((relative, "write"))
+            else:
+                states.append((relative, "current" if content_digest(before) == digest else "left"))
+        return lock, LockVerification(lock["agent"], tuple(decisions), tuple(states))
     except (OSError, DocumentError, PackError) as exc:
         return None, LockVerification(None, (PackDecision("invalid-lock", (_LOCK,), str(exc)),))
 

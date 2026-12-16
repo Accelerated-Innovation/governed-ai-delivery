@@ -84,7 +84,7 @@ def resolve_packs(
                     "Capability dependency cycle; reconcile the declared requirements",
                 )
             )
-        check_owners, skill_owners = {}, {}
+        check_owners, skill_owners, file_owners = {}, {}, {}
         for pack in selected.values():
             for kind, identifiers, owners in (
                 ("check", [c.id for c in pack.checks], check_owners),
@@ -98,6 +98,17 @@ def resolve_packs(
                         if not s.project_types or context.project_type in s.project_types
                     ],
                     skill_owners,
+                ),
+                (
+                    "project-file",
+                    # A file for another project type is not written (ADR 0047).
+                    [
+                        f.install_to
+                        for f in pack.files
+                        if f.install_to is not None
+                        and (not f.project_types or context.project_type in f.project_types)
+                    ],
+                    file_owners,
                 ),
             ):
                 for identifier in identifiers:

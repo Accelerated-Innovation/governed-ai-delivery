@@ -21,6 +21,12 @@
       "uniqueItems": true,
       "description": "Native skill names this lock does not own because a copy was already in the project when the pack was installed. Their files are not in `files`. Absent when there is none."
     },
+    "project_files": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+      "description": "Project files the selected packs install, by destination, with the digest of the bytes the pack holds for each (ADR 0047). The lock does not own them and they are not in `files`: an edited or missing one is a state, never drift. Absent when no selected pack states a destination."
+    },
     "govkit_version": {
       "type": "string",
       "minLength": 1
