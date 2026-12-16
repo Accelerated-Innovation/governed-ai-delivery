@@ -423,3 +423,25 @@ def test_a_project_file_may_not_take_the_place_of_a_resource_the_lock_owns(tmp_p
     with pytest.raises(PackError, match="owns"):
         preview_install(path, target, (load_pack(source),), govkit_version="0.25.0")
     assert (target / owned).is_file()
+
+
+@pytest.mark.skipif(os.name == "nt" or os.geteuid() == 0, reason="needs POSIX permissions")
+@pytest.mark.parametrize("held", [True, False])
+def test_a_file_in_a_folder_that_cannot_be_written_is_left(tmp_path, held):
+    """The apply stages its file in the destination's folder, or in the
+    nearest one that exists. Without write access there it could only fail."""
+    target = tmp_path / "consumer"
+    folder = target / "docs/backend"
+    folder.mkdir(parents=True)
+    if held:
+        (folder / "architecture").mkdir()
+        (target / BOUNDARIES).write_text("unedited is not the point here\n")
+        folder = folder / "architecture"
+    folder.chmod(0o555)
+    try:
+        target, preview = _preview(tmp_path)
+        assert _actions(preview)[BOUNDARIES] == "left"
+        apply_install(preview)
+        assert (target / COMMON).is_file()
+    finally:
+        folder.chmod(0o755)

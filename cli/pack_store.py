@@ -158,7 +158,12 @@ def _held(target: Path, relative: str) -> tuple[bytes | None, bool]:
         return None, False
     if before is not None and not os.access(target / relative, os.W_OK):
         return before, False
-    return before, True
+    # The apply stages its file beside the destination and creates missing
+    # folders, so the nearest folder that exists must take a new entry.
+    folder = (target / relative).parent
+    while not folder.exists():
+        folder = folder.parent
+    return before, os.access(folder, os.W_OK | os.X_OK)
 
 
 def _project_state(before: bytes | None, writable: bool, content: bytes, recorded) -> str:
