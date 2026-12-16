@@ -98,6 +98,40 @@ These skills read architecture contracts under `docs/<area>/architecture/` and `
 
 Legacy manifests are normalized from their contract capabilities, skill declarations, implementation profiles, templates and licenses. References to another `extensions/<id>/...` contract add an explicit dependency with its reference as the reason. `supported_levels` survives only as legacy provenance. New resolution does not infer a level or enable Gherkin from an LLM capability. Legacy installation commands retain their level semantics and original layouts. Legacy contract prose may still refer to that layout; the new path pins these documents as reference material rather than rewriting or accepting them as project architecture.
 
+### Resources that are project files
+
+A resource may also be written into the project, at a destination the manifest states (ADR 0047):
+
+```yaml
+resources:
+- path: contracts/BOUNDARIES.md
+  kind: contract
+  install_to: docs/backend/architecture/BOUNDARIES.md
+  project_types: [api, cli]
+```
+
+- **`install_to`.** The destination, relative to the project and never under `.govkit/`. The pack's bytes are written there with no header.
+- **`project_types`.** Optional, and only with `install_to`. The file is written only for those project types.
+- **The lock does not own the file.** It records the destination and the digest of the pack's bytes under `project_files`.
+
+`govkit pack preview` and `apply` give each project file one state:
+
+| State | Meaning |
+|---|---|
+| `write` | The file is absent. `apply` writes it |
+| `update` | The file is unedited since the pack wrote it, and the pack has a newer version. `apply` replaces it |
+| `current` | The file holds the pack's bytes |
+| `left` | The file was edited, was there before the pack, or cannot be read or written. `apply` does not touch it |
+
+- `left` never stops an apply and is not an error.
+- A project file is never deleted, also when its pack is no longer selected.
+- `govkit pack verify` lists each project file with its state and does not count an edited or missing one as drift.
+- To take the pack's version of an edited file, delete the file and apply again.
+- A file written this way is not accepted project policy. Reference it from the profile's `policy.contracts` for that.
+- `govkit extension add` does not write project files.
+
+No bundled pack uses these keys yet. `plans/CONTRACTS_THROUGH_PACKS_PLAN.md` plans the pack that will.
+
 ## Portable resources and ownership
 
 Selected manifests and declared resource closures are stored at `.govkit/packs/<id>/<digest>/`. The digest covers each relative filename and its bytes. The versioned `.govkit/pack-lock.json` records selected source/version/digest, dependency edges/reasons, the accepted profile snapshot/digest, required checks, resource hashes and owners. Local absolute source paths are never recorded. Commit the profile, lock, pinned resources and native skill copies together for offline use on another machine.

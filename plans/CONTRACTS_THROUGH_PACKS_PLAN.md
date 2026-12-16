@@ -1,6 +1,6 @@
 # Contracts through packs plan
 
-Status: planned. No increment is built. Section 9 is the record.
+Status: in progress. C1 is in review; C2 to C5 are not started. Section 9 is the record.
 Plan version: 0.4.
 Prepared: 2026-12-16.
 Baseline inspected: govkit source version 0.24.0, commit 6e1ffef.
@@ -203,7 +203,7 @@ In order. Each waits for the one before it.
 | ID | Increment | Delivers |
 |---|---|---|
 | C1 | Project-file resources | `install_to` and `project_types` on a resource; `project_files` in the lock; the four states; schemas; tests with synthetic packs; ADR 0047. No payload moves. The two risks of Section 5.9 are measured |
-| C2 | The pack and the move | `extensions/architecture-contracts/` holds the sources; level commands leave a destination the pack lock lists (Section 5.3a); the three agent manifests and the frozen-selection relocations; the pack installs the stack-neutral contracts by project type; wheel smoke for all three agents; guide and skill wording |
+| C2 | The pack and the move | `extensions/architecture-contracts/` holds the sources; level commands leave a destination the pack lock lists (Section 5.3a); `migration-preview.schema.json` and `discovery.schema.json` list operation names and must accept `write`, `current` and `left` before a bundled pack writes a project file (found in C1); the three agent manifests and the frozen-selection relocations; the pack installs the stack-neutral contracts by project type; wheel smoke for all three agents; guide and skill wording |
 | C3 | Stack documents | `stacks` on a resource; selection by `repository.stack`; the notice for none or unknown |
 | C4 | Skill context from the profile | `govkit calibrate` with no marker; the typed input and its two adapters |
 | C5 | Migration and guides | A migrated level 4 project that selects the pack: every contract `left` and reported. `docs/LEGACY_MIGRATION.md`, `docs/CAPABILITY_ONBOARDING.md` and #220 brought up to date |
@@ -227,7 +227,7 @@ In order. Each waits for the one before it.
 
 | ID | Issue | State | Evidence |
 |---|---|---|---|
-| C1 | #352 | not started | |
+| C1 | #352 | in review | `install_to` and `project_types` on a resource; `project_files` in the lock; the states `write`, `update`, `current` and `left`; `duplicate-project-file`; both manifest schemas and the lock schema; `tests/test_pack_project_files.py`; a scenario in the wheel pack smoke; ADR 0047. Measured: the moved files fit the wheel path budget (100 of 116), and a level install after the bundled pack leaves the lock verifying. Found: a level install rewrites a pack skill that keeps a `{{docs_area}}` token |
 | C2 | #352 | not started | |
 | C3 | #352 | not started | |
 | C4 | #352 | not started | |

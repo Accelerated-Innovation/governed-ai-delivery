@@ -33,6 +33,12 @@ def cmd_pack(args: argparse.Namespace) -> None:
                             "ready": result.ready,
                             "agent": result.agent,
                             "decisions": [asdict(d) for d in result.decisions],
+                            # Present only when the lock lists project files.
+                            **(
+                                {"project_files": dict(result.project_files)}
+                                if result.project_files
+                                else {}
+                            ),
                         }
                     )
                 )
@@ -40,6 +46,8 @@ def cmd_pack(args: argparse.Namespace) -> None:
                 print("Pack resources verified." if result.ready else "Pack verification failed.")
                 for decision in result.decisions:
                     print(f"[{decision.code}] {', '.join(decision.subjects)}: {decision.message}")
+                for path, state in result.project_files:
+                    print(f"  project file {state}: {path}")
             if not result.ready:
                 sys.exit(1)
             return

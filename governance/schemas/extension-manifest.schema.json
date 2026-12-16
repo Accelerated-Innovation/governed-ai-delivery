@@ -112,12 +112,26 @@
                   "example",
                   "reference"
                 ]
+              },
+              "install_to": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^(?!\\.govkit/)[^\\\\:\\s][^\\\\:]*$",
+                "description": "Where `govkit pack` writes the resource in the project, as a project file: written when absent, replaced only while unedited, never owned by the lock (ADR 0047). Absent: the resource is pinned only."
+              },
+              "project_types": {
+                "type": "array",
+                "items": { "enum": ["api", "cli", "data", "ui-react", "ui-angular", "ui-nextjs"] },
+                "minItems": 1,
+                "uniqueItems": true,
+                "description": "The project types a project file is for. Absent: every project type. Only with `install_to`."
               }
             },
             "required": [
               "path",
               "kind"
             ],
+            "dependentRequired": { "project_types": ["install_to"] },
             "additionalProperties": false
           },
           "uniqueItems": true

@@ -347,3 +347,29 @@ def test_two_skills_for_this_project_type_are_still_a_duplicate(tmp_path):
 
 def test_no_project_type_selects_neither_so_nothing_is_a_duplicate(tmp_path):
     assert _duplicates(tmp_path, None, ["api", "cli"]) == []
+
+
+# --- a level command after a pack (#352, plan Section 5.9) -----------------------
+
+
+def test_a_level_install_rewrites_a_pack_skill_that_still_holds_a_token(tmp_path):
+    """A known limit, recorded and not wanted (ADR 0047). `govkit apply`
+    renders every `.md` under the agent's skills folder again. A pack skill
+    for every project type is installed as written, so one that holds a
+    `{{docs_area}}` token is changed and the lock then reports drift. No
+    bundled pack ships such a skill."""
+    import argparse
+
+    from cli.cmd_apply import cmd_apply
+
+    target, _, _, preview = _install(tmp_path, "api")
+    apply_install(preview)
+    assert verify_lock(target).ready
+    cmd_apply(
+        argparse.Namespace(
+            agent="claude-code", level="4", type="api", ci="github", stack=None,
+            target=str(target), force=False, yes=True, dry_run=False,
+        )
+    )  # fmt: skip
+    drift = verify_lock(target).decisions
+    assert [d.subjects for d in drift] == [(".claude/skills/sample-always/SKILL.md",)]

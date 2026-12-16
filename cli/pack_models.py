@@ -39,6 +39,11 @@ class PackFile:
     path: str
     content: bytes
     kind: str
+    # Where the resource is also written as a project file (ADR 0047). None:
+    # it is pinned only.
+    install_to: str | None = None
+    # The project types a project file is for. Empty: every project type.
+    project_types: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

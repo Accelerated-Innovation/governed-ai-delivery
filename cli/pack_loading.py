@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path, PurePosixPath, PureWindowsPath
 
 from packaging.specifiers import InvalidSpecifier, SpecifierSet
@@ -98,6 +99,29 @@ def _skill(entry: dict) -> PackSkill:
     return PackSkill(entry["path"], entry["install_as"], tuple(types), level_install)
 
 
+def _project_file(resource: dict) -> tuple[str | None, tuple[str, ...]]:
+    """Where a resource is written as a project file, and for which project
+    types (ADR 0047). Checked here as well as by the schema: a manifest pinned
+    in a lock is read through this path too."""
+    destination = resource.get("install_to")
+    types = resource.get("project_types", [])
+    if destination is None:
+        if "project_types" in resource:
+            raise PackError(f"Resource {resource['path']} names project types but no destination")
+        return None, ()
+    safe_relative(destination)
+    if destination.split("/")[0] == ".govkit":
+        raise PackError(f"A project file may not be written under .govkit/: {destination}")
+    if "project_types" in resource and (
+        not isinstance(types, list)
+        or not types
+        or len(set(types)) != len(types)
+        or any(t not in TYPE_AREA for t in types)
+    ):
+        raise PackError(f"Resource {resource['path']} names project types that cannot be used")
+    return destination, tuple(types)
+
+
 def load_pack(root: Path, *, source_kind: str = "local") -> PackSnapshot:
     root = root.absolute()
     try:
@@ -132,6 +156,9 @@ def load_pack(root: Path, *, source_kind: str = "local") -> PackSnapshot:
             if len(set(identifiers)) != len(identifiers):
                 raise PackError(f"Duplicate {kind} identifier in {identifier}")
         files = {}
+        # Kept apart from `files`: a later entry for the same path, such as a
+        # skill's own file, must not lose the destination.
+        project_files = {}
 
         def include(relative: str, kind: str) -> None:
             path = contained_file(root, relative)
@@ -140,6 +167,19 @@ def load_pack(root: Path, *, source_kind: str = "local") -> PackSnapshot:
         include("manifest.yaml", "manifest")
         for resource in block.get("resources", []):
             include(resource["path"], resource["kind"])
+            destination, types = _project_file(resource)
+            if destination is None:
+                continue
+            if resource["path"] in project_files:
+                # The later entry would replace the earlier one without a word.
+                raise PackError(
+                    f"Resource {resource['path']} in {identifier} states more than one destination"
+                )
+            if destination in {d for d, _ in project_files.values()}:
+                raise PackError(
+                    f"Duplicate project file destination in {identifier}: {destination}"
+                )
+            project_files[resource["path"]] = (destination, types)
         for skill in skills:
             skill_path = safe_relative(skill.path)
             include(f"{skill_path}/SKILL.md", "skill")
@@ -154,7 +194,14 @@ def load_pack(root: Path, *, source_kind: str = "local") -> PackSnapshot:
             include(check.path, "check")
         for license_file in manifest.get("origin", {}).get("license_files", []):
             include(license_file, "license")
-        ordered = tuple(files[key] for key in sorted(files))
+        ordered = tuple(
+            replace(
+                files[key], install_to=project_files[key][0], project_types=project_files[key][1]
+            )
+            if key in project_files
+            else files[key]
+            for key in sorted(files)
+        )
         digest = content_digest(
             canonical_json({f.path: content_digest(f.content) for f in ordered}).encode()
         )

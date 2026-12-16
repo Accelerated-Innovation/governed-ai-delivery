@@ -117,6 +117,20 @@ A change is rarely one file. Changing a schema means updating starter templates 
 - **Not done.** The architecture contracts and `.govkit/skill_context.yaml` are installed only by `govkit apply`; the skills' section `## Project contracts that are not installed` covers their absence. Nothing removes the level install's skills.
 - **Keep aligned.** The manifest, the pack README, both schemas, `tests/test_pack_typed_skills.py`, `tests/test_gherkin_delivery_planning.py` and `tests/wheel_pack_smoke.py`.
 
+### Project files from a pack
+
+A pack resource may state `install_to` and be written into the project (#352, ADR 0047). `plans/CONTRACTS_THROUGH_PACKS_PLAN.md` is the plan; C1 built the mechanism and no bundled pack uses it yet.
+
+- **The lock does not own a project file.** It is never in `files` or `owners`, never `protected` and never drift. `project_files` holds the digest of the pack's bytes.
+- **`project_files` comes from the manifests and the profile alone.** Do not record there what was found in the project: the lock must replay.
+- **Four states:** `write`, `update`, `current`, `left`. `update` only when the file's bytes equal the digest the replaced lock recorded. They and `duplicate-project-file` are a public contract: add, never rename.
+- **`left` never stops an apply,** and a project file is never deleted.
+- **No header is added.** The bytes written are the pack's.
+- **No key, no change.** Keep every other lock, preview and verify report byte-identical.
+- **Not built yet.** Level commands do not leave a destination the lock lists (plan decision C-D11, increment C2). Until then no bundled pack may write a file at a path the level install governs.
+- **A known limit, pinned by a test.** A level install rewrites a pack skill for every project type that still holds a `{{docs_area}}` token. Do not ship one in a bundled pack.
+- **Keep aligned.** Both manifest schemas, the lock schema, `tests/test_pack_project_files.py` and the project-file scenario in `tests/wheel_pack_smoke.py`.
+
 ### The loop-engineering pack
 
 `extensions/loop-engineering/` is an opt-in pack of guidance for working in rounds: on a feature against `govkit conform --feature`, and on a pull request against the project's GovKit check. See `plans/LOOP_READY_GATES_PLAN.md` (L11) and `docs/CAPABILITY_PACKS.md`.

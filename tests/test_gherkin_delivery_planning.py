@@ -90,7 +90,9 @@ def test_the_manifest_states_each_planning_skill_once_with_its_project_types():
 
 @pytest.mark.parametrize("agent", AGENTS)
 @pytest.mark.parametrize("project_type", sorted(TYPE_AREA))
-def test_a_profile_only_project_gets_the_planning_skills_for_its_type(tmp_path, agent, project_type):
+def test_a_profile_only_project_gets_the_planning_skills_for_its_type(
+    tmp_path, agent, project_type
+):
     preview = _preview(tmp_path, project_type, agent)
     assert preview.resolution.ready and preview.notices == ()
     apply_install(preview)
@@ -184,3 +186,20 @@ def test_the_ui_checklist_paths_follow_the_projects_source_root():
     text = _skill_text("govkit-ui-implementation-plan")
     order = text[text.index("## Implementation Order") : text.index("### 1. Types")]
     assert "source root" in order and "`src/`" in order
+
+
+# --- a level command after the pack (#352, plan Section 5.9) ---------------------
+
+
+@pytest.mark.parametrize("agent", AGENTS)
+@pytest.mark.parametrize("project_type", ["api", "data", "ui-nextjs"])
+def test_a_level_install_after_the_pack_leaves_the_packs_skills_equal_to_the_lock(
+    tmp_path, agent, project_type
+):
+    """`govkit apply` renders every skill in the agent's folder again. The
+    pack's planning skills are already written for the project type, so their
+    bytes do not change and the lock still verifies."""
+    apply_install(_preview(tmp_path, project_type, agent))
+    assert verify_lock(tmp_path).ready
+    _level_four(tmp_path, agent, project_type)
+    assert verify_lock(tmp_path).ready
