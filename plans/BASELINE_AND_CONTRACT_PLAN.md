@@ -1,6 +1,6 @@
 # Baseline and contract plan
 
-Status: every increment is merged or closed. B1 to B7, B6a, B9 and B10 are merged; B8 is closed as not needed (D24); #319 and #320 are merged. Installing the architecture contracts through a pack is not planned here yet (D30). Section 9 is the record.
+Status: every increment is merged or closed. B1 to B7, B6a, B9 and B10 are merged; B8 is closed as not needed (D24); #319 and #320 are merged. Installing the architecture contracts through a pack (D30) is planned in `plans/CONTRACTS_THROUGH_PACKS_PLAN.md` (#352). Section 9 is the record.
 Plan version: 0.6.
 Prepared: 2026-12-09. Revised: 2026-12-10 (D15 to D22, Section 5.7).
 Baseline inspected: govkit 0.24.0, commit 649b097; `discovery-engine` `main` after its pull request 335, read-only.
