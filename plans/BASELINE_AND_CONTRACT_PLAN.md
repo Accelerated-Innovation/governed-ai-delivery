@@ -1,6 +1,6 @@
 # Baseline and contract plan
 
-Status: in progress. B1 to B7, B6a, B9 and B10 are merged; B8 is closed as not needed (D24); #319 is merged; #320 is in review. Installing the architecture contracts through a pack is not planned here yet (D30). Section 9 is the record.
+Status: every increment is merged or closed. B1 to B7, B6a, B9 and B10 are merged; B8 is closed as not needed (D24); #319 and #320 are merged. Installing the architecture contracts through a pack is not planned here yet (D30). Section 9 is the record.
 Plan version: 0.6.
 Prepared: 2026-12-09. Revised: 2026-12-10 (D15 to D22, Section 5.7).
 Baseline inspected: govkit 0.24.0, commit 649b097; `discovery-engine` `main` after its pull request 335, read-only.
@@ -281,4 +281,4 @@ Three engine packages already merged (the engine's pull request 335) are in step
 | — | #317 | merged (pull request 330) | Reproduced: the bound output directory refused any `..`. A `..` is now accepted where it names the same directory read as text and followed on disk |
 | — | #318 | merged (pull request 332) | The refusal is deliberate (ADR 0002); the message and the guide now name the supported step. |
 | — | #319 | merged (pull request 348) | `artifact_references.py`: a `{feature}` path segment in an artifact reference stands for each judged feature; no judged feature is unknown (`feature-not-selected`); a literal configuration is unchanged. ADR 0045 |
-| — | #320 | in review | `gherkin-delivery` 1.1.0 carries the six planning skills, chosen by project type and written for the docs area; a level-installed copy is left and reported (`skills_left`); `extension add` skips them. ADR 0046. The architecture contracts are not installed by a pack yet |
+| — | #320 | merged (pull request 349) | `gherkin-delivery` 1.1.0 carries the six planning skills, chosen by project type and written for the docs area; a level-installed copy is left and reported (`skills_left`); `extension add` skips them. ADR 0046. Review follow-up in the same pull request: a skill for another project type is not a `duplicate-skill`; `extension add` counts a skipped skill's name when it rewrites references; the missing-contract section confirms nothing unchecked, asks before a gated step and covers `governance/` files and a missing `skill_context.yaml`. Owed at the next release: raise the pack's `govkit_min_version`. Left for a decision: four findings in unchanged skill text (no stop in implementation-plan for a blocked preflight, no preflight outcome in UI spec-planning, and the Next.js hooks and literal `src/` paths in the UI implementation checklist). The architecture contracts are not installed by a pack yet |
