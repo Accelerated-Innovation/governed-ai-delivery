@@ -121,7 +121,7 @@ resources:
 | `write` | The file is absent. `apply` writes it |
 | `update` | The file is unedited since the pack wrote it, and the pack has a newer version. `apply` replaces it |
 | `current` | The file holds the pack's bytes |
-| `left` | The file was edited, was there before the pack, or cannot be written. `apply` does not touch it |
+| `left` | The file was edited, was there before the pack, or cannot be read or written. `apply` does not touch it |
 
 - `left` never stops an apply and is not an error.
 - A project file is never deleted, also when its pack is no longer selected.

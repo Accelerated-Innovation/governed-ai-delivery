@@ -14,7 +14,7 @@ This increment adds the mechanism only. No bundled pack uses it yet.
 
 1. **A resource entry may state `install_to`,** a destination in the project. `govkit pack` then also writes the resource there, as a project file. A resource without it is pinned only, as before.
 2. **A resource entry may state `project_types`,** only together with `install_to`. The file is written only when the accepted profile's `repository.project_type` is one of them. A profile with no project type gets no typed file, and the preview says so.
-3. **The destination is checked.** It is relative, inside the project and not under `.govkit/`. One pack states a destination once. Two selected packs that write the same destination for the project's type are unresolved, with the code `duplicate-project-file`.
+3. **The destination is checked.** It is relative, inside the project and not under `.govkit/`. One pack states a destination once, and one source file states at most one destination. A destination that the lock being replaced owns as a resource is refused: one apply would otherwise both remove it and count it as a project file. Two selected packs that write the same destination for the project's type are unresolved, with the code `duplicate-project-file`. The preview is still built, so the report states it; the apply is refused.
 4. **The bytes written are the pack's bytes.** No header is added.
 5. **The lock does not own a project file.** It records `project_files`: each destination with the digest of the bytes the pack holds for it. The map comes from the pinned manifests and the profile alone, so the lock still replays. The file is not in `files` or `owners`.
 6. **A preview gives each project file one state:**
@@ -26,7 +26,7 @@ This increment adds the mechanism only. No bundled pack uses it yet.
    | `current` | The file's bytes equal the pack's bytes | does nothing |
    | `left` | Anything else | does nothing |
 
-7. **`left` never stops an apply.** It covers an edited file, a file that was there before the pack, and a destination that is a folder, another kind of file or behind a link.
+7. **`left` never stops an apply.** It covers an edited file, a file that was there before the pack, a file that cannot be read or has no write permission, and a destination that is a folder, another kind of file or behind a link.
 8. **A file that already holds the pack's exact bytes is `current`** and is from then on treated as one the pack wrote (C-D12). The two cases cannot be told apart from the bytes.
 9. **A destination that leaves the selection is not deleted** (C-D7).
 10. **`govkit pack verify` reports a state for each project file and never drift** (C-D8). A missing file is `write`: the next apply writes it. The JSON report gains `project_files` only when the lock lists any.

@@ -170,6 +170,11 @@ def load_pack(root: Path, *, source_kind: str = "local") -> PackSnapshot:
             destination, types = _project_file(resource)
             if destination is None:
                 continue
+            if resource["path"] in project_files:
+                # The later entry would replace the earlier one without a word.
+                raise PackError(
+                    f"Resource {resource['path']} in {identifier} states more than one destination"
+                )
             if destination in {d for d, _ in project_files.values()}:
                 raise PackError(
                     f"Duplicate project file destination in {identifier}: {destination}"

@@ -140,32 +140,36 @@ def _project_files(profile: ProjectProfile, resolution: PackResolution) -> dict:
         for item in pack.files:
             if item.install_to is None or not _for_this_project(item, project_type):
                 continue
-            if item.install_to in found:
-                # Resolution reports this; never let one pack win silently.
-                raise PackError(f"Two packs write the project file {item.install_to}")
-            found[item.install_to] = (item.content, pack.id)
+            # Two packs for one destination is `duplicate-project-file` in the
+            # resolution, which stops the apply. The preview must still be
+            # built to say so, so the first is shown and nothing is raised.
+            found.setdefault(item.install_to, (item.content, pack.id))
     return found
 
 
 def _held(target: Path, relative: str) -> tuple[bytes | None, bool]:
     """The bytes at a project file's destination, and whether it can be
-    written there. A link on the way, a folder or another kind of file is not
-    an error for a project file: it is left."""
+    written there. A link on the way, a folder, another kind of file, or a
+    file that cannot be read or written is not an error for a project file:
+    it is left."""
     try:
-        return _existing(target, relative), True
-    except PackError:
+        before = _existing(target, relative)
+    except (OSError, PackError):
         return None, False
+    if before is not None and not os.access(target / relative, os.W_OK):
+        return before, False
+    return before, True
 
 
 def _project_state(before: bytes | None, writable: bool, content: bytes, recorded) -> str:
     """One of PROJECT_FILE_STATES. `recorded` is the digest the lock being
     replaced holds for the destination, or None."""
+    if before is not None and before == content:
+        return "current"
     if not writable:
         return "left"
     if before is None:
         return "write"
-    if before == content:
-        return "current"
     return "update" if recorded == content_digest(before) else "left"
 
 
@@ -399,7 +403,15 @@ def preview_install(
         # Project files: written when absent, replaced only while unedited,
         # otherwise left. A destination that leaves the selection is not
         # deleted, so only the proposed ones are listed.
-        for relative, (content, owner) in sorted(_project_files(profile, resolution).items()):
+        project_files = _project_files(profile, resolution)
+        taken = sorted(project_files.keys() & old.keys())
+        if taken:
+            # One path would get a removal and a project file in one apply.
+            raise PackError(
+                f"A project file may not replace a resource the lock owns: {taken[0]}; "
+                "apply without it first"
+            )
+        for relative, (content, owner) in sorted(project_files.items()):
             before, writable = _held(target, relative)
             operations.append(
                 PackOperation(
@@ -548,12 +560,10 @@ def _verify_lock_snapshot(
         states = []
         for relative, digest in sorted(lock.get("project_files", {}).items()):
             before, writable = _held(target, relative)
-            if not writable:
-                states.append((relative, "left"))
-            elif before is None:
-                states.append((relative, "write"))
+            if before is not None and content_digest(before) == digest:
+                states.append((relative, "current"))
             else:
-                states.append((relative, "current" if content_digest(before) == digest else "left"))
+                states.append((relative, "write" if writable and before is None else "left"))
         return lock, LockVerification(lock["agent"], tuple(decisions), tuple(states))
     except (OSError, DocumentError, PackError) as exc:
         return None, LockVerification(None, (PackDecision("invalid-lock", (_LOCK,), str(exc)),))

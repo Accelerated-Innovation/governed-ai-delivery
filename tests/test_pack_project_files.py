@@ -330,3 +330,96 @@ def test_two_selected_packs_may_not_write_the_same_project_file(tmp_path):
 
 def test_a_file_for_another_project_type_collides_with_nothing(tmp_path):
     assert _two_packs(tmp_path, "api", ["ui-react"]) == []
+
+
+# --- review of pull request 356 --------------------------------------------------
+
+
+def test_one_source_may_not_state_two_destinations(tmp_path):
+    """The second entry would replace the first, and a project of the first
+    entry's type would get neither file."""
+    twice = [
+        {
+            "path": "contracts/BOUNDARIES.md",
+            "kind": "contract",
+            "install_to": "docs/api/BOUNDARIES.md",
+            "project_types": ["api"],
+        },
+        {
+            "path": "contracts/BOUNDARIES.md",
+            "kind": "contract",
+            "install_to": "docs/cli/BOUNDARIES.md",
+            "project_types": ["cli"],
+        },
+    ]
+    with pytest.raises(PackError, match="contracts/BOUNDARIES.md"):
+        load_pack(make(tmp_path / "source", resources=twice))
+
+
+def test_a_preview_reports_two_packs_that_write_one_file_and_apply_refuses(tmp_path):
+    def one(pack_id):
+        return load_pack(
+            make(tmp_path / pack_id, pack_id=pack_id, resources=_resource(install_to=BOUNDARIES))
+        )
+
+    target = tmp_path / "consumer"
+    path = write_profile(target, project("api", ("first", "second")))
+    preview = preview_install(path, target, (one("first"), one("second")), govkit_version="0.25.0")
+    assert [d.code for d in preview.resolution.decisions] == ["duplicate-project-file"]
+    assert "duplicate-project-file" in preview.to_json()
+    with pytest.raises(PackError, match="unresolved"):
+        apply_install(preview)
+    assert not (target / BOUNDARIES).exists()
+
+
+@pytest.mark.skipif(os.name == "nt" or os.geteuid() == 0, reason="needs POSIX permissions")
+def test_a_file_that_cannot_be_read_is_left_and_stops_nothing(tmp_path):
+    target, preview = _preview(tmp_path)
+    apply_install(preview)
+    (target / BOUNDARIES).chmod(0o000)
+    try:
+        _, newer = _preview(tmp_path, boundaries=V2, version="1.1.0")
+        assert _actions(newer)[BOUNDARIES] == "left"
+        apply_install(newer)
+        result = verify_lock(target)
+        assert result.ready and dict(result.project_files)[BOUNDARIES] == "left"
+    finally:
+        (target / BOUNDARIES).chmod(0o644)
+    assert (target / BOUNDARIES).read_text() == V1
+
+
+@pytest.mark.skipif(os.name == "nt" or os.geteuid() == 0, reason="needs POSIX permissions")
+def test_a_read_only_file_is_left_even_when_unedited(tmp_path):
+    target, preview = _preview(tmp_path)
+    apply_install(preview)
+    (target / BOUNDARIES).chmod(0o444)
+    _, newer = _preview(tmp_path, boundaries=V2, version="1.1.0")
+    assert _actions(newer)[BOUNDARIES] == "left"
+    apply_install(newer)
+    assert (target / BOUNDARIES).read_text() == V1
+
+
+def test_a_project_file_may_not_take_the_place_of_a_resource_the_lock_owns(tmp_path):
+    """Otherwise the preview holds a removal and a project file for one path,
+    and the apply deletes what the new lock says is there."""
+    source = make(tmp_path / "source", resources=[{"path": "guide.md", "kind": "advisory"}])
+    (source / "skills/plan").mkdir(parents=True)
+    (source / "skills/plan/SKILL.md").write_text("---\nname: sample-plan\ndescription: d\n---\nx\n")
+    manifest = yaml.safe_load((source / "manifest.yaml").read_text())
+    manifest["skills"] = [{"path": "skills/plan", "install_as": "sample-plan"}]
+    (source / "manifest.yaml").write_text(yaml.safe_dump(manifest))
+    target = tmp_path / "consumer"
+    path = write_profile(target, project("api"))
+    apply_install(preview_install(path, target, (load_pack(source),), govkit_version="0.25.0"))
+    owned = ".claude/skills/sample-plan/SKILL.md"
+    assert (target / owned).is_file()
+
+    del manifest["skills"]
+    manifest["version"] = "2.0.0"
+    manifest["capability_pack"]["resources"] = [
+        {"path": "contracts/GLOSSARY.md", "kind": "reference", "install_to": owned}
+    ]
+    (source / "manifest.yaml").write_text(yaml.safe_dump(manifest))
+    with pytest.raises(PackError, match="owns"):
+        preview_install(path, target, (load_pack(source),), govkit_version="0.25.0")
+    assert (target / owned).is_file()
