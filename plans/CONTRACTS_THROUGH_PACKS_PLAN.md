@@ -1,6 +1,6 @@
 # Contracts through packs plan
 
-Status: in progress. C1 is in review; C2 to C5 are not started. Section 9 is the record.
+Status: in progress. C1 is merged; C2 is in review; C3 to C5 are not started. Section 9 is the record.
 Plan version: 0.4.
 Prepared: 2026-12-16.
 Baseline inspected: govkit source version 0.24.0, commit 6e1ffef.
@@ -230,7 +230,7 @@ In order. Each waits for the one before it.
 
 | ID | Issue | State | Evidence |
 |---|---|---|---|
-| C1 | #352 | in review | `install_to` and `project_types` on a resource; `project_files` in the lock; the states `write`, `update`, `current` and `left`; `duplicate-project-file`; both manifest schemas and the lock schema; `tests/test_pack_project_files.py`; a scenario in the wheel pack smoke; ADR 0047. Measured: the moved files fit the wheel path budget (100 of 116), and a level install after the bundled pack leaves the lock verifying. Found: a level install rewrites a pack skill that keeps a `{{docs_area}}` token |
+| C1 | #352 | merged (pull request 356) | `install_to` and `project_types` on a resource; `project_files` in the lock; the states `write`, `update`, `current` and `left`; `duplicate-project-file`; both manifest schemas and the lock schema; `tests/test_pack_project_files.py`; a scenario in the wheel pack smoke; ADR 0047. Measured: the moved files fit the wheel path budget (100 of 116), and a level install after the bundled pack leaves the lock verifying. Found: a level install rewrites a pack skill that keeps a `{{docs_area}}` token. Review follow-up in the same pull request: one source file states one destination; a preview still reports two packs that write one file; a file that cannot be read or written, or whose folder cannot be written, is `left`; a project file may not replace a resource the lock owns |
 | C2 | #352 | in review | `extensions/architecture-contracts/` holds 74 moved files and 9 schema copies; `bundled_source` reads a governed or shared entry from the pack folder first; the agent manifests and the 258 frozen selections are unchanged, and all 54 level installs (agent, type, level) write the same bytes as before the move; the pack writes the level 4 set of each project type less the stack documents, the boundary-check references and `approval_policy.yaml`; `pack_left.py` and the three level commands (C-D11); both preview schemas accept `write`, `current` and `left`; `tests/test_architecture_contracts_pack.py`; the wheel pack smoke for all three agents; ADR 0048 |
 | C3 | #352 | not started | |
 | C4 | #352 | not started | |
