@@ -1,0 +1,448 @@
+id: architecture-contracts
+name: Architecture Contracts
+version: 1.0.0
+govkit_min_version: 0.25.0
+extension_type: architecture
+contract_sets: []
+capability_pack:
+  schema_version: 1
+  provides:
+  - architecture-contracts
+  requires: []
+  conflicts: []
+  resources:
+  - path: README.md
+    kind: advisory
+  - path: docs/backend/architecture/ADR/TEMPLATE.md
+    kind: contract
+    install_to: docs/backend/architecture/ADR/TEMPLATE.md
+    project_types:
+    - api
+    - cli
+  - path: docs/backend/architecture/API_CONVENTIONS.md
+    kind: contract
+  - path: docs/backend/architecture/ARCH_CONTRACT.md
+    kind: contract
+    install_to: docs/backend/architecture/ARCH_CONTRACT.md
+    project_types:
+    - api
+    - cli
+  - path: docs/backend/architecture/BOUNDARIES.md
+    kind: contract
+    install_to: docs/backend/architecture/BOUNDARIES.md
+    project_types:
+    - api
+    - cli
+  - path: docs/backend/architecture/CLI_CONVENTIONS.md
+    kind: contract
+    install_to: docs/backend/architecture/CLI_CONVENTIONS.md
+    project_types:
+    - api
+    - cli
+  - path: docs/backend/architecture/CROSS_CUTTING_CONCERNS.md
+    kind: contract
+    install_to: docs/backend/architecture/CROSS_CUTTING_CONCERNS.md
+    project_types:
+    - api
+    - cli
+  - path: docs/backend/architecture/DESIGN_PRINCIPLES.md
+    kind: contract
+    install_to: docs/backend/architecture/DESIGN_PRINCIPLES.md
+    project_types:
+    - api
+    - cli
+  - path: docs/backend/architecture/ERROR_MAPPING.md
+    kind: contract
+    install_to: docs/backend/architecture/ERROR_MAPPING.md
+    project_types:
+    - api
+    - cli
+  - path: docs/backend/architecture/GHERKIN_CONVENTIONS.md
+    kind: contract
+    install_to: docs/backend/architecture/GHERKIN_CONVENTIONS.md
+    project_types:
+    - api
+    - cli
+  - path: docs/backend/architecture/GHERKIN_TAGS.md
+    kind: contract
+    install_to: docs/backend/architecture/GHERKIN_TAGS.md
+    project_types:
+    - api
+    - cli
+  - path: docs/backend/architecture/LAYER_IMPLEMENTATION.md
+    kind: contract
+  - path: docs/backend/architecture/NFRS_CONVENTIONS.md
+    kind: contract
+    install_to: docs/backend/architecture/NFRS_CONVENTIONS.md
+    project_types:
+    - api
+    - cli
+  - path: docs/backend/architecture/OBSERVABILITY_PORT_CONTRACT.md
+    kind: contract
+  - path: docs/backend/architecture/REPO_STRUCTURE_README.md
+    kind: contract
+    install_to: docs/backend/architecture/REPO_STRUCTURE_README.md
+    project_types:
+    - api
+    - cli
+  - path: docs/backend/architecture/SECURITY_AUTH_PATTERNS.md
+    kind: contract
+  - path: docs/backend/architecture/TECH_STACK.md
+    kind: contract
+  - path: docs/backend/architecture/TESTING.md
+    kind: contract
+  - path: docs/backend/evaluation/EVAL_STACK.md
+    kind: contract
+    install_to: docs/backend/evaluation/EVAL_STACK.md
+    project_types:
+    - api
+    - cli
+  - path: docs/backend/evaluation/EVIDENCE_CONTRACT.md
+    kind: contract
+    install_to: docs/backend/evaluation/EVIDENCE_CONTRACT.md
+    project_types:
+    - api
+    - cli
+  - path: docs/backend/evaluation/FIRST_SCORING_RUBRIC.md
+    kind: contract
+    install_to: docs/backend/evaluation/FIRST_SCORING_RUBRIC.md
+    project_types:
+    - api
+    - cli
+  - path: docs/backend/evaluation/VIRTUE_SCORING_RUBRIC.md
+    kind: contract
+    install_to: docs/backend/evaluation/VIRTUE_SCORING_RUBRIC.md
+    project_types:
+    - api
+    - cli
+  - path: docs/backend/evaluation/eval_criteria.md
+    kind: contract
+    install_to: docs/backend/evaluation/eval_criteria.md
+    project_types:
+    - api
+    - cli
+  - path: docs/backend/guides/deepeval-usage.md
+    kind: contract
+    install_to: docs/backend/guides/deepeval-usage.md
+    project_types:
+    - api
+    - cli
+  - path: docs/backend/guides/guardrails-ai-setup.md
+    kind: contract
+    install_to: docs/backend/guides/guardrails-ai-setup.md
+    project_types:
+    - api
+    - cli
+  - path: docs/backend/guides/langfuse-integration.md
+    kind: contract
+    install_to: docs/backend/guides/langfuse-integration.md
+    project_types:
+    - api
+    - cli
+  - path: docs/backend/guides/litellm-setup.md
+    kind: contract
+    install_to: docs/backend/guides/litellm-setup.md
+    project_types:
+    - api
+    - cli
+  - path: docs/backend/guides/nemo-guardrails-setup.md
+    kind: contract
+    install_to: docs/backend/guides/nemo-guardrails-setup.md
+    project_types:
+    - api
+    - cli
+  - path: docs/backend/guides/openllmetry-setup.md
+    kind: contract
+    install_to: docs/backend/guides/openllmetry-setup.md
+    project_types:
+    - api
+    - cli
+  - path: docs/backend/guides/promptfoo-usage.md
+    kind: contract
+    install_to: docs/backend/guides/promptfoo-usage.md
+    project_types:
+    - api
+    - cli
+  - path: docs/backend/guides/ragas-evaluation.md
+    kind: contract
+    install_to: docs/backend/guides/ragas-evaluation.md
+    project_types:
+    - api
+    - cli
+  - path: docs/data/architecture/ADR/0001-data-features-skip-prediction-gate.md
+    kind: contract
+    install_to: docs/data/architecture/ADR/0001-data-features-skip-prediction-gate.md
+    project_types:
+    - data
+  - path: docs/data/architecture/ADR/TEMPLATE.md
+    kind: contract
+    install_to: docs/data/architecture/ADR/TEMPLATE.md
+    project_types:
+    - data
+  - path: docs/data/architecture/ARCH_CONTRACT.md
+    kind: contract
+    install_to: docs/data/architecture/ARCH_CONTRACT.md
+    project_types:
+    - data
+  - path: docs/data/architecture/BOUNDARIES.md
+    kind: contract
+    install_to: docs/data/architecture/BOUNDARIES.md
+    project_types:
+    - data
+  - path: docs/data/architecture/DATA_QUALITY_CONTRACT.md
+    kind: contract
+    install_to: docs/data/architecture/DATA_QUALITY_CONTRACT.md
+    project_types:
+    - data
+  - path: docs/data/architecture/DESIGN_PRINCIPLES.md
+    kind: contract
+    install_to: docs/data/architecture/DESIGN_PRINCIPLES.md
+    project_types:
+    - data
+  - path: docs/data/architecture/ENVIRONMENTS.md
+    kind: contract
+    install_to: docs/data/architecture/ENVIRONMENTS.md
+    project_types:
+    - data
+  - path: docs/data/architecture/LINEAGE_CONTRACT.md
+    kind: contract
+    install_to: docs/data/architecture/LINEAGE_CONTRACT.md
+    project_types:
+    - data
+  - path: docs/data/architecture/PII_HANDLING_CONTRACT.md
+    kind: contract
+    install_to: docs/data/architecture/PII_HANDLING_CONTRACT.md
+    project_types:
+    - data
+  - path: docs/data/architecture/PIPELINE_CONTRACT.md
+    kind: contract
+  - path: docs/ui/architecture/ACCESSIBILITY_STANDARDS.md
+    kind: contract
+    install_to: docs/ui/architecture/ACCESSIBILITY_STANDARDS.md
+    project_types:
+    - ui-react
+    - ui-angular
+    - ui-nextjs
+  - path: docs/ui/architecture/ADR/TEMPLATE.md
+    kind: contract
+    install_to: docs/ui/architecture/ADR/TEMPLATE.md
+    project_types:
+    - ui-react
+    - ui-angular
+    - ui-nextjs
+  - path: docs/ui/architecture/MVVM_CONTRACT.md
+    kind: contract
+    install_to: docs/ui/architecture/MVVM_CONTRACT.md
+    project_types:
+    - ui-react
+    - ui-angular
+    - ui-nextjs
+  - path: docs/ui/architecture/NFRS_CONVENTIONS.md
+    kind: contract
+  - path: docs/ui/architecture/README.md
+    kind: contract
+  - path: docs/ui/architecture/angular/COMPONENT_CONVENTIONS.md
+    kind: contract
+    install_to: docs/ui/architecture/angular/COMPONENT_CONVENTIONS.md
+    project_types:
+    - ui-angular
+  - path: docs/ui/architecture/angular/STATE_MANAGEMENT.md
+    kind: contract
+    install_to: docs/ui/architecture/angular/STATE_MANAGEMENT.md
+    project_types:
+    - ui-angular
+  - path: docs/ui/architecture/angular/STYLING.md
+    kind: contract
+    install_to: docs/ui/architecture/angular/STYLING.md
+    project_types:
+    - ui-angular
+  - path: docs/ui/architecture/angular/TECH_STACK.md
+    kind: contract
+    install_to: docs/ui/architecture/angular/TECH_STACK.md
+    project_types:
+    - ui-angular
+  - path: docs/ui/architecture/angular/TESTING.md
+    kind: contract
+    install_to: docs/ui/architecture/angular/TESTING.md
+    project_types:
+    - ui-angular
+  - path: docs/ui/architecture/nextjs/API_BOUNDARY.md
+    kind: contract
+    install_to: docs/ui/architecture/nextjs/API_BOUNDARY.md
+    project_types:
+    - ui-nextjs
+  - path: docs/ui/architecture/nextjs/APPLICATION_STRUCTURE.md
+    kind: contract
+    install_to: docs/ui/architecture/nextjs/APPLICATION_STRUCTURE.md
+    project_types:
+    - ui-nextjs
+  - path: docs/ui/architecture/nextjs/COMPONENT_CONVENTIONS.md
+    kind: contract
+    install_to: docs/ui/architecture/nextjs/COMPONENT_CONVENTIONS.md
+    project_types:
+    - ui-nextjs
+  - path: docs/ui/architecture/nextjs/SERVER_CLIENT_BOUNDARIES.md
+    kind: contract
+    install_to: docs/ui/architecture/nextjs/SERVER_CLIENT_BOUNDARIES.md
+    project_types:
+    - ui-nextjs
+  - path: docs/ui/architecture/nextjs/STATE_MANAGEMENT.md
+    kind: contract
+    install_to: docs/ui/architecture/nextjs/STATE_MANAGEMENT.md
+    project_types:
+    - ui-nextjs
+  - path: docs/ui/architecture/nextjs/STYLING.md
+    kind: contract
+    install_to: docs/ui/architecture/nextjs/STYLING.md
+    project_types:
+    - ui-nextjs
+  - path: docs/ui/architecture/nextjs/TECH_STACK.md
+    kind: contract
+    install_to: docs/ui/architecture/nextjs/TECH_STACK.md
+    project_types:
+    - ui-nextjs
+  - path: docs/ui/architecture/nextjs/TESTING.md
+    kind: contract
+    install_to: docs/ui/architecture/nextjs/TESTING.md
+    project_types:
+    - ui-nextjs
+  - path: docs/ui/architecture/react/COMPONENT_CONVENTIONS.md
+    kind: contract
+    install_to: docs/ui/architecture/react/COMPONENT_CONVENTIONS.md
+    project_types:
+    - ui-react
+  - path: docs/ui/architecture/react/STATE_MANAGEMENT.md
+    kind: contract
+    install_to: docs/ui/architecture/react/STATE_MANAGEMENT.md
+    project_types:
+    - ui-react
+  - path: docs/ui/architecture/react/STYLING.md
+    kind: contract
+    install_to: docs/ui/architecture/react/STYLING.md
+    project_types:
+    - ui-react
+  - path: docs/ui/architecture/react/TECH_STACK.md
+    kind: contract
+    install_to: docs/ui/architecture/react/TECH_STACK.md
+    project_types:
+    - ui-react
+  - path: docs/ui/architecture/react/TESTING.md
+    kind: contract
+    install_to: docs/ui/architecture/react/TESTING.md
+    project_types:
+    - ui-react
+  - path: docs/ui/design/BRAND.md
+    kind: contract
+    install_to: docs/ui/design/BRAND.md
+    project_types:
+    - ui-react
+    - ui-angular
+    - ui-nextjs
+  - path: docs/ui/evaluation/EVIDENCE_CONTRACT.md
+    kind: contract
+    install_to: docs/ui/evaluation/EVIDENCE_CONTRACT.md
+    project_types:
+    - ui-react
+    - ui-angular
+    - ui-nextjs
+  - path: docs/ui/evaluation/FIRST_SCORING_RUBRIC.md
+    kind: contract
+    install_to: docs/ui/evaluation/FIRST_SCORING_RUBRIC.md
+    project_types:
+    - ui-react
+    - ui-angular
+    - ui-nextjs
+  - path: docs/ui/evaluation/VIRTUE_SCORING_RUBRIC.md
+    kind: contract
+    install_to: docs/ui/evaluation/VIRTUE_SCORING_RUBRIC.md
+    project_types:
+    - ui-react
+    - ui-angular
+    - ui-nextjs
+  - path: docs/ui/evaluation/eval_criteria.md
+    kind: contract
+    install_to: docs/ui/evaluation/eval_criteria.md
+    project_types:
+    - ui-react
+    - ui-angular
+    - ui-nextjs
+  - path: governance/backend/schemas/eval_criteria.schema.json
+    kind: contract
+    install_to: governance/backend/schemas/eval_criteria.schema.json
+    project_types:
+    - api
+    - cli
+  - path: governance/backend/schemas/guardrails_config.schema.json
+    kind: contract
+    install_to: governance/backend/schemas/guardrails_config.schema.json
+    project_types:
+    - api
+    - cli
+  - path: governance/backend/templates/architecture_preflight.md
+    kind: example
+    install_to: governance/backend/templates/architecture_preflight.md
+    project_types:
+    - api
+    - cli
+  - path: governance/backend/templates/l5-architecture-preflight.md
+    kind: example
+    install_to: governance/backend/templates/l5-architecture-preflight.md
+    project_types:
+    - api
+    - cli
+  - path: governance/backend/templates/l5-plan.md
+    kind: example
+    install_to: governance/backend/templates/l5-plan.md
+    project_types:
+    - api
+    - cli
+  - path: governance/backend/templates/plan.md
+    kind: example
+    install_to: governance/backend/templates/plan.md
+    project_types:
+    - api
+    - cli
+  - path: governance/data/schemas/eval_criteria.schema.json
+    kind: contract
+    install_to: governance/data/schemas/eval_criteria.schema.json
+    project_types:
+    - data
+  - path: governance/schemas/approval_policy.schema.json
+    kind: contract
+    install_to: governance/schemas/approval_policy.schema.json
+  - path: governance/schemas/evaluation_prediction.schema.json
+    kind: contract
+    install_to: governance/schemas/evaluation_prediction.schema.json
+    project_types:
+    - api
+    - cli
+  - path: governance/schemas/experiment-set.schema.json
+    kind: contract
+    install_to: governance/schemas/experiment-set.schema.json
+  - path: governance/schemas/fix_record.schema.json
+    kind: contract
+    install_to: governance/schemas/fix_record.schema.json
+  - path: governance/schemas/preflight-outcome.schema.json
+    kind: contract
+    install_to: governance/schemas/preflight-outcome.schema.json
+  - path: governance/ui/schemas/eval_criteria.schema.json
+    kind: contract
+    install_to: governance/ui/schemas/eval_criteria.schema.json
+    project_types:
+    - ui-react
+    - ui-angular
+    - ui-nextjs
+  - path: governance/ui/templates/architecture_preflight.md
+    kind: example
+    install_to: governance/ui/templates/architecture_preflight.md
+    project_types:
+    - ui-react
+    - ui-angular
+    - ui-nextjs
+  - path: governance/ui/templates/plan.md
+    kind: example
+    install_to: governance/ui/templates/plan.md
+    project_types:
+    - ui-react
+    - ui-angular
+    - ui-nextjs

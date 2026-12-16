@@ -1020,20 +1020,20 @@ A: Your predicted FIRST or Virtue average is below 4.0, or a predicted accessibi
 
 ### Backend (Core — Level 4)
 
-- [ARCH_CONTRACT.md](docs/backend/architecture/ARCH_CONTRACT.md) — Hexagonal Architecture contract
-- [BOUNDARIES.md](docs/backend/architecture/BOUNDARIES.md) — Layer dependency rules
-- [API_CONVENTIONS.md](docs/backend/architecture/API_CONVENTIONS.md) — FastAPI conventions
-- [CLI_CONVENTIONS.md](docs/backend/architecture/CLI_CONVENTIONS.md) — Click/Typer conventions
-- [DESIGN_PRINCIPLES.md](docs/backend/architecture/DESIGN_PRINCIPLES.md) — SOLID, DRY, YAGNI, KISS
-- [GHERKIN_CONVENTIONS.md](docs/backend/architecture/GHERKIN_CONVENTIONS.md) — NFR tags, coverage rules
-- [GHERKIN_TAGS.md](docs/backend/architecture/GHERKIN_TAGS.md) — Standard tag reference
-- [SECURITY_AUTH_PATTERNS.md](docs/backend/architecture/SECURITY_AUTH_PATTERNS.md)
-- [TECH_STACK.md](docs/backend/architecture/TECH_STACK.md)
-- [TESTING.md](docs/backend/architecture/TESTING.md)
-- [ERROR_MAPPING.md](docs/backend/architecture/ERROR_MAPPING.md) — Domain exception to HTTP status mapping
-- [OBSERVABILITY_PORT_CONTRACT.md](docs/backend/architecture/OBSERVABILITY_PORT_CONTRACT.md) — Observability port interface
-- [CROSS_CUTTING_CONCERNS.md](docs/backend/architecture/CROSS_CUTTING_CONCERNS.md) — DTOs, validation, pagination, timestamps
-- [ADR/TEMPLATE.md](docs/backend/architecture/ADR/TEMPLATE.md)
+- [ARCH_CONTRACT.md](extensions/architecture-contracts/docs/backend/architecture/ARCH_CONTRACT.md) — Hexagonal Architecture contract
+- [BOUNDARIES.md](extensions/architecture-contracts/docs/backend/architecture/BOUNDARIES.md) — Layer dependency rules
+- [API_CONVENTIONS.md](extensions/architecture-contracts/docs/backend/architecture/API_CONVENTIONS.md) — FastAPI conventions
+- [CLI_CONVENTIONS.md](extensions/architecture-contracts/docs/backend/architecture/CLI_CONVENTIONS.md) — Click/Typer conventions
+- [DESIGN_PRINCIPLES.md](extensions/architecture-contracts/docs/backend/architecture/DESIGN_PRINCIPLES.md) — SOLID, DRY, YAGNI, KISS
+- [GHERKIN_CONVENTIONS.md](extensions/architecture-contracts/docs/backend/architecture/GHERKIN_CONVENTIONS.md) — NFR tags, coverage rules
+- [GHERKIN_TAGS.md](extensions/architecture-contracts/docs/backend/architecture/GHERKIN_TAGS.md) — Standard tag reference
+- [SECURITY_AUTH_PATTERNS.md](extensions/architecture-contracts/docs/backend/architecture/SECURITY_AUTH_PATTERNS.md)
+- [TECH_STACK.md](extensions/architecture-contracts/docs/backend/architecture/TECH_STACK.md)
+- [TESTING.md](extensions/architecture-contracts/docs/backend/architecture/TESTING.md)
+- [ERROR_MAPPING.md](extensions/architecture-contracts/docs/backend/architecture/ERROR_MAPPING.md) — Domain exception to HTTP status mapping
+- [OBSERVABILITY_PORT_CONTRACT.md](extensions/architecture-contracts/docs/backend/architecture/OBSERVABILITY_PORT_CONTRACT.md) — Observability port interface
+- [CROSS_CUTTING_CONCERNS.md](extensions/architecture-contracts/docs/backend/architecture/CROSS_CUTTING_CONCERNS.md) — DTOs, validation, pagination, timestamps
+- [ADR/TEMPLATE.md](extensions/architecture-contracts/docs/backend/architecture/ADR/TEMPLATE.md)
 
 ### LLM Application Extension (Optional — Level 5)
 
@@ -1053,46 +1053,46 @@ A: Your predicted FIRST or Virtue average is below 4.0, or a predicted accessibi
 
 These guides map concrete products to the provider-neutral `llm-application` ports. They are examples, not architecture mandates.
 
-- [litellm-setup.md](docs/backend/guides/litellm-setup.md) — LiteLLM proxy config, model aliases, fallback chains
-- [openllmetry-setup.md](docs/backend/guides/openllmetry-setup.md) — Auto-instrumentation, export to Langfuse
-- [langfuse-integration.md](docs/backend/guides/langfuse-integration.md) — Trace viewing, prompt management, dashboards
-- [deepeval-usage.md](docs/backend/guides/deepeval-usage.md) — Writing DeepEval test cases, metrics, CI integration
-- [promptfoo-usage.md](docs/backend/guides/promptfoo-usage.md) — Adversarial configs, red-team suites
-- [nemo-guardrails-setup.md](docs/backend/guides/nemo-guardrails-setup.md) — Colang dialog definitions, rail configs
-- [guardrails-ai-setup.md](docs/backend/guides/guardrails-ai-setup.md) — Guard definitions, validator config
-- [ragas-evaluation.md](docs/backend/guides/ragas-evaluation.md) — RAG-specific metrics, dataset preparation
+- [litellm-setup.md](extensions/architecture-contracts/docs/backend/guides/litellm-setup.md) — LiteLLM proxy config, model aliases, fallback chains
+- [openllmetry-setup.md](extensions/architecture-contracts/docs/backend/guides/openllmetry-setup.md) — Auto-instrumentation, export to Langfuse
+- [langfuse-integration.md](extensions/architecture-contracts/docs/backend/guides/langfuse-integration.md) — Trace viewing, prompt management, dashboards
+- [deepeval-usage.md](extensions/architecture-contracts/docs/backend/guides/deepeval-usage.md) — Writing DeepEval test cases, metrics, CI integration
+- [promptfoo-usage.md](extensions/architecture-contracts/docs/backend/guides/promptfoo-usage.md) — Adversarial configs, red-team suites
+- [nemo-guardrails-setup.md](extensions/architecture-contracts/docs/backend/guides/nemo-guardrails-setup.md) — Colang dialog definitions, rail configs
+- [guardrails-ai-setup.md](extensions/architecture-contracts/docs/backend/guides/guardrails-ai-setup.md) — Guard definitions, validator config
+- [ragas-evaluation.md](extensions/architecture-contracts/docs/backend/guides/ragas-evaluation.md) — RAG-specific metrics, dataset preparation
 
 ### UI (Shared)
 
-- [MVVM_CONTRACT.md](docs/ui/architecture/MVVM_CONTRACT.md) — framework-agnostic MVVM contract
-- [ADR/TEMPLATE.md](docs/ui/architecture/ADR/TEMPLATE.md)
+- [MVVM_CONTRACT.md](extensions/architecture-contracts/docs/ui/architecture/MVVM_CONTRACT.md) — framework-agnostic MVVM contract
+- [ADR/TEMPLATE.md](extensions/architecture-contracts/docs/ui/architecture/ADR/TEMPLATE.md)
 
 ### React UI
 
-- [COMPONENT_CONVENTIONS.md](docs/ui/architecture/react/COMPONENT_CONVENTIONS.md)
-- [STATE_MANAGEMENT.md](docs/ui/architecture/react/STATE_MANAGEMENT.md) — React Query + Zustand
-- [STYLING.md](docs/ui/architecture/react/STYLING.md) — Tailwind mechanism for the `BRAND.md` semantic tokens
-- [TESTING.md](docs/ui/architecture/react/TESTING.md) — test layers, API boundary, journeys, visual comparisons
-- [TECH_STACK.md](docs/ui/architecture/react/TECH_STACK.md)
+- [COMPONENT_CONVENTIONS.md](extensions/architecture-contracts/docs/ui/architecture/react/COMPONENT_CONVENTIONS.md)
+- [STATE_MANAGEMENT.md](extensions/architecture-contracts/docs/ui/architecture/react/STATE_MANAGEMENT.md) — React Query + Zustand
+- [STYLING.md](extensions/architecture-contracts/docs/ui/architecture/react/STYLING.md) — Tailwind mechanism for the `BRAND.md` semantic tokens
+- [TESTING.md](extensions/architecture-contracts/docs/ui/architecture/react/TESTING.md) — test layers, API boundary, journeys, visual comparisons
+- [TECH_STACK.md](extensions/architecture-contracts/docs/ui/architecture/react/TECH_STACK.md)
 
 ### Angular UI
 
-- [COMPONENT_CONVENTIONS.md](docs/ui/architecture/angular/COMPONENT_CONVENTIONS.md)
-- [STATE_MANAGEMENT.md](docs/ui/architecture/angular/STATE_MANAGEMENT.md) — TanStack Angular Query + Signals
-- [STYLING.md](docs/ui/architecture/angular/STYLING.md) — component-scoped styles over `BRAND.md` semantic tokens
-- [TESTING.md](docs/ui/architecture/angular/TESTING.md) — test layers, API boundary, journeys, visual comparisons
-- [TECH_STACK.md](docs/ui/architecture/angular/TECH_STACK.md)
+- [COMPONENT_CONVENTIONS.md](extensions/architecture-contracts/docs/ui/architecture/angular/COMPONENT_CONVENTIONS.md)
+- [STATE_MANAGEMENT.md](extensions/architecture-contracts/docs/ui/architecture/angular/STATE_MANAGEMENT.md) — TanStack Angular Query + Signals
+- [STYLING.md](extensions/architecture-contracts/docs/ui/architecture/angular/STYLING.md) — component-scoped styles over `BRAND.md` semantic tokens
+- [TESTING.md](extensions/architecture-contracts/docs/ui/architecture/angular/TESTING.md) — test layers, API boundary, journeys, visual comparisons
+- [TECH_STACK.md](extensions/architecture-contracts/docs/ui/architecture/angular/TECH_STACK.md)
 
 ### Data (Core — Level 4)
 
-- [ARCH_CONTRACT.md](docs/data/architecture/ARCH_CONTRACT.md) — dbt-layered architecture contract
-- [BOUNDARIES.md](docs/data/architecture/BOUNDARIES.md) — Staging / Intermediate / Marts layer rules
-- [DESIGN_PRINCIPLES.md](docs/data/architecture/DESIGN_PRINCIPLES.md) — Data engineering principles (idempotency, freshness, etc.)
-- [PIPELINE_CONTRACT.md](docs/data/architecture/PIPELINE_CONTRACT.md) — Source freshness, run cadence, SLAs
-- [DATA_QUALITY_CONTRACT.md](docs/data/architecture/DATA_QUALITY_CONTRACT.md) — Schema tests, distribution tests, severity policy
-- [LINEAGE_CONTRACT.md](docs/data/architecture/LINEAGE_CONTRACT.md) — Column-lineage requirements (especially for PII)
-- [PII_HANDLING_CONTRACT.md](docs/data/architecture/PII_HANDLING_CONTRACT.md) — PII tagging, masking macro contract
-- [ENVIRONMENTS.md](docs/data/architecture/ENVIRONMENTS.md) — dev / ci / staging / prod separation + PII masking by env
+- [ARCH_CONTRACT.md](extensions/architecture-contracts/docs/data/architecture/ARCH_CONTRACT.md) — dbt-layered architecture contract
+- [BOUNDARIES.md](extensions/architecture-contracts/docs/data/architecture/BOUNDARIES.md) — Staging / Intermediate / Marts layer rules
+- [DESIGN_PRINCIPLES.md](extensions/architecture-contracts/docs/data/architecture/DESIGN_PRINCIPLES.md) — Data engineering principles (idempotency, freshness, etc.)
+- [PIPELINE_CONTRACT.md](extensions/architecture-contracts/docs/data/architecture/PIPELINE_CONTRACT.md) — Source freshness, run cadence, SLAs
+- [DATA_QUALITY_CONTRACT.md](extensions/architecture-contracts/docs/data/architecture/DATA_QUALITY_CONTRACT.md) — Schema tests, distribution tests, severity policy
+- [LINEAGE_CONTRACT.md](extensions/architecture-contracts/docs/data/architecture/LINEAGE_CONTRACT.md) — Column-lineage requirements (especially for PII)
+- [PII_HANDLING_CONTRACT.md](extensions/architecture-contracts/docs/data/architecture/PII_HANDLING_CONTRACT.md) — PII tagging, masking macro contract
+- [ENVIRONMENTS.md](extensions/architecture-contracts/docs/data/architecture/ENVIRONMENTS.md) — dev / ci / staging / prod separation + PII masking by env
 
 ### Data (Stack overlay — python-dbt)
 
@@ -1118,10 +1118,10 @@ These guides map concrete products to the provider-neutral `llm-application` por
 
 ### Standards (All Levels)
 
-- [eval_criteria.md](docs/backend/evaluation/eval_criteria.md) — FIRST, 7 Code Virtues, LLM eval, scoring model
-- [FIRST_SCORING_RUBRIC.md](docs/backend/evaluation/FIRST_SCORING_RUBRIC.md) — 1-5 scoring definitions per FIRST principle
-- [VIRTUE_SCORING_RUBRIC.md](docs/backend/evaluation/VIRTUE_SCORING_RUBRIC.md) — 1-5 scoring definitions per virtue
-- [EVAL_STACK.md](docs/backend/evaluation/EVAL_STACK.md) — bundled product implementation profile by environment; replace through `TECH_STACK.md` or an ADR
+- [eval_criteria.md](extensions/architecture-contracts/docs/backend/evaluation/eval_criteria.md) — FIRST, 7 Code Virtues, LLM eval, scoring model
+- [FIRST_SCORING_RUBRIC.md](extensions/architecture-contracts/docs/backend/evaluation/FIRST_SCORING_RUBRIC.md) — 1-5 scoring definitions per FIRST principle
+- [VIRTUE_SCORING_RUBRIC.md](extensions/architecture-contracts/docs/backend/evaluation/VIRTUE_SCORING_RUBRIC.md) — 1-5 scoring definitions per virtue
+- [EVAL_STACK.md](extensions/architecture-contracts/docs/backend/evaluation/EVAL_STACK.md) — bundled product implementation profile by environment; replace through `TECH_STACK.md` or an ADR
 
 ### Schemas
 
@@ -1131,9 +1131,9 @@ These guides map concrete products to the provider-neutral `llm-application` por
 
 ### UI Evaluation
 
-- [eval_criteria.md](docs/ui/evaluation/eval_criteria.md) — FIRST, accessibility, E2E coverage
-- [FIRST_SCORING_RUBRIC.md](docs/ui/evaluation/FIRST_SCORING_RUBRIC.md) — UI-adapted FIRST scoring
-- [VIRTUE_SCORING_RUBRIC.md](docs/ui/evaluation/VIRTUE_SCORING_RUBRIC.md) — UI-adapted virtue scoring
+- [eval_criteria.md](extensions/architecture-contracts/docs/ui/evaluation/eval_criteria.md) — FIRST, accessibility, E2E coverage
+- [FIRST_SCORING_RUBRIC.md](extensions/architecture-contracts/docs/ui/evaluation/FIRST_SCORING_RUBRIC.md) — UI-adapted FIRST scoring
+- [VIRTUE_SCORING_RUBRIC.md](extensions/architecture-contracts/docs/ui/evaluation/VIRTUE_SCORING_RUBRIC.md) — UI-adapted virtue scoring
 - [eval_criteria.schema.json](governance/ui/schemas/eval_criteria.schema.json)
 
 ### Evaluation by Level

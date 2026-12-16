@@ -9,7 +9,7 @@ This repo is the **source for `govkit`**, a Python CLI that installs governance 
 The installer/payload distinction still governs development. The tree splits into two kinds of product content:
 
 - **The installer** — `cli/*.py`. Real Python source. This is the code you test and lint.
-- **The payload** — `agents/`, `docs/`, `governance/`, `ci/`, `features/`, `extensions/`. Markdown specs, YAML configs, Gherkin, and JSON schemas that `govkit apply` copies into a target project. Editing these changes what *users* receive, not how the CLI behaves.
+- **The payload** — `agents/`, `docs/`, `governance/`, `ci/`, `features/`, `extensions/` (the contract documents are under `extensions/architecture-contracts/`). Markdown specs, YAML configs, Gherkin, and JSON schemas that `govkit apply` copies into a target project. Editing these changes what *users* receive, not how the CLI behaves.
 
 `.govkit/`, `plans/` and the source Tests workflow are source-specific configuration/guidance. Local self-hosting executes a bounded profile-test suite and source pipeline contract through canonical conformance; protected-caller and semantic architecture evidence remain unknown. Select a separately reviewed policy snapshot, request and base explicitly. The recurring maintenance request must not relabel arbitrary implementation work as low impact. Keep test-first development and the full delivery checks below.
 
@@ -85,7 +85,7 @@ L3 ⊂ L4 ⊂ L5. **L3** = agent rules + architecture contracts, no `features/` 
 
 ### Stack overlays
 
-Only 6 architecture docs vary per backend/data stack (`TECH_STACK.md`, `API_CONVENTIONS.md`, `TESTING.md`, `LAYER_IMPLEMENTATION.md`, `SECURITY_AUTH_PATTERNS.md`, `OBSERVABILITY_PORT_CONTRACT.md`). They live in `cli/stacks/<id>/` with an `overlay.yaml`. Everything else in `docs/` is stack-agnostic baseline. `govkit stack apply <id>` swaps overlays post-install, respecting edit-protection.
+Only 6 architecture docs vary per backend/data stack (`TECH_STACK.md`, `API_CONVENTIONS.md`, `TESTING.md`, `LAYER_IMPLEMENTATION.md`, `SECURITY_AUTH_PATTERNS.md`, `OBSERVABILITY_PORT_CONTRACT.md`). They live in `cli/stacks/<id>/` with an `overlay.yaml`. Everything else under `extensions/architecture-contracts/docs/` is stack-agnostic baseline. `govkit stack apply <id>` swaps overlays post-install, respecting edit-protection.
 
 UI project types are standalone and reject both `--stack` and
 `govkit stack apply`. `ui-nextjs` uses its own server-first API-first payload;
@@ -93,7 +93,7 @@ direct SQL/database dependencies are a non-waivable boundary enforced by
 doctor D016. The `nextjs/` docs folder is intentionally larger than `react/`
 and `angular/` — its extra docs are server-first concerns with no SPA
 equivalent. Do not replicate them for parity; see
-`docs/ui/architecture/README.md`.
+`extensions/architecture-contracts/docs/ui/architecture/README.md`.
 
 ## When changing behavior, keep the payload internally consistent
 
@@ -114,12 +114,12 @@ A change is rarely one file. Changing a schema means updating starter templates 
 - **`expand_skill_tokens` is replayed by locks now.** A change that alters a typed skill's bytes needs a renderer version.
 - **`govkit extension add` skips a skill with either key,** also with `--force`.
 - **The pack needs GovKit 0.25.0,** the first version that reads the two keys (ADR 0046). Do not lower its `govkit_min_version`: an older GovKit would install all six skills unrendered.
-- **Not done.** The architecture contracts and `.govkit/skill_context.yaml` are installed only by `govkit apply`; the skills' section `## Project contracts that are not installed` covers their absence. Nothing removes the level install's skills.
+- **Not done.** The `architecture-contracts` pack is selected on its own and writes no stack document; `.govkit/skill_context.yaml` is installed only by `govkit apply`. The skills' section `## Project contracts that are not installed` covers a missing file. Nothing removes the level install's skills.
 - **Keep aligned.** The manifest, the pack README, both schemas, `tests/test_pack_typed_skills.py`, `tests/test_gherkin_delivery_planning.py` and `tests/wheel_pack_smoke.py`.
 
 ### Project files from a pack
 
-A pack resource may state `install_to` and be written into the project (#352, ADR 0047). `plans/CONTRACTS_THROUGH_PACKS_PLAN.md` is the plan; C1 built the mechanism and no bundled pack uses it yet.
+A pack resource may state `install_to` and be written into the project (#352, ADR 0047). `plans/CONTRACTS_THROUGH_PACKS_PLAN.md` is the plan; C1 built the mechanism and the `architecture-contracts` pack uses it.
 
 - **The lock does not own a project file.** It is never in `files` or `owners`, never `protected` and never drift. `project_files` holds the digest of the pack's bytes.
 - **`project_files` comes from the manifests and the profile alone.** Do not record there what was found in the project: the lock must replay.
@@ -127,9 +127,22 @@ A pack resource may state `install_to` and be written into the project (#352, AD
 - **`left` never stops an apply,** and a project file is never deleted.
 - **No header is added.** The bytes written are the pack's.
 - **No key, no change.** Keep every other lock, preview and verify report byte-identical.
-- **Not built yet.** Level commands do not leave a destination the lock lists (plan decision C-D11, increment C2). Until then no bundled pack may write a file at a path the level install governs.
+- **Level commands leave what the lock lists** (C-D11, ADR 0048). `pack_left.py` reads `project_files` from the lock as data; `copy_governed_or_shared`, `apply_overlay` and `install_agent_file` skip those destinations, also with `--force`. A lock that cannot be read stops `apply`, `upgrade` and `stack apply` before they write; never read it as empty.
 - **A known limit, pinned by a test.** A level install rewrites a pack skill for every project type that still holds a `{{docs_area}}` token. Do not ship one in a bundled pack.
 - **Keep aligned.** Both manifest schemas, the lock schema, `tests/test_pack_project_files.py` and the project-file scenario in `tests/wheel_pack_smoke.py`.
+
+### The architecture-contracts pack
+
+`extensions/architecture-contracts/` holds the architecture and evaluation contracts, the planning templates and copies of their schemas (#352, ADR 0048). It is both a pack and the source the level install reads.
+
+- **One source.** `docs/backend/`, `docs/data/`, `docs/ui/` and `governance/{backend,ui}/templates/` exist only in the pack folder. Edit them there. Installed paths did not change.
+- **`install_common.bundled_source` finds a governed or shared entry** in the pack folder first, then under `paths.REPO_ROOT`. The agent manifests name destinations and did not change; do not add the pack path to them.
+- **The pack holds a bundled manifest's entry whole or not at all.** A folder that exists both in the pack and under the bundle root, which only a custom manifest names (`governance/`, `docs/`), is copied from both by `bundled_sources`.
+- **Nine schemas are copies.** The CLI loads them from `governance/` at run time, so they stay there and the pack copy is kept equal by a test. Change both.
+- **What it writes** equals `govkit apply --level 4` for the project type, less the seven documents a stack overlay writes, the boundary-check references and `governance/approval_policy.yaml`. The stack documents are pinned with no `install_to` until increment C3.
+- **A new file in the pack folder needs a resource entry** with `install_to` equal to its path and the right `project_types`.
+- **Not done.** Stack documents by `repository.stack` (C3), the skill context from the profile (C4), migration and guides (C5).
+- **Keep aligned.** The manifest, the pack README, `tests/test_architecture_contracts_pack.py`, the pack list and the level-install scenario in `tests/wheel_pack_smoke.py`, and the guide section.
 
 ### The loop-engineering pack
 

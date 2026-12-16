@@ -70,7 +70,10 @@
               "protected",
               "update",
               "remove",
-              "relocate"
+              "relocate",
+              "write",
+              "current",
+              "left"
             ]
           },
           "from": {

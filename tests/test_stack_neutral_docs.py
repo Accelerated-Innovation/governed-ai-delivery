@@ -31,8 +31,10 @@ from pathlib import Path
 import pytest
 import yaml
 
+from tests.contract_sources import CONTRACTS
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
-BACKEND_DOCS = REPO_ROOT / "docs" / "backend"
+BACKEND_DOCS = CONTRACTS / "docs" / "backend"
 ARCHITECTURE = BACKEND_DOCS / "architecture"
 
 BACKEND_STACKS = (

@@ -1,6 +1,6 @@
 # Contracts through packs plan
 
-Status: in progress. C1 is merged; C2 to C5 are not started. Section 9 is the record.
+Status: in progress. C1 is merged; C2 is in review; C3 to C5 are not started. Section 9 is the record.
 Plan version: 0.4.
 Prepared: 2026-12-16.
 Baseline inspected: govkit source version 0.24.0, commit 6e1ffef.
@@ -148,10 +148,12 @@ Found in the review of pull request 353. A project file the pack wrote has no ed
 ### 5.4 Moving the sources (C-D3)
 
 - `docs/<area>/architecture/`, `docs/<area>/evaluation/`, `docs/<area>/guides/`, `docs/ui/design/BRAND.md` and the governed files under `governance/` move to `extensions/architecture-contracts/`, keeping their relative paths.
-- The level install's destinations do not change. Each agent manifest names the new source for the same destination, and the frozen-selection fixture records each move under `source_relocations`. The 258 digests of destinations must not change.
+- The level install's destinations do not change. The 258 digests of destinations must not change.
+- **As built in C2:** the agent manifests did not change. Their governed and shared entries name destinations only, and one function, `install_common.bundled_source`, decides where the bytes are read from: the pack folder first, then the bundle root. No `source_relocations` entry was needed, because that list covers only `files` entries with a source.
 - The wheel maps `extensions/` to `cli/ext/`. `docs/` and `governance/` keep whatever is not moved.
 - Everything that reads those sources by path is updated in the same pull request: the stack overlays' baseline documents, `govkit init` starters that cite them, schema loaders under `governance/`, the source repository's own documentation links, and tests.
-- A governed file that the CLI itself reads at run time (for example `governance/schemas/experiment-set.schema.json`) does not move: moving it would change a run-time path. The pack holds a copy kept equal by a test (C-D9). C2 lists these files.
+- A governed file that the CLI itself reads at run time (for example `governance/schemas/experiment-set.schema.json`) does not move: moving it would change a run-time path. The pack holds a copy kept equal by a test (C-D9). C2 lists these files: the three `governance/<area>/schemas/eval_criteria.schema.json`, `governance/backend/schemas/guardrails_config.schema.json`, and `approval_policy`, `evaluation_prediction`, `experiment-set`, `fix_record` and `preflight-outcome` under `governance/schemas/`.
+- Not moved in C2: the five boundary-check references under `governance/backend/`, which depend on the stack (C3), and `governance/approval_policy.yaml`, which is not a contract document.
 
 This is the largest step and has its own increment (C2).
 
@@ -159,6 +161,7 @@ This is the largest step and has its own increment (C2).
 
 - A resource may also state `stacks`: the stack identifiers it is for.
 - The stack documents move from `cli/stacks/<id>/` into the pack only if C2 shows the move is safe for `govkit stack apply`. Otherwise the pack holds copies kept equal by a test. **To confirm** after C2.
+- **What C2 showed.** `govkit stack apply` reads each document from its overlay's own folder, next to `overlay.yaml` and the stack's rule overrides, and `cli/stacks/` ships inside the package. A move would split each overlay's folder between two places and need a second lookup in `overlay.py`. Copies kept equal by a test need neither. Proposed for C3: copies. Still to confirm.
 - `repository.stack` is compared with the bundled stack identifiers. No stack, or an unknown one, selects no stack resource and adds a notice to the preview.
 - A UI project type has no stack documents, as today.
 - `govkit stack apply` is unchanged and still needs a marker.
@@ -175,7 +178,7 @@ This is the largest step and has its own increment (C2).
 
 ### 5.7 What the planning skills say
 
-The section `## Project contracts that are not installed` stays. A project may still select `gherkin-delivery` without `architecture-contracts` (C-D2). Its sentence "A project set up with `govkit pack` alone does not hold them yet" is reworded when C2 lands.
+The section `## Project contracts that are not installed` stays. A project may still select `gherkin-delivery` without `architecture-contracts` (C-D2). Its sentence "A project set up with `govkit pack` alone does not hold them yet" was reworded in C2: such a project holds only what its profile selects, and the `architecture-contracts` pack writes most of the contracts.
 
 ### 5.8 Out of scope
 
@@ -228,7 +231,7 @@ In order. Each waits for the one before it.
 | ID | Issue | State | Evidence |
 |---|---|---|---|
 | C1 | #352 | merged (pull request 356) | `install_to` and `project_types` on a resource; `project_files` in the lock; the states `write`, `update`, `current` and `left`; `duplicate-project-file`; both manifest schemas and the lock schema; `tests/test_pack_project_files.py`; a scenario in the wheel pack smoke; ADR 0047. Measured: the moved files fit the wheel path budget (100 of 116), and a level install after the bundled pack leaves the lock verifying. Found: a level install rewrites a pack skill that keeps a `{{docs_area}}` token. Review follow-up in the same pull request: one source file states one destination; a preview still reports two packs that write one file; a file that cannot be read or written, or whose folder cannot be written, is `left`; a project file may not replace a resource the lock owns |
-| C2 | #352 | not started | |
+| C2 | #352 | in review | `extensions/architecture-contracts/` holds 74 moved files and 9 schema copies; `bundled_source` reads a governed or shared entry from the pack folder first; the agent manifests and the 258 frozen selections are unchanged, and all 54 level installs (agent, type, level) write the same bytes as before the move; the pack writes the level 4 set of each project type less the stack documents, the boundary-check references and `approval_policy.yaml`; `pack_left.py` and the three level commands (C-D11); both preview schemas accept `write`, `current` and `left`; `tests/test_architecture_contracts_pack.py`; the wheel pack smoke for all three agents; ADR 0048 |
 | C3 | #352 | not started | |
 | C4 | #352 | not started | |
 | C5 | #352 | not started | |

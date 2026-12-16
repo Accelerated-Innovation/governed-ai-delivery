@@ -17,6 +17,8 @@ import pytest
 
 from cli.validate import check_agent_topology_exists, check_agent_topology_sections
 
+from tests.contract_sources import CONTRACTS
+
 REPO = Path(__file__).resolve().parents[1]
 AGENTS = ("claude-code", "codex", "copilot")
 ENTRY_DIRS = {"claude-code": "claude-md", "codex": "agents-md", "copilot": "copilot-instructions"}
@@ -125,6 +127,11 @@ def test_genai_preflight_states_the_three_layers_identically():
         assert phrase in body, phrase
 
 
+def _source(path):
+    """A template lives in the contracts pack folder; a starter under the bundle root."""
+    return CONTRACTS / path if path.startswith("governance/") else REPO / path
+
+
 PREFLIGHTS = (
     "governance/backend/templates/l5-architecture-preflight.md",
     "features/starter_backend_l5/architecture_preflight.md",
@@ -134,7 +141,7 @@ PREFLIGHTS = (
 
 @pytest.mark.parametrize("path", PREFLIGHTS)
 def test_l5_preflight_separates_soaa_from_topology(path):
-    text = (REPO / path).read_text(encoding="utf-8")
+    text = _source(path).read_text(encoding="utf-8")
     body = section(text, "## 15. Agent Architecture")
     soaa = section(body, "### 15a. SOAA applicability")
     topology = section(body, "### 15b. Agent topology")
@@ -145,7 +152,7 @@ def test_l5_preflight_separates_soaa_from_topology(path):
 
 
 def test_l5_starters_copy_the_template_section_15():
-    template = (REPO / PREFLIGHTS[0]).read_text(encoding="utf-8")
+    template = _source(PREFLIGHTS[0]).read_text(encoding="utf-8")
     expected = section(template, "## 15. Agent Architecture")
     for path in PREFLIGHTS[1:]:
         assert section((REPO / path).read_text(encoding="utf-8"), "## 15. Agent Architecture") == (
@@ -293,6 +300,6 @@ def test_section_15a_names_a_verification_family_for_each_applying_condition(age
     ),
 )
 def test_preflight_templates_name_a_verification_family_in_15a(path):
-    text = (REPO / path).read_text(encoding="utf-8")
+    text = _source(path).read_text(encoding="utf-8")
     soaa = section(section(text, "## 15. Agent Architecture"), "### 15a. SOAA applicability")
     assert "verification family" in soaa

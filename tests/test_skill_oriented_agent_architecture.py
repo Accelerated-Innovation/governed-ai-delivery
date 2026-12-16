@@ -9,6 +9,8 @@ from jsonschema import Draft202012Validator
 from cli.cmd_extension import cmd_extension_add
 from cli.extensions import discover_extensions, validate_extension
 
+from tests.contract_sources import CONTRACTS
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 EXT_DIR = REPO_ROOT / "extensions" / "skill-oriented-agent-architecture"
 MANIFEST_PATH = EXT_DIR / "manifest.yaml"
@@ -66,7 +68,7 @@ def test_extension_validates_cleanly_against_repo():
         None,
     )
     assert extension is not None
-    assert validate_extension(extension, REPO_ROOT) == []
+    assert validate_extension(extension, CONTRACTS) == []
 
 
 def test_manifest_matches_extension_schema():
@@ -109,7 +111,7 @@ def test_all_core_relationship_paths_exist():
         relationships = contract_set.get("relates_to", {})
         for kind in ("extends", "supersedes"):
             for path in relationships.get(kind, []):
-                assert (REPO_ROOT / path).is_file(), (
+                assert (CONTRACTS / path).is_file(), (
                     f"{contract_set['id']} declares missing {kind} path: {path}"
                 )
 

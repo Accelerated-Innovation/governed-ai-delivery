@@ -19,6 +19,7 @@ from .install_common import (
     install_agent_file,
     post_install_finalize,
     resolve_path_scoped_dests,
+    stop_on_unreadable_pack_lock,
 )
 from .manifest import load_manifest, resolve_options, resolve_variant_files
 from .marker import read_govkit_marker, warn_legacy_deprecation, write_govkit_marker
@@ -186,6 +187,7 @@ def cmd_apply(args: argparse.Namespace) -> None:
     # Every install is level-based, including the first one, which has no
     # marker yet to trigger the notice on read. A --detect dry run is not.
     warn_legacy_deprecation()
+    stop_on_unreadable_pack_lock(target)
 
     manifest = load_manifest(args.agent)
     agent_dir = paths.AGENTS_DIR / args.agent

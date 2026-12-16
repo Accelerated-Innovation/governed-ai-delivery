@@ -1125,7 +1125,7 @@ class TestDataPredictionGate:
         from cli import paths
 
         adr = (
-            paths.REPO_ROOT / "docs" / "data" / "architecture" / "ADR"
+            paths.EXTENSION_PACKS_DIR / "architecture-contracts" / "docs" / "data" / "architecture" / "ADR"
             / "0001-data-features-skip-prediction-gate.md"
         )
         assert adr.is_file()

@@ -18,6 +18,8 @@ import pytest
 from cli.experiment_store import assess_feature
 from cli.experiments import parse_preflight_outcome
 
+from tests.contract_sources import CONTRACTS
+
 REPO = Path(__file__).resolve().parents[1]
 AGENTS = ("claude-code", "codex", "copilot")
 ENTRY_DIRS = {"claude-code": "claude-md", "codex": "agents-md", "copilot": "copilot-instructions"}
@@ -138,7 +140,7 @@ def test_entry_instructions_route_experiments_and_strict_completion(agent, doc):
     "template", ["architecture_preflight.md", "l5-architecture-preflight.md"]
 )
 def test_preflight_templates_record_uncertainty_and_outcome(template):
-    text = (REPO / "governance" / "backend" / "templates" / template).read_text(encoding="utf-8")
+    text = (CONTRACTS / "governance" / "backend" / "templates" / template).read_text(encoding="utf-8")
     assert "## 8.5 Architecture Uncertainty and Experiments" in text
     outcome = parse_preflight_outcome(text)
     assert outcome == {"status": "blocked", "reason": "Preflight not yet completed."}
@@ -147,7 +149,7 @@ def test_preflight_templates_record_uncertainty_and_outcome(template):
 
 @pytest.mark.parametrize("template", ["plan.md", "l5-plan.md"])
 def test_plan_templates_cover_experiments_and_reassessment(template):
-    text = (REPO / "governance" / "backend" / "templates" / template).read_text(encoding="utf-8")
+    text = (CONTRACTS / "governance" / "backend" / "templates" / template).read_text(encoding="utf-8")
     assert "## Reassessment and Completion" in text
     assert "experiment-required" in text and STRICT in text
 
@@ -178,7 +180,11 @@ def test_data_starter_mirrors_the_new_skill_section():
     assert "## 6.5 Uncertainty Classification and Outcome" in text
 
 
-PAYLOAD_ROOTS = ("agents", "governance/backend/templates", "features")
+PAYLOAD_ROOTS = (
+    "agents",
+    "extensions/architecture-contracts/governance/backend/templates",
+    "features",
+)
 
 
 def test_strict_validation_is_never_described_as_proving_requirements_or_controls():

@@ -23,11 +23,13 @@ from pathlib import Path
 
 import pytest
 
+from tests.contract_sources import CONTRACTS
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 ADR_TEMPLATES = {
-    "backend": REPO_ROOT / "docs" / "backend" / "architecture" / "ADR" / "TEMPLATE.md",
-    "ui": REPO_ROOT / "docs" / "ui" / "architecture" / "ADR" / "TEMPLATE.md",
+    "backend": CONTRACTS / "docs" / "backend" / "architecture" / "ADR" / "TEMPLATE.md",
+    "ui": CONTRACTS / "docs" / "ui" / "architecture" / "ADR" / "TEMPLATE.md",
 }
 
 ADR_SKILLS = [
@@ -182,7 +184,7 @@ def test_skill_names_where_approval_authority_lives(layer: str, skill: Path):
 # prohibited pattern "treating chat acknowledgment ... as approval" written down.
 
 ALL_ADR_TEMPLATES = ADR_TEMPLATES | {
-    "data": REPO_ROOT / "docs" / "data" / "architecture" / "ADR" / "TEMPLATE.md",
+    "data": CONTRACTS / "docs" / "data" / "architecture" / "ADR" / "TEMPLATE.md",
 }
 
 # The numbered prefix differs by layer (UI numbers Approval `## 11.`), so match

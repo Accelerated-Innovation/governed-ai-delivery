@@ -18,8 +18,10 @@ from pathlib import Path
 
 import pytest
 
+from tests.contract_sources import CONTRACTS
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
-UI_ARCH = REPO_ROOT / "docs" / "ui" / "architecture"
+UI_ARCH = CONTRACTS / "docs" / "ui" / "architecture"
 
 UI_STACKS = ("react", "angular", "nextjs")
 
@@ -127,7 +129,7 @@ class TestBrandSourcesTraceability:
     def test_brand_template_has_brand_sources_line(self):
         """D7: the BRAND.md template records where external brand guides
         live, so completed values are traceable to their source."""
-        text = _read(REPO_ROOT / "docs" / "ui" / "design" / "BRAND.md")
+        text = _read(CONTRACTS / "docs" / "ui" / "design" / "BRAND.md")
         assert "Brand sources" in text, (
             "docs/ui/design/BRAND.md must carry a 'Brand sources' line for "
             "recording external brand guides used to complete it"

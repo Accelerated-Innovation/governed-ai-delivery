@@ -13,7 +13,11 @@ from pathlib import Path
 
 from . import paths
 from .compat import is_ui_type
-from .install_common import install_agent_file, post_install_finalize
+from .install_common import (
+    install_agent_file,
+    post_install_finalize,
+    stop_on_unreadable_pack_lock,
+)
 from .manifest import load_manifest, resolve_variant_files
 from .marker import read_govkit_marker, write_govkit_marker
 from .overlay import apply_overlay, apply_rule_overrides, list_overlays, load_overlay
@@ -83,6 +87,8 @@ def cmd_stack_apply(args: argparse.Namespace) -> None:
             file=sys.stderr,
         )
         sys.exit(1)
+
+    stop_on_unreadable_pack_lock(target)
 
     agent = stored.get("agent", "claude-code")
     level = stored.get("level", "4")

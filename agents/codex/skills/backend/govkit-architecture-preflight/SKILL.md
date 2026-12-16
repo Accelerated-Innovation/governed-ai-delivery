@@ -11,7 +11,7 @@ Before generating any code or detailed plan, produce an Architecture Preflight R
 
 ## Project contracts that are not installed
 
-This skill reads project contracts: architecture and evaluation documents under `docs/`, templates and schemas under `governance/`, and in some projects `.govkit/skill_context.yaml`. A project set up with `govkit pack` alone does not hold them yet. If one of those contracts does not exist:
+This skill reads project contracts: architecture and evaluation documents under `docs/`, templates and schemas under `governance/`, and in some projects `.govkit/skill_context.yaml`. A project set up with `govkit pack` alone holds only what its profile selects: the `architecture-contracts` pack writes most of them, and not the documents that vary by stack or `.govkit/skill_context.yaml`. If one of those contracts does not exist:
 
 - Say which file is missing before you continue.
 - Work from the files that exist and from the code.
