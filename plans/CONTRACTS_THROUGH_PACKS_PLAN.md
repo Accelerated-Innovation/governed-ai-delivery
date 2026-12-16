@@ -1,7 +1,7 @@
 # Contracts through packs plan
 
 Status: planned. No increment is built. Section 9 is the record.
-Plan version: 0.1.
+Plan version: 0.2.
 Prepared: 2026-12-16.
 Baseline inspected: govkit source version 0.24.0, commit 6e1ffef.
 Issue: #352. Relates to #220. Follows #320 and ADR 0046.
@@ -75,7 +75,7 @@ Read from the source on 2026-12-16. Line numbers are for commit 6e1ffef.
 
 ## 4. Decisions
 
-Maintainer decisions of 2026-12-16.
+Maintainer decisions of 2026-12-16. C-D6 to C-D10 confirm choices this plan proposed.
 
 | ID | Decision |
 |---|---|
@@ -84,14 +84,19 @@ Maintainer decisions of 2026-12-16.
 | C-D3 | The sources move into the pack. The pack is their only home, and the level install reads them from there. |
 | C-D4 | The stack documents are chosen by the profile's `repository.stack`, in a second increment. A profile with no stack, or one GovKit does not bundle, gets none and is told. Nothing is detected and nothing is defaulted. |
 | C-D5 | `govkit calibrate` writes `.govkit/skill_context.yaml` from the accepted profile when there is no marker. It stays a step a person runs. `govkit pack apply` never writes the file. |
+| C-D6 | The pack is named `architecture-contracts`. |
+| C-D7 | A project file whose destination leaves the selection is not deleted. |
+| C-D8 | `govkit pack verify` reports a missing project file as a state, not as drift. The next apply writes it. |
+| C-D9 | A file the CLI itself loads at run time does not move. The pack holds a copy, kept equal by a test. This is the one exception to C-D3. |
+| C-D10 | On the profile route `govkit calibrate` writes the skill context only: no checklist and no recorded decisions. |
 
 ## 5. Design
 
-Proposed. Each item marked **to confirm** is a choice made in this plan and not yet a maintainer decision.
+Proposed, within the decisions of Section 4. One item is still marked **to confirm**: where the stack documents live (Section 5.5), which waits for C2.
 
 ### 5.1 The pack
 
-- Identifier `architecture-contracts`, capability `architecture-contracts`. **To confirm:** the name. It appears in every pinned path, so its length counts toward the Windows path budget (Section 5.9).
+- Identifier `architecture-contracts`, capability `architecture-contracts` (C-D6). The name appears in every pinned path, so its length counts toward the Windows path budget (Section 5.9).
 - It has no skills. It supports all three agents: its files are agent-neutral.
 - `gherkin-delivery` and `llm-evaluation` do not require it (C-D2).
 
@@ -122,8 +127,8 @@ For each destination, `preview` reports one of:
 
 - `left` is never an error and never stops the apply (C-D1).
 - A file that is a link, a directory or not a regular file is `left`.
-- `govkit pack verify` does not report an edited project file as drift. It reports the state. **To confirm:** whether a missing project file is drift or a state.
-- A destination that leaves the selection is not deleted: it is a project file. **To confirm.**
+- `govkit pack verify` does not report an edited or a missing project file as drift. It reports the state (C-D8).
+- A destination that leaves the selection is not deleted: it is a project file (C-D7).
 - The state names are a public contract once released: add, never rename.
 
 A level-installed `.md` contract carries the editable header, so its bytes never equal the pack's. It is therefore always `left`. That is the intended result for a migrated project: its contracts stay as they are (Section 3.6).
@@ -134,7 +139,7 @@ A level-installed `.md` contract carries the editable header, so its bytes never
 - The level install's destinations do not change. Each agent manifest names the new source for the same destination, and the frozen-selection fixture records each move under `source_relocations`. The 258 digests of destinations must not change.
 - The wheel maps `extensions/` to `cli/ext/`. `docs/` and `governance/` keep whatever is not moved.
 - Everything that reads those sources by path is updated in the same pull request: the stack overlays' baseline documents, `govkit init` starters that cite them, schema loaders under `governance/`, the source repository's own documentation links, and tests.
-- **To confirm:** whether the governed schemas that the CLI itself reads at run time (for example `governance/schemas/experiment-set.schema.json`) move, or stay and are copied. Moving a schema the CLI loads changes a run-time path. The proposal is that a file the CLI loads stays where it is, and the pack holds a copy kept equal by a test.
+- A governed file that the CLI itself reads at run time (for example `governance/schemas/experiment-set.schema.json`) does not move: moving it would change a run-time path. The pack holds a copy kept equal by a test (C-D9). C2 lists these files.
 
 This is the largest step and has its own increment (C2).
 
@@ -152,7 +157,7 @@ This is the largest step and has its own increment (C2).
 - From the profile: project type, CI provider, stack, and whether `llm-evaluation` is selected. Detection, kept team edits and installed extensions work as today.
 - `authority` has no profile field yet. That is item 1 of #220. Until it exists the profile adapter writes `none`.
 - With a marker, `calibrate` behaves as today and its output is byte-identical.
-- `calibrate` also walks a checklist and records its decisions in the marker (`cli/calibrate.py`). **To confirm:** on the profile route the command writes the skill context only, with no checklist and no recorded decisions, because there is no marker to hold them.
+- `calibrate` also walks a checklist and records its decisions in the marker (`cli/calibrate.py`). On the profile route the command writes the skill context only, with no checklist and no recorded decisions, because there is no marker to hold them (C-D10).
 - With no marker and no accepted profile, `calibrate` refuses, as today.
 - After writing, the installed skills are not rendered again on the profile route: pack-owned skill bytes must stay equal to the lock.
 
