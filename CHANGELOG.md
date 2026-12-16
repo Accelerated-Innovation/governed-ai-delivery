@@ -60,6 +60,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- **The source version is 0.25.0.** It is not published: no tag or release
+  exists for it yet.
+  - The gate templates in `ci/github/` and `ci/azure/` install
+    `govkit~=0.25.0`. Until 0.25.0 is published, a pipeline that uses them
+    must install GovKit from a built wheel or from Git.
+  - The `gherkin-delivery` pack needs GovKit 0.25.0 or later. An earlier
+    GovKit does not read `project_types` or `level_install` and would
+    install all six planning skills, unrendered, for any project type; it
+    now refuses the pack at resolution.
 - **`verification-run.yml` no longer reads `GOVKIT_BASELINE_TAG` or
   `GOVKIT_BASELINE_DIGEST_CONTRACT`** (#312). Remove both settings. The job
   is skipped until `GOVKIT_GRAPH_REPOSITORY` is set, which GitHub projects

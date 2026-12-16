@@ -35,7 +35,7 @@ Three facts shaped the design:
 - A migrated level 4 project selects `gherkin-delivery`. Its planning skills are left and reported, where before this change the same files would have been protected and stopped the apply.
 - Four copies of each planning skill exist until levels are removed. `tests/test_gherkin_delivery_planning.py` fails when they part.
 - `expand_skill_tokens` is now part of what a lock replays. A change to it that alters a typed skill's bytes makes an existing lock unverifiable; such a change needs a renderer version.
-- **The pack's `govkit_min_version` is not raised here, and it should be at the next release.** No released GovKit reads the two new keys: one before this change would install all six skills, unrendered, for any project type. The first release that reads them is not numbered yet, and the development version is still 0.24.0, so a higher minimum would refuse the bundled pack in its own tests. The release that ships this must raise the minimum to its own number. The bundled pack always ships with a GovKit that reads the keys; the gap is a pack copied to an older GovKit with `--source`.
+- **The pack needs GovKit 0.25.0 or later.** No GovKit before 0.25.0 reads the two new keys: one would install all six skills, unrendered, for any project type. The pack's `govkit_min_version` was left at 0.21.1 in pull request 349, because the source version was still 0.24.0, and was raised to 0.25.0 when the source version moved (maintainer decision of 2026-12-16). An older GovKit given the pack with `--source` now refuses it at resolution.
 
 ## Not verified
 

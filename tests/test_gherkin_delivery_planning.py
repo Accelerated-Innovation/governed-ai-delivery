@@ -48,7 +48,7 @@ def _project(project_type, agent):
 
 def _preview(target, project_type, agent):
     path = write_profile(target, _project(project_type, agent))
-    return preview_install(path, target, bundled_catalog(), govkit_version="0.24.0")
+    return preview_install(path, target, bundled_catalog(), govkit_version="0.25.0")
 
 
 def _installed(target, agent):
