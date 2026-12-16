@@ -1,6 +1,6 @@
 # Contracts through packs plan
 
-Status: in progress. C1 is merged; C2, C3 and C4 are in review; C5 is not started. Section 9 is the record.
+Status: in progress. C1 is merged; C2 to C5 are in review in one pull request. Section 9 is the record.
 Plan version: 0.4.
 Prepared: 2026-12-16.
 Baseline inspected: govkit source version 0.24.0, commit 6e1ffef.
@@ -222,7 +222,9 @@ In order. Each waits for the one before it.
 
 ## 8. Not verified
 
-- No increment is built. Every statement in Section 5 is a proposal.
+- All five increments are built; Section 9 lists the evidence. Where Section 5 and an ADR differ, the ADR (0047 to 0050) is what was built.
+- The installed-wheel checks ran on one macOS machine and in CI. The pack was not installed by hand on Windows.
+- No real project was migrated: the migration tests use a fresh level 4 install.
 - The research in Section 3 was read from the code. The two behaviors marked "inferred" were not run.
 - No test shows that an agent follows a skill, with or without the contracts.
 
@@ -234,4 +236,4 @@ In order. Each waits for the one before it.
 | C2 | #352 | in review | `extensions/architecture-contracts/` holds 74 moved files and 9 schema copies; `bundled_source` reads a governed or shared entry from the pack folder first; the agent manifests and the 258 frozen selections are unchanged, and all 54 level installs (agent, type, level) write the same bytes as before the move; the pack writes the level 4 set of each project type less the stack documents, the boundary-check references and `approval_policy.yaml`; `pack_left.py` and the three level commands (C-D11); both preview schemas accept `write`, `current` and `left`; `tests/test_architecture_contracts_pack.py`; the wheel pack smoke for all three agents; ADR 0048 |
 | C3 | #352 | in review | `stacks` on a resource, only with `install_to`; one destination stated again for stacks that do not overlap; the two notices; `duplicate-project-file` considers the stack; both manifest schemas; `tests/test_pack_stack_files.py`; 42 stack documents copied to `stacks/<id>/` and kept equal by a test; the five boundary-check references moved into the pack; for all three agents and each of the 15 project type and stack pairs the pack writes what `govkit apply --level 4 --stack <id>` writes, less `approval_policy.yaml`; ADR 0049 |
 | C4 | #352 | in review | `ContextFacts` with `facts_from_marker` and `facts_from_profile`; `govkit calibrate` with no marker writes `.govkit/skill_context.yaml` only, from the accepted profile; with a marker the bytes are unchanged; a missing, linked or invalid profile is refused; `tests/test_skill_context_profile.py`; a step in the wheel pack smoke; ADR 0050 |
-| C5 | #352 | not started | |
+| C5 | #352 | in review | A real level 4 install of each agent, migrated with the pack added to the accepted profile: every contract `left` or `current`, no existing byte changed, the lock verifies and rollback restores the project; found and fixed: a migration that wrote a project file could not be rolled back (the receipt now lists it under `project_files` and rollback leaves it); `tests/test_migration_contracts.py`; `docs/LEGACY_MIGRATION.md` and `docs/CAPABILITY_ONBOARDING.md`; a comment on #220 |

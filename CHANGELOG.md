@@ -24,6 +24,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
     `governance/`, less `governance/approval_policy.yaml`. A profile with no
     stack, or an unknown one, gets none of them and the preview says so.
   - The pack needs GovKit 0.25.0.
+- **A migrated project may select `architecture-contracts`** (#352,
+  increment C5). Every contract a level install wrote is reported as `left`
+  or `current` and is not changed. `docs/LEGACY_MIGRATION.md` and
+  `docs/CAPABILITY_ONBOARDING.md` describe the pack and the skill context.
 - **`govkit calibrate` works without a marker** (#352, increment C4,
   ADR 0050). In a project that has an accepted `.govkit/profile.yaml` and no
   level install it writes `.govkit/skill_context.yaml` from the profile:
@@ -157,6 +161,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- **A migration that wrote a project file could not be rolled back.** The
+  receipt counted the file as migration-owned, and the lock does not own it.
+  The receipt now lists it under `project_files`, rollback leaves it in
+  place and names it under `project_files_kept`. A receipt with no project
+  file is unchanged.
 - **A discovery or migration preview with a project file was refused by its
   own schema.** `discovery.schema.json` and `migration-preview.schema.json`
   now accept the operation names `write`, `current` and `left`.

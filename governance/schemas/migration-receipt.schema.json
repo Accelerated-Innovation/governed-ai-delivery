@@ -98,6 +98,15 @@
         ],
         "additionalProperties": false
       }
+    },
+    "project_files": {
+      "type": "object",
+      "description": "Project files the migration wrote for a selected pack, each with the digest of the pack's bytes (ADR 0047). The lock does not own them: they are not in `created`, and rollback leaves them. Absent when none was written.",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[a-f0-9]{64}$"
+      }
     }
   },
   "required": [

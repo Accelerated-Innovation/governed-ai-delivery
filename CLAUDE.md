@@ -145,7 +145,7 @@ A pack resource may state `install_to` and be written into the project (#352, AD
 - **The five boundary-check references live in the pack folder** and are stated for the stack `governance/ci/legacy-selection.json` gives them.
 - **One destination, several entries** is allowed only for stacks that do not overlap.
 - **A new file in the pack folder needs a resource entry** with `install_to` equal to its path and the right `project_types`.
-- **Not done.** Migration and guides (C5).
+- **Migration.** The proposed profile does not select the pack; a person may add it. A migrated project's contracts are then `left` or `current`. A project file the migration wrote is listed in the receipt's `project_files`, never in `created`, and rollback leaves it; `tests/test_migration_contracts.py` keeps this.
 - **Keep aligned.** The manifest, the pack README, `tests/test_architecture_contracts_pack.py`, the pack list and the level-install scenario in `tests/wheel_pack_smoke.py`, and the guide section.
 
 ### The skill context from the profile
@@ -426,7 +426,7 @@ A pack resource may state `install_to` and be written into the project (#352, AD
 
 ### Safe legacy migration
 
-`migration.py` composes existing legacy/profile/pack/discovery/check boundaries in an isolated preview; `migration_store.py` owns bounded snapshots and reversible writes. See ADR 0008 and `docs/LEGACY_MIGRATION.md`. Default preview is read-only. Apply requires an explicitly accepted profile and exact preview digest; preserve configured obligations, user bytes/modes/mtimes, flat-marker content and opt-in authority. Rollback derives ownership from the verified lock and refuses edited resources. Metadata installation never establishes enforcement parity. Keep real legacy-install and runtime-only wheel pilots aligned. Canonical maintenance now feeds preview and post-operation verification; actual legacy removal remains a later release after an explicitly announced compatibility boundary and migration evidence.
+`migration.py` composes existing legacy/profile/pack/discovery/check boundaries in an isolated preview; `migration_store.py` owns bounded snapshots and reversible writes. See ADR 0008 and `docs/LEGACY_MIGRATION.md`. Default preview is read-only. Apply requires an explicitly accepted profile and exact preview digest; preserve configured obligations, user bytes/modes/mtimes, flat-marker content and opt-in authority. Rollback derives ownership from the verified lock and refuses edited resources; a project file the migration wrote is not owned, is listed in the receipt's `project_files` and is left in place. Metadata installation never establishes enforcement parity. Keep real legacy-install and runtime-only wheel pilots aligned. Canonical maintenance now feeds preview and post-operation verification; actual legacy removal remains a later release after an explicitly announced compatibility boundary and migration evidence.
 
 ### Maintenance version facts
 

@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import base64
+import json
 import tempfile
 from copy import deepcopy
 from dataclasses import dataclass
@@ -410,7 +411,16 @@ def apply_migration(preview: MigrationPreview):
         return _verification(preview.target, preview.document["maintenance"])
     original_path = ".govkit" if ".govkit" in current.snapshot.files else ".govkit/marker.json"
     original = current.snapshot.files[original_path]
-    owned = {p: f for p, f in current.additions.items() if p != ".govkit/marker.json"}
+    # A project file the packs wrote is the project's (ADR 0047): the lock
+    # does not own it, so the receipt does not either and rollback leaves it.
+    staged_lock = current.additions.get(".govkit/pack-lock.json")
+    listed = json.loads(staged_lock.content).get("project_files", {}) if staged_lock else {}
+    project_files = {p: listed[p] for p in sorted(listed) if p in current.additions}
+    owned = {
+        p: f
+        for p, f in current.additions.items()
+        if p != ".govkit/marker.json" and p not in project_files
+    }
     receipt = {
         "schema_version": 1,
         "kind": "migration-receipt",
@@ -428,6 +438,8 @@ def apply_migration(preview: MigrationPreview):
         "original_directories": list(current.snapshot.directories),
         "preserved": {p: f.summary() for p, f in current.snapshot.files.items()},
     }
+    if project_files:
+        receipt["project_files"] = project_files
     validate_document(receipt, "migration-receipt")
     additions = {
         **current.additions,
@@ -473,9 +485,14 @@ def rollback_migration(target: Path, *, expected_digest: str):
     store.write_changes(
         target, snapshot, additions, removals=removals, prune_directories=directories
     )
-    return {
+    result = {
         "schema_version": 1,
         "kind": "migration-rollback",
         "migration_id": expected_digest,
         "rolled_back": True,
     }
+    kept = sorted(p for p in record.get("project_files", {}) if p in snapshot.files)
+    if kept:
+        # Written by the migration and never deleted: they are project files.
+        result["project_files_kept"] = kept
+    return result

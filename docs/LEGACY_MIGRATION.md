@@ -58,6 +58,29 @@ bytes. All inventoried existing files are preserved, including edited contracts,
 custom extensions, instructions, workflows and pipelines. No exemplars or fresh
 legacy bundle are copied over them.
 
+### Architecture contracts
+
+The proposal does not select the `architecture-contracts` pack. A migrated project
+already holds its contracts, and they stay where they are. A person may add the
+capability to the reviewed profile, for example so that a contract added in a later
+GovKit version is written. The preview then lists each contract with one action:
+
+| Action | Meaning |
+|---|---|
+| `left` | The file is there and is not the pack's bytes. Every Markdown contract a level install wrote is `left`, because it carries the editable header. It is not changed |
+| `current` | The file already holds the pack's bytes, for example a schema. It is not changed |
+| `write` | The file is absent. Applying the migration writes the pack's version |
+
+- `left` is not an error and does not stop the migration.
+- The files are chosen by the profile's project type and stack. The proposal copies
+  both from the marker.
+- A contract the migration wrote is a project file. The lock and the receipt do not
+  own it, and rollback leaves it in place (see below).
+- `govkit apply`, `govkit upgrade` and `govkit stack apply` afterwards leave every
+  contract the pack lock lists.
+- `.govkit/skill_context.yaml` is preserved. With the marker in place,
+  `govkit calibrate` still reads the marker.
+
 Missing/unknown marker versions, pre-0.7 level meanings, obsolete `ui`, unsupported
 options and native-skill collisions require focused reconciliation. Use the existing
 `upgrade --migrate-levels` flow for the old pre-0.7 level swap first. An already
@@ -124,6 +147,11 @@ metadata when applicable. User edits to migrated resources block rollback; recon
 or back up those edits first. Other later user files and directories are preserved.
 A changed flat marker (including permissions or modification time) or additional
 metadata prevents destructive layout reversal.
+
+A project file that the migration wrote for a selected pack, such as a missing
+architecture contract, is not removed by rollback. The receipt lists it under
+`project_files`, the rollback result names it under `project_files_kept`, and an
+edit to it does not block the rollback. Delete it by hand if it is not wanted.
 
 Writes are atomic per file and roll back caught failures, including a failed flat
 marker restoration. This is not a concurrent-writer transaction or a crash-recovery
