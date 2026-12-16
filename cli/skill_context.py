@@ -25,6 +25,7 @@ from .marker import TYPE_AREA
 
 if TYPE_CHECKING:
     from .detect import RepoProfile
+    from .profiles import ProjectProfile
 
 
 # Architecture-signal → style id mapping. Order matters when multiple signals
@@ -323,19 +324,79 @@ def _pii_facts(target: Path) -> dict:
     return {"keyword_list": list(_DEFAULT_PII_KEYWORDS)}
 
 
-def _stack_facts(marker: dict) -> dict:
-    """Merge marker.stack metadata with the overlay's skill_context block.
+@dataclass(frozen=True)
+class ContextFacts:
+    """What the skill context takes from the project's configuration.
 
-    The marker tells us which overlay is active; the overlay's own
+    Two adapters fill it (ADR 0050): `facts_from_marker` for a level install
+    and `facts_from_profile` for a project set up with `govkit profile`.
+    Everything else in the file is read from the target: detection, the
+    team's kept edits, the PII keywords and the installed extensions.
+    """
+
+    project_type: str | None
+    ci: str | None
+    stack_id: str | None
+    stack_version: str | None
+    stack_display_name: str | None
+    llm: bool
+    authority: dict = field(default_factory=lambda: {"source": "none"})
+
+
+def facts_from_marker(marker: dict) -> ContextFacts:
+    """The facts a level install's marker records."""
+    options = marker.get("options") or {}
+    stack = marker.get("stack") or {}
+    return ContextFacts(
+        project_type=options.get("type"),
+        ci=options.get("ci"),
+        stack_id=stack.get("id"),
+        stack_version=stack.get("version"),
+        stack_display_name=stack.get("display_name"),
+        llm=marker.get("level") == "5",
+        authority=_authority_facts(marker),
+    )
+
+
+def facts_from_profile(profile: ProjectProfile) -> ContextFacts:
+    """The facts an accepted profile states.
+
+    The stack's version and display name are the bundled overlay's, when
+    GovKit bundles that stack; another stack is recorded by identifier only.
+    `llm` is whether the profile selects `llm-evaluation`. A profile has no
+    authority field yet (item 1 of #220), so the source is `none`.
+    """
+    integrations = profile.repository.integrations
+    version = display_name = None
+    if integrations.stack:
+        from .overlay import load_overlay
+
+        overlay = load_overlay(integrations.stack)
+        if overlay is not None:
+            version, display_name = overlay.version, overlay.display_name
+    selected = {c.get("id") for c in profile.document.get("capabilities", [])}
+    return ContextFacts(
+        project_type=integrations.project_type,
+        ci=integrations.ci,
+        stack_id=integrations.stack,
+        stack_version=version,
+        stack_display_name=display_name,
+        llm="llm-evaluation" in selected,
+    )
+
+
+def _stack_facts(given: ContextFacts) -> dict:
+    """Merge the stack's metadata with the overlay's skill_context block.
+
+    The facts say which overlay is active; the overlay's own
     skill_context (cli/stacks/<id>/overlay.yaml) supplies the language,
     framework, and test-framework facts skills need.
     """
-    stack = marker.get("stack") or {}
-    stack_id = stack.get("id")
+    stack_id = given.stack_id
     facts: dict = {
         "id": stack_id,
-        "version": stack.get("version"),
-        "display_name": stack.get("display_name"),
+        "version": given.stack_version,
+        "display_name": given.stack_display_name,
     }
     if stack_id:
         from .overlay import load_overlay
@@ -400,12 +461,17 @@ def build_skill_context(target: Path, marker: dict, profile: RepoProfile | None 
     builds one during stack-overlay selection) can pass it in to skip a
     second walk of the target tree.
     """
+    return build_skill_context_from_facts(target, facts_from_marker(marker), profile=profile)
+
+
+def build_skill_context_from_facts(
+    target: Path, facts: ContextFacts, profile: RepoProfile | None = None
+) -> dict:
+    """The same dict, from facts either adapter filled (ADR 0050)."""
     from .detect import build_profile
 
     if profile is None:
         profile = build_profile(target)
-    options = marker.get("options") or {}
-    level = marker.get("level")
 
     style = _infer_architecture_style(profile)
     derived = {
@@ -444,20 +510,20 @@ def build_skill_context(target: Path, marker: dict, profile: RepoProfile | None 
 
     return {
         "architecture": architecture,
-        "stack": _stack_facts(marker),
-        "ci": _CI_NAME.get(options.get("ci"), options.get("ci")),
+        "stack": _stack_facts(facts),
+        "ci": _CI_NAME.get(facts.ci, facts.ci),
         # The docs tree this install's type reads (docs/<area>/architecture/).
         # Empty when the type is missing/unknown — skill templating then
         # leaves its tokens unexpanded and doctor flags them.
-        "docs_area": TYPE_AREA.get(options.get("type"), ""),
-        "llm": level == "5",
+        "docs_area": TYPE_AREA.get(facts.project_type, ""),
+        "llm": facts.llm,
         # A copy of the marker's opt-in, as it stood when this file was
         # written. Agent guidance reads the marker itself (#296): a project
         # that opts in by editing the marker would otherwise plan as though
         # nothing applied until its next upgrade. Always present, so a
         # reader can tell "copied, and the answer was none" from a context
         # file written before the field existed.
-        "authority": _authority_facts(marker),
+        "authority": facts.authority,
         "pii": _pii_facts(target),
         "extensions": _extension_facts(target),
         # What govkit derived this run, regardless of what the live fields
@@ -476,7 +542,16 @@ def write_skill_context(target: Path, marker: dict, profile: RepoProfile | None 
     Optional `profile` is forwarded to `build_skill_context` so cmd_apply
     can avoid a second filesystem walk per install.
     """
-    data = build_skill_context(target, marker, profile=profile)
+    return _write(target, build_skill_context(target, marker, profile=profile))
+
+
+def write_skill_context_from_profile(target: Path, accepted: ProjectProfile) -> Path:
+    """Write .govkit/skill_context.yaml for a project with no marker, from
+    its accepted profile (ADR 0050). Nothing else is written or rendered."""
+    return _write(target, build_skill_context_from_facts(target, facts_from_profile(accepted)))
+
+
+def _write(target: Path, data: dict) -> Path:
     out_path = target / ".govkit" / "skill_context.yaml"
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(

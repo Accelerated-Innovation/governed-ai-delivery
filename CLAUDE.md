@@ -114,7 +114,7 @@ A change is rarely one file. Changing a schema means updating starter templates 
 - **`expand_skill_tokens` is replayed by locks now.** A change that alters a typed skill's bytes needs a renderer version.
 - **`govkit extension add` skips a skill with either key,** also with `--force`.
 - **The pack needs GovKit 0.25.0,** the first version that reads the two keys (ADR 0046). Do not lower its `govkit_min_version`: an older GovKit would install all six skills unrendered.
-- **Not done.** The `architecture-contracts` pack is selected on its own and writes no stack document; `.govkit/skill_context.yaml` is installed only by `govkit apply`. The skills' section `## Project contracts that are not installed` covers a missing file. Nothing removes the level install's skills.
+- **Not done.** The `architecture-contracts` pack is selected on its own, and `.govkit/skill_context.yaml` is written only when a person runs `govkit calibrate`. The skills' section `## Project contracts that are not installed` covers a missing file. Nothing removes the level install's skills.
 - **Keep aligned.** The manifest, the pack README, both schemas, `tests/test_pack_typed_skills.py`, `tests/test_gherkin_delivery_planning.py` and `tests/wheel_pack_smoke.py`.
 
 ### Project files from a pack
@@ -145,8 +145,19 @@ A pack resource may state `install_to` and be written into the project (#352, AD
 - **The five boundary-check references live in the pack folder** and are stated for the stack `governance/ci/legacy-selection.json` gives them.
 - **One destination, several entries** is allowed only for stacks that do not overlap.
 - **A new file in the pack folder needs a resource entry** with `install_to` equal to its path and the right `project_types`.
-- **Not done.** The skill context from the profile (C4), migration and guides (C5).
+- **Not done.** Migration and guides (C5).
 - **Keep aligned.** The manifest, the pack README, `tests/test_architecture_contracts_pack.py`, the pack list and the level-install scenario in `tests/wheel_pack_smoke.py`, and the guide section.
+
+### The skill context from the profile
+
+`skill_context.py` builds `.govkit/skill_context.yaml` from `ContextFacts` (#352, ADR 0050).
+
+- **Two adapters.** `facts_from_marker` for a level install, `facts_from_profile` for an accepted profile. Add a configuration fact to the dataclass and both adapters, never by reading the marker inside the builder.
+- **With a marker nothing changes.** `govkit calibrate` reads the marker, never the profile, and the bytes written must stay the same.
+- **Without a marker it writes the skill context only.** No checklist, no decision, no marker, and no rendering of installed skills or rules: a pack's skill bytes must stay equal to its lock.
+- **`authority` is `none` on the profile route** until the profile has the field (item 1 of #220). Do not read it from anywhere else.
+- **The profile is read through `contained_file`.** Missing, a link or invalid is status 1 with nothing written.
+- **Keep aligned.** `tests/test_skill_context_profile.py` and the calibrate step in `tests/wheel_pack_smoke.py`.
 
 ### The loop-engineering pack
 

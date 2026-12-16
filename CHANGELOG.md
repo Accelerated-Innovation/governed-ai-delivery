@@ -24,6 +24,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
     `governance/`, less `governance/approval_policy.yaml`. A profile with no
     stack, or an unknown one, gets none of them and the preview says so.
   - The pack needs GovKit 0.25.0.
+- **`govkit calibrate` works without a marker** (#352, increment C4,
+  ADR 0050). In a project that has an accepted `.govkit/profile.yaml` and no
+  level install it writes `.govkit/skill_context.yaml` from the profile:
+  project type, CI provider, stack and whether `llm-evaluation` is selected.
+  - Only that file is written: no checklist, no recorded decision and no
+    marker.
+  - With a marker the command is unchanged and writes the same bytes.
 - **A pack resource may state `stacks`** (#352, increment C3, ADR 0049),
   only with `install_to`. The file is written when the profile's stack is
   one of them. One pack may state a destination again for stacks that do

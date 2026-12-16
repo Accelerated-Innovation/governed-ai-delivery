@@ -94,7 +94,7 @@ The `gherkin-delivery` pack uses both for the planning skills:
 | `api`, `cli`, `data` | `govkit-architecture-preflight`, `govkit-spec-planning`, `govkit-implementation-plan` |
 | `ui-react`, `ui-angular`, `ui-nextjs` | `govkit-ui-architecture-preflight`, `govkit-ui-spec-planning`, `govkit-ui-implementation-plan` |
 
-These skills read architecture contracts under `docs/<area>/architecture/` and `.govkit/skill_context.yaml`. The [`architecture-contracts` pack](#the-architecture-contracts-pack) writes most of the contracts; only `govkit apply` installs the documents that vary by stack and the skill context today. Where a file is missing, each skill tells the agent to name a missing file, work from what exists and invent no contract. See [ADR 0046](../plans/decisions/0046-planning-skills-in-gherkin-delivery.md).
+These skills read architecture contracts under `docs/<area>/architecture/` and `.govkit/skill_context.yaml`. The [`architecture-contracts` pack](#the-architecture-contracts-pack) writes the contracts for the profile's project type and stack, and `govkit calibrate` writes the skill context from the profile. Where a file is missing, each skill tells the agent to name a missing file, work from what exists and invent no contract. See [ADR 0046](../plans/decisions/0046-planning-skills-in-gherkin-delivery.md).
 
 Legacy manifests are normalized from their contract capabilities, skill declarations, implementation profiles, templates and licenses. References to another `extensions/<id>/...` contract add an explicit dependency with its reference as the reason. `supported_levels` survives only as legacy provenance. New resolution does not infer a level or enable Gherkin from an LLM capability. Legacy installation commands retain their level semantics and original layouts. Legacy contract prose may still refer to that layout; the new path pins these documents as reference material rather than rewriting or accepting them as project architecture.
 
@@ -156,6 +156,20 @@ The documents that vary by stack are chosen by the profile's `repository.stack` 
 - **A stack that changes later** leaves the earlier stack's files in place. An unedited file at the same path is updated; an edited one is `left`.
 
 Not written by the pack: `governance/approval_policy.yaml`, CI workflows and feature starters. `.govkit/skill_context.yaml` is written by `govkit calibrate`.
+
+#### The skill context without a level install
+
+In a project with an accepted `.govkit/profile.yaml` and no `.govkit/marker.json`, run:
+
+```bash
+govkit calibrate --target .
+```
+
+- It writes `.govkit/skill_context.yaml` from the profile: the docs area of the project type, the CI provider, the stack, and `llm: true` when the profile selects `llm-evaluation` (ADR 0050).
+- It writes nothing else. There is no checklist on this route, and installed skills are not rendered again.
+- The architecture style, the source root and the PII keywords are detected as in a level install, and a team's edits to them are kept on the next run.
+- `authority` is `none`: a profile has no authority field yet.
+- With a marker the command behaves as before and does not read the profile.
 
 A project that also has a level install:
 

@@ -344,6 +344,7 @@ for agent in AGENT_LAYOUTS:
         report = json.loads(verified.stdout)
         assert report["ready"] and set(report["project_files"].values()) == {"current"}
         # An unreadable lock stops the level command before it writes.
+        # (The skill context from the profile is checked below, without a marker.)
         (target / ".govkit/pack-lock.json").write_text("{")
         stack_document.unlink()
         stopped = subprocess.run(
@@ -355,6 +356,44 @@ for agent in AGENT_LAYOUTS:
         )
         assert stopped.returncode == 1 and "cannot be read" in stopped.stderr, stopped
         assert not stack_document.exists()
+# The skill context from the accepted profile (#352, ADR 0050): no marker, and
+# only that one file is written.
+with tempfile.TemporaryDirectory() as directory:
+    target = Path(directory) / "consumer"
+    (target / ".govkit").mkdir(parents=True)
+    profile = parse_profile(
+        {
+            "schema_version": 1,
+            "source": {"reference": "policy.md", "authority": "accepted"},
+            "repository": {"id": "wheel-fixture", "project_type": "api", "stack": "go-gin"},
+            "integrations": {"agent": "claude-code", "ci": "azure"},
+            "capabilities": [{"id": "architecture-contracts"}, {"id": "gherkin-delivery"}],
+            "policy": {"source": {"reference": "policy.md", "authority": "accepted"}},
+        }
+    )
+    (target / ".govkit/profile.yaml").write_text(json.dumps(profile.document))
+    subprocess.run(
+        command + ["apply", "--target", str(target)], check=True, capture_output=True, text=True
+    )
+    before = {p.relative_to(target): p.read_bytes() for p in target.rglob("*") if p.is_file()}
+    calibrated = subprocess.run(
+        [sys.executable, "-I", "-m", "cli.govkit", "calibrate", "--target", str(target)],
+        check=True,
+        capture_output=True,
+        text=True,
+        stdin=subprocess.DEVNULL,
+    )
+    assert "from the accepted profile" in calibrated.stdout
+    after = {p.relative_to(target): p.read_bytes() for p in target.rglob("*") if p.is_file()}
+    context_path = Path(".govkit/skill_context.yaml")
+    assert set(after) - set(before) == {context_path}
+    assert {k: v for k, v in after.items() if k != context_path} == before
+    context = yaml.safe_load(after[context_path])
+    assert context["docs_area"] == "backend" and context["ci"] == "azure-pipelines"
+    assert context["stack"]["id"] == "go-gin" and context["stack"]["language"] == "go"
+    assert context["llm"] is False and context["authority"] == {"source": "none"}
+    assert not (target / ".govkit/marker.json").exists()
+    assert verify_lock(target).ready
 print(
     f"Pack wheel smoke passed: {len(catalog)} packs, {installs} installs across 3 agents, {refusals} refusals for an unsupported agent, 2 profiles, portable references and independent checks"
 )

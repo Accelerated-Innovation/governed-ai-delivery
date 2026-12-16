@@ -1,6 +1,6 @@
 # Contracts through packs plan
 
-Status: in progress. C1 is merged; C2 and C3 are in review; C4 and C5 are not started. Section 9 is the record.
+Status: in progress. C1 is merged; C2, C3 and C4 are in review; C5 is not started. Section 9 is the record.
 Plan version: 0.4.
 Prepared: 2026-12-16.
 Baseline inspected: govkit source version 0.24.0, commit 6e1ffef.
@@ -178,7 +178,7 @@ This is the largest step and has its own increment (C2).
 
 ### 5.7 What the planning skills say
 
-The section `## Project contracts that are not installed` stays. A project may still select `gherkin-delivery` without `architecture-contracts` (C-D2). Its sentence "A project set up with `govkit pack` alone does not hold them yet" was reworded in C2: such a project holds only what its profile selects, and the `architecture-contracts` pack writes most of the contracts.
+The section `## Project contracts that are not installed` stays. A project may still select `gherkin-delivery` without `architecture-contracts` (C-D2). Its sentence "A project set up with `govkit pack` alone does not hold them yet" was reworded in C2 and again in C4: such a project holds only what its profile selects; the `architecture-contracts` pack writes the documents, templates and schemas for the profile's project type and stack, and `govkit calibrate` writes the skill context.
 
 ### 5.8 Out of scope
 
@@ -233,5 +233,5 @@ In order. Each waits for the one before it.
 | C1 | #352 | merged (pull request 356) | `install_to` and `project_types` on a resource; `project_files` in the lock; the states `write`, `update`, `current` and `left`; `duplicate-project-file`; both manifest schemas and the lock schema; `tests/test_pack_project_files.py`; a scenario in the wheel pack smoke; ADR 0047. Measured: the moved files fit the wheel path budget (100 of 116), and a level install after the bundled pack leaves the lock verifying. Found: a level install rewrites a pack skill that keeps a `{{docs_area}}` token. Review follow-up in the same pull request: one source file states one destination; a preview still reports two packs that write one file; a file that cannot be read or written, or whose folder cannot be written, is `left`; a project file may not replace a resource the lock owns |
 | C2 | #352 | in review | `extensions/architecture-contracts/` holds 74 moved files and 9 schema copies; `bundled_source` reads a governed or shared entry from the pack folder first; the agent manifests and the 258 frozen selections are unchanged, and all 54 level installs (agent, type, level) write the same bytes as before the move; the pack writes the level 4 set of each project type less the stack documents, the boundary-check references and `approval_policy.yaml`; `pack_left.py` and the three level commands (C-D11); both preview schemas accept `write`, `current` and `left`; `tests/test_architecture_contracts_pack.py`; the wheel pack smoke for all three agents; ADR 0048 |
 | C3 | #352 | in review | `stacks` on a resource, only with `install_to`; one destination stated again for stacks that do not overlap; the two notices; `duplicate-project-file` considers the stack; both manifest schemas; `tests/test_pack_stack_files.py`; 42 stack documents copied to `stacks/<id>/` and kept equal by a test; the five boundary-check references moved into the pack; for all three agents and each of the 15 project type and stack pairs the pack writes what `govkit apply --level 4 --stack <id>` writes, less `approval_policy.yaml`; ADR 0049 |
-| C4 | #352 | not started | |
+| C4 | #352 | in review | `ContextFacts` with `facts_from_marker` and `facts_from_profile`; `govkit calibrate` with no marker writes `.govkit/skill_context.yaml` only, from the accepted profile; with a marker the bytes are unchanged; a missing, linked or invalid profile is refused; `tests/test_skill_context_profile.py`; a step in the wheel pack smoke; ADR 0050 |
 | C5 | #352 | not started | |
