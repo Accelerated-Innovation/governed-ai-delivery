@@ -1,6 +1,6 @@
 # Contracts through packs plan
 
-Status: in progress. C1 is in review; C2 to C5 are not started. Section 9 is the record.
+Status: in progress. C1 is merged; C2 to C5 are not started. Section 9 is the record.
 Plan version: 0.4.
 Prepared: 2026-12-16.
 Baseline inspected: govkit source version 0.24.0, commit 6e1ffef.
@@ -227,7 +227,7 @@ In order. Each waits for the one before it.
 
 | ID | Issue | State | Evidence |
 |---|---|---|---|
-| C1 | #352 | in review | `install_to` and `project_types` on a resource; `project_files` in the lock; the states `write`, `update`, `current` and `left`; `duplicate-project-file`; both manifest schemas and the lock schema; `tests/test_pack_project_files.py`; a scenario in the wheel pack smoke; ADR 0047. Measured: the moved files fit the wheel path budget (100 of 116), and a level install after the bundled pack leaves the lock verifying. Found: a level install rewrites a pack skill that keeps a `{{docs_area}}` token |
+| C1 | #352 | merged (pull request 356) | `install_to` and `project_types` on a resource; `project_files` in the lock; the states `write`, `update`, `current` and `left`; `duplicate-project-file`; both manifest schemas and the lock schema; `tests/test_pack_project_files.py`; a scenario in the wheel pack smoke; ADR 0047. Measured: the moved files fit the wheel path budget (100 of 116), and a level install after the bundled pack leaves the lock verifying. Found: a level install rewrites a pack skill that keeps a `{{docs_area}}` token. Review follow-up in the same pull request: one source file states one destination; a preview still reports two packs that write one file; a file that cannot be read or written, or whose folder cannot be written, is `left`; a project file may not replace a resource the lock owns |
 | C2 | #352 | not started | |
 | C3 | #352 | not started | |
 | C4 | #352 | not started | |
