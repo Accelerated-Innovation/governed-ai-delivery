@@ -157,7 +157,7 @@ A project that also has a level install:
 
 - **The pack leaves what the level install wrote.** A level-installed Markdown contract carries the editable header, so its bytes are not the pack's and its state is `left`.
 - **The level commands leave what the pack lock lists.** `govkit apply`, `govkit upgrade` and `govkit stack apply` do not write a destination in the lock's `project_files`, also with `--force`, and print `left` for it.
-- **An unreadable lock stops a level command.** When `.govkit/pack-lock.json` is there and cannot be read, the command ends with status 1 before it writes anything. Restore the lock or run `govkit pack apply`.
+- **An unreadable lock stops a level command.** When `.govkit/pack-lock.json` is there and cannot be read, the command ends with status 1 before it writes anything. Restore the lock, for example from version control; `govkit pack apply` reads the same lock and cannot replace one it cannot read.
 
 The pack folder is the one source of these files in this repository. The level install reads them from there and writes the same destinations and bytes as before.
 

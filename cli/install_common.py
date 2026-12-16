@@ -144,10 +144,16 @@ def install_agent_file(
     src_root = Path(entry["src_root"]) if entry.get("src_root") else agent_dir
     src = src_root / entry["src"]
     dest = target / entry["dest"]
+    # A destination the pack lock lists as a project file is the project's,
+    # whichever category the level install gives it (ADR 0048).
+    leave = pack_left.paths_in(target)
+    if dest in leave:
+        print(f"  left    {dest}  (a project file of the pack lock)")
+        return
     if entry.get("managed_block"):
         write_managed_agent_block(dest, src.read_text(encoding="utf-8"), applied_at)
     else:
-        copy_entry(src, dest)
+        copy_entry(src, dest, leave=leave)
 
 
 def resolve_path_scoped_dests(files: list[dict], target: Path) -> list[dict]:
@@ -405,6 +411,21 @@ def bundled_source(rel: str) -> Path:
     return packed if packed.exists() else paths.REPO_ROOT / rel
 
 
+def bundled_sources(rel: str) -> list[Path]:
+    """Every place the bundle holds a governed or shared entry.
+
+    One place for a file and for a folder held in one place. A folder that
+    exists both under the bundle root and in the pack, such as `governance/`
+    in a custom manifest, is copied from both: each holds files the other
+    does not. A file found in both is one of the pack's copies and is equal.
+    """
+    packed = paths.EXTENSION_PACKS_DIR / CONTRACTS_PACK / rel
+    rooted = paths.REPO_ROOT / rel
+    if packed.is_dir() and rooted.is_dir():
+        return [rooted, packed]
+    return [bundled_source(rel)]
+
+
 def copy_governed_or_shared(
     rel_paths: list, target: Path, prior_applied_at: str | None,
     force: bool, baseline: str,
@@ -424,14 +445,15 @@ def copy_governed_or_shared(
     for rel in rel_paths:
         if rel.startswith(paths.FEATURES_PREFIX):
             continue
-        copy_entry(
-            bundled_source(rel), target / rel,
-            skip_existing=skip_existing,
-            applied_at=prior_applied_at,
-            force=force,
-            header_baseline=baseline,
-            leave=leave,
-        )
+        for source in bundled_sources(rel):
+            copy_entry(
+                source, target / rel,
+                skip_existing=skip_existing,
+                applied_at=prior_applied_at,
+                force=force,
+                header_baseline=baseline,
+                leave=leave,
+            )
 
 
 def stop_on_unreadable_pack_lock(target: Path) -> None:

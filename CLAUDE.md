@@ -93,7 +93,7 @@ direct SQL/database dependencies are a non-waivable boundary enforced by
 doctor D016. The `nextjs/` docs folder is intentionally larger than `react/`
 and `angular/` — its extra docs are server-first concerns with no SPA
 equivalent. Do not replicate them for parity; see
-`docs/ui/architecture/README.md`.
+`extensions/architecture-contracts/docs/ui/architecture/README.md`.
 
 ## When changing behavior, keep the payload internally consistent
 
@@ -127,7 +127,7 @@ A pack resource may state `install_to` and be written into the project (#352, AD
 - **`left` never stops an apply,** and a project file is never deleted.
 - **No header is added.** The bytes written are the pack's.
 - **No key, no change.** Keep every other lock, preview and verify report byte-identical.
-- **Level commands leave what the lock lists** (C-D11, ADR 0048). `pack_left.py` reads `project_files` from the lock as data; `copy_governed_or_shared` and `apply_overlay` skip those destinations, also with `--force`. A lock that cannot be read stops `apply`, `upgrade` and `stack apply` before they write; never read it as empty.
+- **Level commands leave what the lock lists** (C-D11, ADR 0048). `pack_left.py` reads `project_files` from the lock as data; `copy_governed_or_shared`, `apply_overlay` and `install_agent_file` skip those destinations, also with `--force`. A lock that cannot be read stops `apply`, `upgrade` and `stack apply` before they write; never read it as empty.
 - **A known limit, pinned by a test.** A level install rewrites a pack skill for every project type that still holds a `{{docs_area}}` token. Do not ship one in a bundled pack.
 - **Keep aligned.** Both manifest schemas, the lock schema, `tests/test_pack_project_files.py` and the project-file scenario in `tests/wheel_pack_smoke.py`.
 
@@ -137,7 +137,7 @@ A pack resource may state `install_to` and be written into the project (#352, AD
 
 - **One source.** `docs/backend/`, `docs/data/`, `docs/ui/` and `governance/{backend,ui}/templates/` exist only in the pack folder. Edit them there. Installed paths did not change.
 - **`install_common.bundled_source` finds a governed or shared entry** in the pack folder first, then under `paths.REPO_ROOT`. The agent manifests name destinations and did not change; do not add the pack path to them.
-- **The pack holds an entry whole or not at all.** A manifest entry that is a folder is read from one place. A test keeps this.
+- **The pack holds a bundled manifest's entry whole or not at all.** A folder that exists both in the pack and under the bundle root, which only a custom manifest names (`governance/`, `docs/`), is copied from both by `bundled_sources`.
 - **Nine schemas are copies.** The CLI loads them from `governance/` at run time, so they stay there and the pack copy is kept equal by a test. Change both.
 - **What it writes** equals `govkit apply --level 4` for the project type, less the seven documents a stack overlay writes, the boundary-check references and `governance/approval_policy.yaml`. The stack documents are pinned with no `install_to` until increment C3.
 - **A new file in the pack folder needs a resource entry** with `install_to` equal to its path and the right `project_types`.

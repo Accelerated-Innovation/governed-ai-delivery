@@ -199,7 +199,8 @@ def test_the_pack_writes_what_level_four_writes_for_the_project_type(tmp_path, a
     for name in expected:
         written = (packed / name).read_bytes()
         assert written == (PACK / name).read_bytes()
-        installed = (level / name).read_text(encoding="utf-8")
+        # Bytes on both sides, so a checkout's line endings cannot differ.
+        installed = (level / name).read_bytes().decode("utf-8")
         assert written.decode("utf-8") == _strip_existing_header(installed), name
     assert not (packed / ".govkit/marker.json").exists()
     report = verify_lock(packed)
@@ -404,3 +405,56 @@ def _walk(node):
     elif isinstance(node, list):
         for value in node:
             yield from _walk(value)
+
+
+# --- found in review (pull request 358) --------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("entry", "from_root", "from_pack"),
+    [
+        ("governance/", "governance/approval_policy.yaml", "governance/backend/templates/plan.md"),
+        ("docs/", "docs/CAPABILITY_PACKS.md", "docs/backend/architecture/BOUNDARIES.md"),
+    ],
+)
+def test_a_folder_held_in_both_places_is_copied_from_both(tmp_path, entry, from_root, from_pack):
+    """A custom manifest may name a folder above the moved ones."""
+    from cli.install_common import copy_governed_or_shared
+
+    copy_governed_or_shared([entry], tmp_path, None, False, "govkit@test")
+    assert (tmp_path / from_root).is_file()
+    assert (tmp_path / from_pack).is_file()
+
+
+def test_a_flat_legacy_marker_is_read_as_no_pack_lock(tmp_path):
+    (tmp_path / ".govkit").write_text("{}", encoding="utf-8")
+    assert pack_left.destinations(tmp_path) == frozenset()
+
+
+def test_the_unreadable_lock_message_names_a_step_that_works(tmp_path):
+    (tmp_path / ".govkit").mkdir()
+    (tmp_path / pack_left.LOCK).write_text("{", encoding="utf-8")
+    with pytest.raises(pack_left.LockUnreadable) as refused:
+        pack_left.destinations(tmp_path)
+    # `govkit pack apply` reads the same lock and cannot replace an unreadable one.
+    assert "pack apply" not in str(refused.value)
+    assert "Restore" in str(refused.value)
+
+
+@pytest.mark.parametrize("agent", AGENTS)
+def test_an_agent_file_the_lock_lists_is_left_by_an_upgrade(tmp_path, agent, capsys):
+    from cli.agent_layout import AGENT_LAYOUTS
+
+    _level(tmp_path, agent, "api")
+    skills = tmp_path / AGENT_LAYOUTS[agent].skills_dir
+    listed = [next(p for p in sorted(skills.rglob("SKILL.md")))]
+    if agent == "codex":
+        listed.append(tmp_path / "AGENTS.md")  # a managed block
+    for path in listed:
+        path.write_text("ours\n", encoding="utf-8")
+    _lock_listing(tmp_path, *(p.relative_to(tmp_path).as_posix() for p in listed))
+    capsys.readouterr()
+    _upgrade(tmp_path)
+    for path in listed:
+        assert path.read_text(encoding="utf-8") == "ours\n", path
+    assert "(a project file of the pack lock)" in capsys.readouterr().out
