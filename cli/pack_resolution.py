@@ -88,7 +88,17 @@ def resolve_packs(
         for pack in selected.values():
             for kind, identifiers, owners in (
                 ("check", [c.id for c in pack.checks], check_owners),
-                ("skill", [s.install_as for s in pack.skills], skill_owners),
+                (
+                    "skill",
+                    # A skill for another project type is not installed, so it
+                    # collides with nothing (ADR 0046).
+                    [
+                        s.install_as
+                        for s in pack.skills
+                        if not s.project_types or context.project_type in s.project_types
+                    ],
+                    skill_owners,
+                ),
             ):
                 for identifier in identifiers:
                     if identifier in owners:

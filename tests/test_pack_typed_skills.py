@@ -12,6 +12,7 @@ import yaml
 
 from cli.agent_layout import AGENT_LAYOUTS
 from cli.pack_loading import PackError, load_pack
+from cli.pack_resolution import resolve_packs
 from cli.pack_store import apply_install, preview_install, verify_lock
 from cli.profiles import parse_profile
 from tests.test_pack_store import snapshot, write_profile
@@ -289,3 +290,60 @@ def test_a_lock_that_claims_a_left_skill_falsely_is_refused(tmp_path):
     lock["skills_left"] = ["sample-plan"]
     lock_path.write_text(json.dumps(lock))
     assert not verify_lock(target).ready
+
+
+# --- two packs, one skill name (review of #349) ---------------------------------
+
+
+def _one_skill_pack(root, pack_id, project_types):
+    root.mkdir(parents=True)
+    manifest = {
+        "id": pack_id,
+        "name": pack_id,
+        "version": "1.0.0",
+        "govkit_min_version": "0.0.0",
+        "extension_type": "skills",
+        "contract_sets": [],
+        "skills": [
+            {"path": "skills/plan", "install_as": "shared-plan", "project_types": project_types}
+        ],
+        "capability_pack": {
+            "schema_version": 1,
+            "provides": [pack_id],
+            "requires": [],
+            "conflicts": [],
+            "resources": [{"path": "guide.md", "kind": "advisory"}],
+        },
+    }
+    (root / "guide.md").write_text("# Guide\n")
+    _skill(root, "skills/plan", "shared-plan")
+    (root / "manifest.yaml").write_text(yaml.safe_dump(manifest))
+    return load_pack(root)
+
+
+def _both(project_type):
+    document = dict(project(project_type).document)
+    document["capabilities"] = [{"id": "first"}, {"id": "second"}]
+    return parse_profile(document)
+
+
+def _duplicates(tmp_path, project_type, second_types):
+    catalog = (
+        _one_skill_pack(tmp_path / "first", "first", ["api"]),
+        _one_skill_pack(tmp_path / "second", "second", second_types),
+    )
+    result = resolve_packs(_both(project_type), catalog, govkit_version="0.21.1")
+    return [d.code for d in result.decisions if d.code == "duplicate-skill"]
+
+
+def test_a_skill_for_another_project_type_is_not_a_duplicate(tmp_path):
+    """Only one of the two is installed for this project, so nothing collides."""
+    assert _duplicates(tmp_path, "api", ["ui-react"]) == []
+
+
+def test_two_skills_for_this_project_type_are_still_a_duplicate(tmp_path):
+    assert _duplicates(tmp_path, "api", ["api", "cli"]) == ["duplicate-skill"]
+
+
+def test_no_project_type_selects_neither_so_nothing_is_a_duplicate(tmp_path):
+    assert _duplicates(tmp_path, None, ["api", "cli"]) == []
