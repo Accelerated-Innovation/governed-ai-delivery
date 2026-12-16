@@ -99,6 +99,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- **Three gaps in the planning skills,** found in the review of #320 and
+  fixed for all three agents and the `gherkin-delivery` pack copy.
+  - The implementation-plan skill reads the `preflight_outcome` block and
+    writes no plan when it is `adr-required` or `blocked`. Spec planning
+    already stopped there.
+  - The UI implementation checklist keeps query hooks and client stores to
+    Client Components for `ui-nextjs`; a Server Component gets its data
+    through the backend API adapter.
+  - The same checklist says its `src/` paths follow the project's own UI
+    source root.
+  - Not changed: the UI spec-planning skill still reads no preflight
+    outcome. That belongs to the experiment loop for UI payload.
+
 - **Copilot's spec-planning skill matches the other two agents.** Its
   wording had drifted in lists and headings; the instructions were the same.
 

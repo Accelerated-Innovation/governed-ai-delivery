@@ -105,6 +105,10 @@ against. A definition is a feature's `acceptance.feature` and
 
 ## Implementation Order
 
+The paths below are written for a UI source root of `src/`. Where the project's source root differs, use the project's own.
+
+For `ui-nextjs`, steps 3 and 4 are for Client Components only. A Server Component uses no hook and no store: it gets its data through the backend API adapter.
+
 ### 1. Types and Interfaces
 - [ ] Define request/response types in `src/features/<feature>/types/`
 - [ ] Define ViewModel types (shaped for component consumption)
@@ -126,7 +130,7 @@ against. A definition is a feature's `acceptance.feature` and
 
 ### 5. View — Components
 - [ ] Build components bottom-up (leaf components first)
-- [ ] Wire to hooks — no direct API calls
+- [ ] Wire to hooks — no direct API calls (for `ui-nextjs`: Client Components to hooks, Server Components to the backend API adapter)
 - [ ] No code imported or copied from `design/references/` prototypes —
       references inform; implementation follows the architecture contracts
 - [ ] Write component tests (React Testing Library / Angular Testing Library)
