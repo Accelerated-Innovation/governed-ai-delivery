@@ -199,9 +199,12 @@ def test_the_pack_writes_what_level_four_writes_for_the_project_type(tmp_path, a
     for name in expected:
         written = (packed / name).read_bytes()
         assert written == (PACK / name).read_bytes()
-        # Bytes on both sides, so a checkout's line endings cannot differ.
-        installed = (level / name).read_bytes().decode("utf-8")
-        assert written.decode("utf-8") == _strip_existing_header(installed), name
+        # Text on both sides: the level install reads a document as text
+        # when it adds the header, so a checkout's line endings may differ.
+        installed = (level / name).read_text(encoding="utf-8")
+        assert (packed / name).read_text(encoding="utf-8") == _strip_existing_header(installed), (
+            name
+        )
     assert not (packed / ".govkit/marker.json").exists()
     report = verify_lock(packed)
     assert report.ready and {state for _, state in report.project_files} == {"current"}
