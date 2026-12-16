@@ -1,7 +1,7 @@
 # Contracts through packs plan
 
 Status: planned. No increment is built. Section 9 is the record.
-Plan version: 0.2.
+Plan version: 0.3.
 Prepared: 2026-12-16.
 Baseline inspected: govkit source version 0.24.0, commit 6e1ffef.
 Issue: #352. Relates to #220. Follows #320 and ADR 0046.
@@ -92,7 +92,7 @@ Maintainer decisions of 2026-12-16. C-D6 to C-D10 confirm choices this plan prop
 
 ## 5. Design
 
-Proposed, within the decisions of Section 4. One item is still marked **to confirm**: where the stack documents live (Section 5.5), which waits for C2.
+Proposed, within the decisions of Section 4. Three items are marked **to confirm**: where the stack documents live (Section 5.5), which waits for C2, and two from the review of pull request 353 (Sections 5.3 and 5.3a).
 
 ### 5.1 The pack
 
@@ -131,7 +131,17 @@ For each destination, `preview` reports one of:
 - A destination that leaves the selection is not deleted: it is a project file (C-D7).
 - The state names are a public contract once released: add, never rename.
 
+A file that was there before the pack and already holds the pack's exact bytes is `current`, and from then on it is treated as a file the pack wrote: a later pack version replaces it while it stays unedited. The two cases cannot be told apart from the bytes, and recording which happened would make the lock depend on the project's files and no longer replay from the manifests and the profile alone. **To confirm:** this reading of C-D1 (review of pull request 353).
+
 A level-installed `.md` contract carries the editable header, so its bytes never equal the pack's. It is therefore always `left`. That is the intended result for a migrated project: its contracts stay as they are (Section 3.6).
+
+### 5.3a A level command on a project that also has the pack
+
+Found in the review of pull request 353. A project file the pack wrote has no editable header. `govkit upgrade` overwrites a governed `.md` file that has no header (Section 3.2), so on a project that holds both a marker and this pack it would overwrite an edited contract. That would break C-D1.
+
+- **To confirm:** `govkit apply`, `govkit upgrade` and `govkit stack apply` do not write a destination that the project's pack lock lists in `project_files`. They report it as left to the pack. The lock is read as data and need not verify; an unreadable lock stops the command, and is never read as empty.
+- This is built in C2, the first increment in which a level destination and a pack destination can be the same file. C1 has only synthetic packs.
+- A project with no pack lock is unchanged, and so is every destination the lock does not list.
 
 ### 5.4 Moving the sources (C-D3)
 
@@ -191,7 +201,7 @@ In order. Each waits for the one before it.
 | ID | Increment | Delivers |
 |---|---|---|
 | C1 | Project-file resources | `install_to` and `project_types` on a resource; `project_files` in the lock; the four states; schemas; tests with synthetic packs; ADR 0047. No payload moves. The two risks of Section 5.9 are measured |
-| C2 | The pack and the move | `extensions/architecture-contracts/` holds the sources; the three agent manifests and the frozen-selection relocations; the pack installs the stack-neutral contracts by project type; wheel smoke for all three agents; guide and skill wording |
+| C2 | The pack and the move | `extensions/architecture-contracts/` holds the sources; level commands leave a destination the pack lock lists (Section 5.3a); the three agent manifests and the frozen-selection relocations; the pack installs the stack-neutral contracts by project type; wheel smoke for all three agents; guide and skill wording |
 | C3 | Stack documents | `stacks` on a resource; selection by `repository.stack`; the notice for none or unknown |
 | C4 | Skill context from the profile | `govkit calibrate` with no marker; the typed input and its two adapters |
 | C5 | Migration and guides | A migrated level 4 project that selects the pack: every contract `left` and reported. `docs/LEGACY_MIGRATION.md`, `docs/CAPABILITY_ONBOARDING.md` and #220 brought up to date |
@@ -199,7 +209,7 @@ In order. Each waits for the one before it.
 ## 7. Acceptance
 
 - A profile-only project with no `.govkit/marker.json` holds the same contracts, at the same paths, as a level 4 install of its project type and stack. The bytes differ only by the editable header.
-- An edited contract is never overwritten and never stops `govkit pack apply`.
+- An edited contract is never overwritten, by a pack command or a level command, and never stops `govkit pack apply`.
 - The 258 frozen selections install the same destinations with the same bytes.
 - A lock or a preview of a pack that installs no project file is byte-identical to today's.
 - `govkit calibrate` with a marker writes the same bytes as before.
