@@ -235,6 +235,30 @@ class TestExtensionAddSkills:
         assert (team_copy / "SKILL.md").read_text(encoding="utf-8") == "team-edited"
         assert "skip: .claude/skills/craft-unit-testing/" in capsys.readouterr().out
 
+    @pytest.mark.parametrize(
+        "extra",
+        ["    level_install: true\n", "    project_types: [api]\n"],
+    )
+    @pytest.mark.parametrize("force", [False, True])
+    def test_a_skill_only_the_pack_install_handles_is_never_installed_here(
+        self, tmp_path, monkeypatch, capsys, extra, force
+    ):
+        """#320, ADR 0046. A skill the level install also ships, or one for
+        some project types, is installed by `govkit pack` alone: this command
+        would overwrite the level install's copy with --force and cannot
+        write a skill for a project type."""
+        monkeypatch.setattr(paths, "EXTENSION_PACKS_DIR", tmp_path / "packs")
+        self._bundle_skills_pack(tmp_path / "packs", manifest_extra=extra)
+        target = self._target_with_marker(tmp_path)
+        level_copy = target / ".claude" / "skills" / "craft-unit-testing"
+        level_copy.mkdir(parents=True)
+        (level_copy / "SKILL.md").write_text("from the level install", encoding="utf-8")
+
+        cmd_extension_add(_add_args("craft-pack", target, force=force))
+
+        assert (level_copy / "SKILL.md").read_text(encoding="utf-8") == "from the level install"
+        assert "govkit pack" in capsys.readouterr().out
+
     def test_force_refreshes_the_skill_dir(self, tmp_path, monkeypatch):
         monkeypatch.setattr(paths, "EXTENSION_PACKS_DIR", tmp_path / "packs")
         self._bundle_skills_pack(tmp_path / "packs")

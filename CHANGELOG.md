@@ -10,6 +10,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- **The planning skills install through the `gherkin-delivery` pack** (#320).
+  A project set up with `govkit profile` and `govkit pack` now receives the
+  architecture-preflight, spec-planning and implementation-plan skills, for
+  all three agents, without `govkit apply --level 4`.
+  - The backend or the UI set is chosen by the profile's
+    `repository.project_type`. A profile with no project type gets neither,
+    and the preview says so.
+  - A pack skill may state `project_types`; it is then installed only for
+    those types and written for the project's docs area.
+  - A pack skill may state `level_install: true`. A copy `govkit apply`
+    already installed is left in place and reported, and the lock records
+    it in `skills_left`. Before, such a file stopped the apply.
+  - `govkit extension add` skips a skill that states either key.
+  - Each planning skill gains a section on what to do when a contract file
+    it reads is not installed.
+  - The architecture contracts and `.govkit/skill_context.yaml` are still
+    installed only by `govkit apply`. ADR 0046.
+
 - **An artifact reference may stand for the feature being judged** (#319).
   In the accepted conformance configuration, a path segment that is exactly
   `{feature}` in an artifact reference is replaced by the feature
@@ -80,6 +98,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   names the option. ADR 0043.
 
 ### Fixed
+
+- **Copilot's spec-planning skill matches the other two agents.** Its
+  wording had drifted in lists and headings; the instructions were the same.
 
 - **The authority check no longer reads two fields the graph removed.** The
   graph stopped answering `source_scope` and `source_revision` for a

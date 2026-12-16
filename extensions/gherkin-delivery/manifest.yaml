@@ -1,12 +1,36 @@
 id: gherkin-delivery
 name: Gherkin Delivery
-version: 1.0.2
+version: 1.1.0
 govkit_min_version: 0.21.1
 extension_type: skills
 contract_sets: []
 skills:
 - path: skills/govkit-gherkin-delivery
   install_as: govkit-gherkin-delivery
+- path: skills/govkit-spec-planning
+  install_as: govkit-spec-planning
+  project_types: [api, cli, data]
+  level_install: true
+- path: skills/govkit-architecture-preflight
+  install_as: govkit-architecture-preflight
+  project_types: [api, cli, data]
+  level_install: true
+- path: skills/govkit-implementation-plan
+  install_as: govkit-implementation-plan
+  project_types: [api, cli, data]
+  level_install: true
+- path: skills/govkit-ui-spec-planning
+  install_as: govkit-ui-spec-planning
+  project_types: [ui-react, ui-angular, ui-nextjs]
+  level_install: true
+- path: skills/govkit-ui-architecture-preflight
+  install_as: govkit-ui-architecture-preflight
+  project_types: [ui-react, ui-angular, ui-nextjs]
+  level_install: true
+- path: skills/govkit-ui-implementation-plan
+  install_as: govkit-ui-implementation-plan
+  project_types: [ui-react, ui-angular, ui-nextjs]
+  level_install: true
 capability_pack:
   schema_version: 1
   provides:

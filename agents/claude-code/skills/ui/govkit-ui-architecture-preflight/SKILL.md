@@ -29,6 +29,15 @@ Architecture standards:
 
 Produce `features/<feature_name>/architecture_preflight.md` for this feature covering:
 
+## Project contracts that are not installed
+
+This skill reads project contracts: architecture documents under `docs/`, and in some projects `.govkit/skill_context.yaml`. A project set up with `govkit pack` alone does not hold them yet. If a file this skill tells you to read does not exist:
+
+- Say which file is missing before you continue.
+- Work from the files that exist and from the code.
+- Do not invent what a missing contract would say, and do not write one.
+- State in your output that the missing contract was not checked.
+
 ## Behavior contract (skip unless this project has one)
 
 Read `authority.source` in `.govkit/marker.json` before anything else. If it

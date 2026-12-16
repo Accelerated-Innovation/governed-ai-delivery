@@ -233,6 +233,14 @@ def _install_pack_skills(
             print(f"  WARN: skipping invalid skills entry {entry!r}")
             continue
         declared_now.add(install_as)
+        if entry.get("level_install") or "project_types" in entry:
+            # Installed by `govkit pack` alone (ADR 0046): it leaves the level
+            # install's copy in place and writes a skill for the project type.
+            print(
+                f"  skip: {install_as} is installed by `govkit pack`, not by this "
+                "command (it is for some project types or ships with `govkit apply`)"
+            )
+            continue
         source = (pack_copy / path).resolve(strict=False)
         if not source.is_relative_to(pack_copy.resolve()) or not (source / "SKILL.md").is_file():
             print(f"  WARN: skipping skills entry with unsafe or empty path {path!r}")

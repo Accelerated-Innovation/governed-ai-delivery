@@ -90,8 +90,17 @@ for agent, layout in AGENT_LAYOUTS.items():
             )
             assert verify_lock(target).ready
             for skill in pack.skills:
-                assert (target / layout.skills_dir / skill.install_as / "SKILL.md").is_file()
                 native = target / layout.skills_dir / skill.install_as / "SKILL.md"
+                if skill.project_types and "api" not in skill.project_types:
+                    # A skill for other project types is not installed here (#320).
+                    assert not native.exists(), native
+                    continue
+                assert native.is_file()
+                if skill.project_types:
+                    # Written for this project's docs area, from the wheel.
+                    text = native.read_text()
+                    assert "{{docs_area}}" not in text and "govkit:docs-area" not in text
+                    assert "docs/backend/architecture/" in text
                 assert (
                     yaml.safe_load(native.read_text().split("---", 2)[1])["name"]
                     == skill.install_as

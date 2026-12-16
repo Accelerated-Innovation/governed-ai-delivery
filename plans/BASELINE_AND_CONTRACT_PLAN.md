@@ -1,6 +1,6 @@
 # Baseline and contract plan
 
-Status: in progress. B1 to B7, B6a, B9 and B10 are merged; B8 is closed as not needed (D24); #319 and #320 are decided (D25, D26) and not built. Section 9 is the record.
+Status: in progress. B1 to B7, B6a, B9 and B10 are merged; B8 is closed as not needed (D24); #319 is merged; #320 is in review. Installing the architecture contracts through a pack is not planned here yet (D30). Section 9 is the record.
 Plan version: 0.6.
 Prepared: 2026-12-09. Revised: 2026-12-10 (D15 to D22, Section 5.7).
 Baseline inspected: govkit 0.24.0, commit 649b097; `discovery-engine` `main` after its pull request 335, read-only.
@@ -53,7 +53,7 @@ Three recordings (2026-12-05 to 2026-12-09) ran GovKit 0.24.0 against a deployed
 
 ## 4. Decisions
 
-Made by the maintainer on 2026-12-09; D15 to D22 on 2026-12-10; D23 to D29 on 2026-12-15. This section is the record of these decisions: nothing that decides this work is kept only in an issue comment or a session note.
+Made by the maintainer on 2026-12-09; D15 to D22 on 2026-12-10; D23 to D29 on 2026-12-15; D30 to D33 on 2026-12-16. This section is the record of these decisions: nothing that decides this work is kept only in an issue comment or a session note.
 
 | # | Decision |
 |---|---|
@@ -86,6 +86,10 @@ Made by the maintainer on 2026-12-09; D15 to D22 on 2026-12-10; D23 to D29 on 20
 | D27 | No pipeline template tags a commit. A person pushes a `baseline/*` tag and the push starts `baseline.yml`. This replaces what #312 asked for. In `verification-run.yml`, `GOVKIT_GRAPH_REPOSITORY` is required on GitHub too, the build is under digest contract version 2 only, a baseline the graph does not hold fails the job, and `baseline indexed` uses the write credential (ADR 0044) |
 | D28 | The authority check as built in B7 stays: without `--repository` the whole commitment must authorize; a commitment's baseline is compared feature by feature and any difference is drift; behavior outside `features/<name>/acceptance.feature` fails once the repository is named. `scripts/aipos_pilot.py` keeps its out-of-step note and is not rewritten (ADR 0043) |
 | D29 | `baseline publish` reads a null `revision_digest_contract_version` as not stated, the same as an absent one. A stated version must be 1 or 2 |
+| D30 | #320 installs the planning skills now. Installing the architecture contracts and `skill_context.yaml` through a pack is a later increment of its own. Until then each skill says what to do when a contract file is absent |
+| D31 | `gherkin-delivery` carries both the backend and the UI set, chosen by the profile's `repository.project_type`. A profile with no project type gets neither and is told why |
+| D32 | The pack holds one copy of each planning skill. The three agents' level-install copies stay, and a test keeps all four equal. Copilot's spec-planning is brought into line with the other two |
+| D33 | `govkit pack` never overwrites a planning skill the level install put there. It leaves the copy in place, reports it and installs the rest |
 
 ## 5. Design
 
@@ -276,4 +280,5 @@ Three engine packages already merged (the engine's pull request 335) are in step
 | B10 | #322 | merged (pull request 329) | Pack 2.0.0 names `claude-code` alone. Refinement answers: the existing `agents` manifest field is used; refused at resolution (a profile that pins the earlier version gets `unavailable-pin` first, where no source holds that version, as with the bundled catalog); an earlier Codex or Copilot install keeps its files and a later apply is refused; the skill sources are unchanged |
 | — | #317 | merged (pull request 330) | Reproduced: the bound output directory refused any `..`. A `..` is now accepted where it names the same directory read as text and followed on disk |
 | — | #318 | merged (pull request 332) | The refusal is deliberate (ADR 0002); the message and the guide now name the supported step. |
-| — | #319, #320 | decided, not built | D25: a `{feature}` placeholder. D26: the planning skills in `gherkin-delivery`. #319 is next |
+| — | #319 | merged (pull request 348) | `artifact_references.py`: a `{feature}` path segment in an artifact reference stands for each judged feature; no judged feature is unknown (`feature-not-selected`); a literal configuration is unchanged. ADR 0045 |
+| — | #320 | in review | `gherkin-delivery` 1.1.0 carries the six planning skills, chosen by project type and written for the docs area; a level-installed copy is left and reported (`skills_left`); `extension add` skips them. ADR 0046. The architecture contracts are not installed by a pack yet |

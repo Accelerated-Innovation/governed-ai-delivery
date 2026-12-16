@@ -22,6 +22,7 @@ from packaging.version import InvalidVersion, Version
 from . import version
 from .agent_layout import AGENT_LAYOUTS
 from .fs import stage_bytes
+from .marker import TYPE_AREA
 from .native_skills import SKILL_RENDERING, render_native_skill, skill_aliases
 from .pack_loading import PackError, load_pack, safe_relative
 from .pack_models import PackDecision, PackResolution, PackSnapshot
@@ -34,6 +35,7 @@ from .schema_validation import (
     read_document,
     validate_document,
 )
+from .skill_templating import expand_skill_tokens
 
 _LOCK = ".govkit/pack-lock.json"
 _PROFILE = ".govkit/profile.yaml"
@@ -65,16 +67,20 @@ class PackPreview:
     catalog: tuple[PackSnapshot, ...]
     resolution: PackResolution
     operations: tuple[PackOperation, ...]
+    # What was not installed and why (ADR 0046). Empty for most previews, and
+    # then absent from the report.
+    notices: tuple[str, ...] = ()
 
     def to_json(self):
-        return canonical_json(
-            {
-                "schema_version": 1,
-                "kind": "pack-preview",
-                "resolution": json.loads(self.resolution.to_json()),
-                "operations": [op.summary() for op in self.operations],
-            }
-        )
+        report = {
+            "schema_version": 1,
+            "kind": "pack-preview",
+            "resolution": json.loads(self.resolution.to_json()),
+            "operations": [op.summary() for op in self.operations],
+        }
+        if self.notices:
+            report["notices"] = list(self.notices)
+        return canonical_json(report)
 
 
 @dataclass(frozen=True)
@@ -109,16 +115,36 @@ def _existing(target: Path, relative: str) -> bytes | None:
     return path.read_bytes() if path.exists() else None
 
 
+def _for_this_project(skill, project_type: str | None) -> bool:
+    """Whether the profile's project type selects the skill (ADR 0046)."""
+    return not skill.project_types or project_type in skill.project_types
+
+
 def _resources(
     profile: ProjectProfile,
     resolution: PackResolution,
     *,
     skill_rendering: str | None = SKILL_RENDERING,
+    left: tuple[str, ...] = (),
 ):
-    """Derive every owned destination from verified manifests, never lock paths."""
+    """Derive every owned destination from verified manifests, never lock paths.
+
+    `left` names native skills the lock does not own, because a copy was in
+    the project already. Each must be a skill a selected pack states the
+    level install also ships; anything else is refused.
+    """
     files, owners, checks = {}, {}, {}
     agent = profile.repository.integrations.agent
+    project_type = profile.repository.integrations.project_type
     native_skills = False
+    leavable = {
+        skill.install_as
+        for pack in resolution.packs
+        for skill in pack.skills
+        if skill.level_install and _for_this_project(skill, project_type)
+    }
+    if len(set(left)) != len(left) or not set(left) <= leavable:
+        raise PackError("The lock leaves a skill no selected pack allows it to leave")
     for pack in resolution.packs:
         prefix = f".govkit/packs/{pack.id}/{pack.digest}"
         for item in pack.files:
@@ -136,6 +162,8 @@ def _resources(
             if agent not in AGENT_LAYOUTS:
                 continue  # Resolution reports missing/unsupported integration.
             native_skills = True
+            if not _for_this_project(skill, project_type) or skill.install_as in left:
+                continue
             skill_files = {
                 item.path[len(skill.path) + 1 :]: item.content
                 for item in pack.files
@@ -145,6 +173,11 @@ def _resources(
                 skill_files = render_native_skill(
                     skill_files, skill.install_as, aliases, agent, rendering=skill_rendering
                 )
+            if skill.project_types and project_type in TYPE_AREA:
+                # A skill for some project types is written for this one's docs area.
+                skill_files["SKILL.md"] = expand_skill_tokens(
+                    skill_files["SKILL.md"].decode("utf-8"), TYPE_AREA[project_type]
+                ).encode("utf-8")
             for suffix, content in skill_files.items():
                 relative = f"{AGENT_LAYOUTS[agent].skills_dir}/{skill.install_as}/{suffix}"
                 files[relative] = content.replace(b"{{pack_root}}", prefix.encode())
@@ -172,7 +205,55 @@ def _resources(
     }
     if native_skills and skill_rendering:
         lock["skill_rendering"] = skill_rendering
+    if left:
+        lock["skills_left"] = sorted(left)
     return files, owners, lock
+
+
+def _notices(profile, resolution, left) -> tuple[str, ...]:
+    """What a person should know was not installed, in words."""
+    agent = profile.repository.integrations.agent
+    if agent not in AGENT_LAYOUTS:
+        return ()
+    project_type = profile.repository.integrations.project_type
+    found = []
+    for pack in resolution.packs:
+        typed = sorted(s.install_as for s in pack.skills if s.project_types)
+        if typed and project_type is None:
+            found.append(
+                f"{pack.id}: not installed because the profile states no project type: "
+                + ", ".join(typed)
+            )
+        kept = sorted(s.install_as for s in pack.skills if s.install_as in left)
+        if kept:
+            found.append(
+                f"{pack.id}: left in place because the project already holds a copy this "
+                "lock does not own, such as one from `govkit apply`: " + ", ".join(kept)
+            )
+    return tuple(found)
+
+
+def _left(target: Path, profile, resolution, old: dict) -> tuple[str, ...]:
+    """Skills a pack says the level install also ships, already in the project
+    and not owned by the lock being replaced."""
+    agent = profile.repository.integrations.agent
+    if agent not in AGENT_LAYOUTS:
+        return ()
+    project_type = profile.repository.integrations.project_type
+    found = []
+    for pack in resolution.packs:
+        for skill in pack.skills:
+            if not skill.level_install or not _for_this_project(skill, project_type):
+                continue
+            folder = f"{AGENT_LAYOUTS[agent].skills_dir}/{skill.install_as}"
+            if any(name.startswith(folder + "/") for name in old):
+                continue  # The lock owns it: the ordinary protection applies.
+            # Reached through the entry file, which refuses a link on the way.
+            # An empty folder, such as one a removal left, is not a copy.
+            held = _destination(target, folder + "/SKILL.md").parent
+            if held.is_dir() and any(p.is_file() or p.is_symlink() for p in held.rglob("*")):
+                found.append(skill.install_as)
+    return tuple(sorted(found))
 
 
 def _read_lock(target: Path):
@@ -201,7 +282,10 @@ def _read_lock(target: Path):
     if not resolution.ready:
         raise PackError("Pinned lock has unresolved requirements")
     files, owners, expected = _resources(
-        profile, resolution, skill_rendering=document.get("skill_rendering")
+        profile,
+        resolution,
+        skill_rendering=document.get("skill_rendering"),
+        left=tuple(document.get("skills_left", ())),
     )
     if canonical_json(document) != canonical_json(expected):
         raise PackError(
@@ -221,11 +305,12 @@ def preview_install(
         source_content = source.read_bytes()
         profile = load_profile(source)
         resolution = resolve_packs(profile, catalog, govkit_version=govkit_version)
-        proposed, owners, lock = _resources(profile, resolution)
         old, old_owners = {}, {}
         previous_lock = _existing(target, _LOCK)
         if previous_lock is not None:
             _, old, old_owners = _read_lock(target)
+        left = _left(target, profile, resolution, old)
+        proposed, owners, lock = _resources(profile, resolution, left=left)
         operations = []
         for relative in sorted(old.keys() | proposed.keys()):
             before = _existing(target, relative)
@@ -261,7 +346,15 @@ def preview_install(
                 "govkit",
             )
         )
-        return PackPreview(source, source_content, target, catalog, resolution, tuple(operations))
+        return PackPreview(
+            source,
+            source_content,
+            target,
+            catalog,
+            resolution,
+            tuple(operations),
+            _notices(profile, resolution, left),
+        )
     except (OSError, DocumentError) as exc:
         raise PackError(f"Cannot preview packs: {exc}") from exc
 

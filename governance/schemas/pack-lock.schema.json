@@ -14,6 +14,13 @@
       "enum": ["install-as-v1", "install-as-v2", "install-as-v3"],
       "description": "Native skill rendering contract. V3 maps explicit invocation policy and aliases native default prompts. V2 preserves reference-style link destinations; v1 replays original aliases. Absent locks replay byte-copy identities."
     },
+    "skills_left": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "Native skill names this lock does not own because a copy was already in the project when the pack was installed. Their files are not in `files`. Absent when there is none."
+    },
     "govkit_version": {
       "type": "string",
       "minLength": 1
