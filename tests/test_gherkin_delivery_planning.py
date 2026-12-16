@@ -152,3 +152,35 @@ def test_the_level_installs_planning_skills_are_left_and_reported(tmp_path, agen
     lock = json.loads((tmp_path / ".govkit/pack-lock.json").read_text())
     assert lock["skills_left"] == BACKEND
     assert verify_lock(tmp_path).ready
+
+
+# --- guidance gaps found in the review of pull request 349 -----------------------
+# The pack copy is read here; the equality test above covers the agents' copies.
+
+
+def _skill_text(name):
+    return (PACK / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
+
+
+def test_implementation_planning_stops_for_a_preflight_that_is_not_ready():
+    """Spec planning stops for these outcomes; a plan must not be written
+    past them either."""
+    text = _skill_text("govkit-implementation-plan")
+    inputs = text[text.index("## Inputs") : text.index("## Planning Requirements")]
+    assert "`preflight_outcome`" in inputs
+    assert "`adr-required` or `blocked`" in inputs
+    assert "write no plan" in inputs
+
+
+def test_the_ui_checklist_keeps_hooks_and_stores_out_of_server_components():
+    text = _skill_text("govkit-ui-implementation-plan")
+    order = text[text.index("## Implementation Order") :]
+    assert "Client Components only" in order
+    assert "Server Component" in order
+    assert "backend API adapter" in order
+
+
+def test_the_ui_checklist_paths_follow_the_projects_source_root():
+    text = _skill_text("govkit-ui-implementation-plan")
+    order = text[text.index("## Implementation Order") : text.index("### 1. Types")]
+    assert "source root" in order and "`src/`" in order

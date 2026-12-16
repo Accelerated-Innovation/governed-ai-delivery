@@ -127,6 +127,8 @@ Read these artifacts before planning:
 - `docs/{{docs_area}}/evaluation/eval_criteria.md`
 - `docs/{{docs_area}}/architecture/` (all files)
 
+Read the `preflight_outcome` block in `features/<feature_name>/architecture_preflight.md` before planning. If it is `adr-required` or `blocked`, stop and report what must be resolved: write no plan. For `experiment-required`, see Experiments, Reassessment and Completion below.
+
 ## Planning Requirements
 
 The plan must:
