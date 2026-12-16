@@ -31,7 +31,7 @@ class LockUnreadable(Exception):
 def _refuse(reason: str) -> LockUnreadable:
     return LockUnreadable(
         f"{LOCK} cannot be read ({reason}), so the project files a pack wrote are not known. "
-        "Restore the lock or run 'govkit pack apply', then run this command again."
+        "Restore the lock, for example from version control, then run this command again."
     )
 
 
@@ -40,7 +40,9 @@ def destinations(target: Path) -> frozenset[str]:
     path = target / LOCK
     try:
         status = path.lstat()
-    except FileNotFoundError:
+    except (FileNotFoundError, NotADirectoryError):
+        # No lock. `.govkit` may be the flat legacy marker file, which the
+        # level commands still read and move into the folder.
         return frozenset()
     except OSError as exc:
         raise _refuse("it could not be examined") from exc
