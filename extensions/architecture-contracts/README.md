@@ -29,12 +29,21 @@ They are yours to edit (ADR 0047).
 
 Installing a contract does not accept it as project policy. Reference it from the profile's `policy.contracts` for that.
 
-## Not written yet
+## Files that vary by stack
 
-- **Documents that vary by stack:** `TECH_STACK.md`, `API_CONVENTIONS.md`, `TESTING.md`, `LAYER_IMPLEMENTATION.md`, `SECURITY_AUTH_PATTERNS.md` and `OBSERVABILITY_PORT_CONTRACT.md` for backend projects, and `PIPELINE_CONTRACT.md` for data projects. The pack holds their default text as reference under `.govkit/packs/`. Choosing them by the profile's stack is a later increment.
-- **The boundary-check references** under `governance/backend/`, which also depend on the stack.
-- **`.govkit/skill_context.yaml`,** `governance/approval_policy.yaml`, CI workflows and feature starters.
+The profile's `repository.stack` chooses them (ADR 0049).
 
-## One source
+- A bundled stack gets its own documents, for example `TECH_STACK.md` and `TESTING.md`, and a backend stack gets its boundary-check reference under `governance/backend/`.
+- A profile with no stack, or with a stack this pack does not name, gets none of them. The preview lists what was not written. Nothing is detected and there is no default.
+- The six backend documents under `docs/backend/architecture/` that every backend stack replaces are held here as default text and pinned only.
 
-This folder is the only home of the contract documents and templates. The level install reads them from here and writes them to the same project paths as before. The schemas under `governance/` here are copies of files the CLI itself loads from the repository's `governance/`; a test keeps them equal.
+## Not written
+
+`governance/approval_policy.yaml`, CI workflows and feature starters. `govkit calibrate` writes `.govkit/skill_context.yaml`.
+
+## Sources
+
+- This folder is the only home of the contract documents, the templates and the boundary-check references. The level install reads them from here and writes them to the same project paths as before.
+- The schemas under `governance/` here are copies of files the CLI itself loads from the repository's `governance/`.
+- `stacks/<id>/` holds copies of the documents in `cli/stacks/<id>/`, which `govkit stack apply` reads.
+- A test keeps each copy equal.

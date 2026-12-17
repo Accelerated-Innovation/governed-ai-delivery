@@ -1,6 +1,6 @@
 # Contracts through packs plan
 
-Status: in progress. C1 is merged; C2 is in review; C3 to C5 are not started. Section 9 is the record.
+Status: in progress. C1 and C2 are merged; C3 to C5 are in review in one pull request. One pull request for C2 to C5 would have changed 293 paths, more than the 256 the source self-hosting check reads, so C2 went first. Section 9 is the record.
 Plan version: 0.4.
 Prepared: 2026-12-16.
 Baseline inspected: govkit source version 0.24.0, commit 6e1ffef.
@@ -153,7 +153,7 @@ Found in the review of pull request 353. A project file the pack wrote has no ed
 - The wheel maps `extensions/` to `cli/ext/`. `docs/` and `governance/` keep whatever is not moved.
 - Everything that reads those sources by path is updated in the same pull request: the stack overlays' baseline documents, `govkit init` starters that cite them, schema loaders under `governance/`, the source repository's own documentation links, and tests.
 - A governed file that the CLI itself reads at run time (for example `governance/schemas/experiment-set.schema.json`) does not move: moving it would change a run-time path. The pack holds a copy kept equal by a test (C-D9). C2 lists these files: the three `governance/<area>/schemas/eval_criteria.schema.json`, `governance/backend/schemas/guardrails_config.schema.json`, and `approval_policy`, `evaluation_prediction`, `experiment-set`, `fix_record` and `preflight-outcome` under `governance/schemas/`.
-- Not moved in C2: the five boundary-check references under `governance/backend/`, which depend on the stack (C3), and `governance/approval_policy.yaml`, which is not a contract document.
+- Not moved in C2: the five boundary-check references under `governance/backend/`, which depend on the stack, and `governance/approval_policy.yaml`, which is not a contract document. C3 moved the five references.
 
 This is the largest step and has its own increment (C2).
 
@@ -161,7 +161,7 @@ This is the largest step and has its own increment (C2).
 
 - A resource may also state `stacks`: the stack identifiers it is for.
 - The stack documents move from `cli/stacks/<id>/` into the pack only if C2 shows the move is safe for `govkit stack apply`. Otherwise the pack holds copies kept equal by a test. **To confirm** after C2.
-- **What C2 showed.** `govkit stack apply` reads each document from its overlay's own folder, next to `overlay.yaml` and the stack's rule overrides, and `cli/stacks/` ships inside the package. A move would split each overlay's folder between two places and need a second lookup in `overlay.py`. Copies kept equal by a test need neither. Proposed for C3: copies. Still to confirm.
+- **What C2 showed.** `govkit stack apply` reads each document from its overlay's own folder, next to `overlay.yaml` and the stack's rule overrides, and `cli/stacks/` ships inside the package. A move would split each overlay's folder between two places and need a second lookup in `overlay.py`. Copies kept equal by a test need neither. C3 was built with copies (ADR 0049, item 8). The maintainer asked on 2026-12-16 for the remaining increments to be completed; this choice is stated in the pull request for them to overrule.
 - `repository.stack` is compared with the bundled stack identifiers. No stack, or an unknown one, selects no stack resource and adds a notice to the preview.
 - A UI project type has no stack documents, as today.
 - `govkit stack apply` is unchanged and still needs a marker.
@@ -178,7 +178,7 @@ This is the largest step and has its own increment (C2).
 
 ### 5.7 What the planning skills say
 
-The section `## Project contracts that are not installed` stays. A project may still select `gherkin-delivery` without `architecture-contracts` (C-D2). Its sentence "A project set up with `govkit pack` alone does not hold them yet" was reworded in C2: such a project holds only what its profile selects, and the `architecture-contracts` pack writes most of the contracts.
+The section `## Project contracts that are not installed` stays. A project may still select `gherkin-delivery` without `architecture-contracts` (C-D2). Its sentence "A project set up with `govkit pack` alone does not hold them yet" was reworded in C2 and again in C4: such a project holds only what its profile selects; the `architecture-contracts` pack writes the documents, templates and schemas for the profile's project type and stack, and `govkit calibrate` writes the skill context.
 
 ### 5.8 Out of scope
 
@@ -222,7 +222,9 @@ In order. Each waits for the one before it.
 
 ## 8. Not verified
 
-- No increment is built. Every statement in Section 5 is a proposal.
+- All five increments are built; Section 9 lists the evidence. Where Section 5 and an ADR differ, the ADR (0047 to 0050) is what was built.
+- The installed-wheel checks ran on one macOS machine and in CI. The pack was not installed by hand on Windows.
+- No real project was migrated: the migration tests use a fresh level 4 install.
 - The research in Section 3 was read from the code. The two behaviors marked "inferred" were not run.
 - No test shows that an agent follows a skill, with or without the contracts.
 
@@ -231,7 +233,7 @@ In order. Each waits for the one before it.
 | ID | Issue | State | Evidence |
 |---|---|---|---|
 | C1 | #352 | merged (pull request 356) | `install_to` and `project_types` on a resource; `project_files` in the lock; the states `write`, `update`, `current` and `left`; `duplicate-project-file`; both manifest schemas and the lock schema; `tests/test_pack_project_files.py`; a scenario in the wheel pack smoke; ADR 0047. Measured: the moved files fit the wheel path budget (100 of 116), and a level install after the bundled pack leaves the lock verifying. Found: a level install rewrites a pack skill that keeps a `{{docs_area}}` token. Review follow-up in the same pull request: one source file states one destination; a preview still reports two packs that write one file; a file that cannot be read or written, or whose folder cannot be written, is `left`; a project file may not replace a resource the lock owns |
-| C2 | #352 | in review | `extensions/architecture-contracts/` holds 74 moved files and 9 schema copies; `bundled_source` reads a governed or shared entry from the pack folder first; the agent manifests and the 258 frozen selections are unchanged, and all 54 level installs (agent, type, level) write the same bytes as before the move; the pack writes the level 4 set of each project type less the stack documents, the boundary-check references and `approval_policy.yaml`; `pack_left.py` and the three level commands (C-D11); both preview schemas accept `write`, `current` and `left`; `tests/test_architecture_contracts_pack.py`; the wheel pack smoke for all three agents; ADR 0048 |
-| C3 | #352 | not started | |
-| C4 | #352 | not started | |
-| C5 | #352 | not started | |
+| C2 | #352 | merged (pull request 358) | `extensions/architecture-contracts/` holds 74 moved files and 9 schema copies; `bundled_source` reads a governed or shared entry from the pack folder first; the agent manifests and the 258 frozen selections are unchanged, and all 54 level installs (agent, type, level) write the same bytes as before the move; the pack writes the level 4 set of each project type less the stack documents, the boundary-check references and `approval_policy.yaml`; `pack_left.py` and the three level commands (C-D11); both preview schemas accept `write`, `current` and `left`; `tests/test_architecture_contracts_pack.py`; the wheel pack smoke for all three agents; ADR 0048 |
+| C3 | #352 | in review | `stacks` on a resource, only with `install_to`; one destination stated again for stacks that do not overlap; the two notices; `duplicate-project-file` considers the stack; both manifest schemas; `tests/test_pack_stack_files.py`; 42 stack documents copied to `stacks/<id>/` and kept equal by a test; the five boundary-check references moved into the pack; for all three agents and each of the 15 project type and stack pairs the pack writes what `govkit apply --level 4 --stack <id>` writes, less `approval_policy.yaml`; ADR 0049 |
+| C4 | #352 | in review | `ContextFacts` with `facts_from_marker` and `facts_from_profile`; `govkit calibrate` with no marker writes `.govkit/skill_context.yaml` only, from the accepted profile; with a marker the bytes are unchanged; a missing, linked or invalid profile is refused; `tests/test_skill_context_profile.py`; a step in the wheel pack smoke; ADR 0050 |
+| C5 | #352 | in review | A real level 4 install of each agent, migrated with the pack added to the accepted profile: every contract `left` or `current`, no existing byte changed, the lock verifies and rollback restores the project; found and fixed: a migration that wrote a project file could not be rolled back (the receipt now lists it under `project_files` and rollback leaves it); `tests/test_migration_contracts.py`; `docs/LEGACY_MIGRATION.md` and `docs/CAPABILITY_ONBOARDING.md`; a comment on #220 |

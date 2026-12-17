@@ -164,7 +164,7 @@ def test_importlinter_reference_names_the_canonical_layers():
     the list is flattened before comparison."""
     import tomllib
 
-    path = REPO_ROOT / "governance" / "backend" / "importlinter-reference.toml"
+    path = CONTRACTS / "governance" / "backend" / "importlinter-reference.toml"
     config = tomllib.loads(path.read_text(encoding="utf-8"))
     contracts = config["tool"]["importlinter"]["contracts"]
     layered = [c for c in contracts if c.get("type") == "layers"]

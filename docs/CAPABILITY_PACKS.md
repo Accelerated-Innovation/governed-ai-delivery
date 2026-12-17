@@ -94,7 +94,7 @@ The `gherkin-delivery` pack uses both for the planning skills:
 | `api`, `cli`, `data` | `govkit-architecture-preflight`, `govkit-spec-planning`, `govkit-implementation-plan` |
 | `ui-react`, `ui-angular`, `ui-nextjs` | `govkit-ui-architecture-preflight`, `govkit-ui-spec-planning`, `govkit-ui-implementation-plan` |
 
-These skills read architecture contracts under `docs/<area>/architecture/` and `.govkit/skill_context.yaml`. The [`architecture-contracts` pack](#the-architecture-contracts-pack) writes most of the contracts; only `govkit apply` installs the documents that vary by stack and the skill context today. Where a file is missing, each skill tells the agent to name a missing file, work from what exists and invent no contract. See [ADR 0046](../plans/decisions/0046-planning-skills-in-gherkin-delivery.md).
+These skills read architecture contracts under `docs/<area>/architecture/` and `.govkit/skill_context.yaml`. The [`architecture-contracts` pack](#the-architecture-contracts-pack) writes the contracts for the profile's project type and stack, and `govkit calibrate` writes the skill context from the profile. Where a file is missing, each skill tells the agent to name a missing file, work from what exists and invent no contract. See [ADR 0046](../plans/decisions/0046-planning-skills-in-gherkin-delivery.md).
 
 Legacy manifests are normalized from their contract capabilities, skill declarations, implementation profiles, templates and licenses. References to another `extensions/<id>/...` contract add an explicit dependency with its reference as the reason. `supported_levels` survives only as legacy provenance. New resolution does not infer a level or enable Gherkin from an LLM capability. Legacy installation commands retain their level semantics and original layouts. Legacy contract prose may still refer to that layout; the new path pins these documents as reference material rather than rewriting or accepting them as project architecture.
 
@@ -112,6 +112,7 @@ resources:
 
 - **`install_to`.** The destination, relative to the project and never under `.govkit/`. The pack's bytes are written there with no header.
 - **`project_types`.** Optional, and only with `install_to`. The file is written only for those project types.
+- **`stacks`.** Optional, and only with `install_to` (ADR 0049). The file is written only when the profile's `repository.stack` is one of them. One pack may state a destination more than once when the entries' stacks do not overlap. A profile with no stack, or with a stack no entry names, gets none of them, and the preview says which files were not written.
 - **The lock does not own the file.** It records the destination and the digest of the pack's bytes under `project_files`.
 
 `govkit pack preview` and `apply` give each project file one state:
@@ -140,18 +141,35 @@ Each file is a project file at the path `govkit apply --level 4` uses, chosen by
 
 | Project type | Written |
 |---|---|
-| `api`, `cli` | `docs/backend/architecture/`, `docs/backend/evaluation/`, `docs/backend/guides/`, `governance/backend/templates/` and `governance/backend/schemas/` |
+| `api`, `cli` | `docs/backend/architecture/`, `docs/backend/evaluation/`, `docs/backend/guides/`, `governance/backend/templates/` and `governance/backend/schemas/`, and the boundary-check reference of the stack |
 | `data` | `docs/data/architecture/` and `governance/data/schemas/` |
 | `ui-react`, `ui-angular`, `ui-nextjs` | the common files under `docs/ui/`, the folder of the project's framework, and `governance/ui/` |
 | every type | four shared schemas under `governance/schemas/` |
 
 A profile with no project type gets the shared schemas only, and the preview says which files were not written.
 
-Not written by the pack yet:
+The documents that vary by stack are chosen by the profile's `repository.stack` (ADR 0049):
 
-- **The documents a stack overlay writes:** `TECH_STACK.md`, `API_CONVENTIONS.md`, `TESTING.md`, `LAYER_IMPLEMENTATION.md`, `SECURITY_AUTH_PATTERNS.md` and `OBSERVABILITY_PORT_CONTRACT.md` for a backend project, and `PIPELINE_CONTRACT.md` for a data project. The pack pins their default text under `.govkit/packs/` as reference.
-- **The boundary-check references** under `governance/backend/`.
-- **`.govkit/skill_context.yaml`,** `governance/approval_policy.yaml`, CI workflows and feature starters.
+- **A bundled stack** (`python-fastapi`, `nodejs-fastify`, `go-gin`, `java-spring-boot`, `dotnet-aspnet`, `python-dbt` or `databricks-lakehouse`) gets that stack's documents, such as `TECH_STACK.md` and `TESTING.md`, and a backend stack also gets its boundary-check reference under `governance/backend/`.
+- **No stack, or another one,** gets none of them. The preview lists the files and the reason. Nothing is detected and there is no default stack.
+- **For each project type and bundled stack** the result equals `govkit apply --level 4 --stack <id>` under `docs/` and `governance/`, less `governance/approval_policy.yaml`. The bytes differ only by the editable header the level install adds.
+- **A stack that changes later** leaves the earlier stack's files in place. An unedited file at the same path is updated; an edited one is `left`.
+
+Not written by the pack: `governance/approval_policy.yaml`, CI workflows and feature starters. `.govkit/skill_context.yaml` is written by `govkit calibrate`.
+
+#### The skill context without a level install
+
+In a project with an accepted `.govkit/profile.yaml` and no `.govkit/marker.json`, run:
+
+```bash
+govkit calibrate --target .
+```
+
+- It writes `.govkit/skill_context.yaml` from the profile: the docs area of the project type, the CI provider, the stack, and `llm: true` when the profile selects `llm-evaluation` (ADR 0050).
+- It writes nothing else. There is no checklist on this route, and installed skills are not rendered again.
+- The architecture style, the source root and the PII keywords are detected as in a level install, and a team's edits to them are kept on the next run.
+- `authority` is `none`: a profile has no authority field yet.
+- With a marker the command behaves as before and does not read the profile.
 
 A project that also has a level install:
 

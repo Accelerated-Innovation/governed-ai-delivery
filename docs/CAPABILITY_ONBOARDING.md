@@ -141,8 +141,22 @@ reviewed `govkit pack preview` / `apply` to update them; modified old copies or
 pre-existing namespaced destinations stay protected. See the
 [namespace compatibility note](CAPABILITY_PACKS.md#native-skill-namespace-updates).
 
-The profile does not install the legacy spec-planning/preflight skill suite,
-consumer architecture contracts, a legacy marker, `features/`, or CI workflows.
+This example profile does not install planning skills, architecture contracts, a
+legacy marker, `features/`, or CI workflows. Planning skills and contracts are
+separate capabilities a profile may select:
+
+- `gherkin-delivery` installs the spec-planning, preflight and implementation-plan
+  skills for the profile's project type.
+- `architecture-contracts` writes the architecture and evaluation contracts, the
+  planning templates and their schemas for the profile's project type and stack.
+  They are project files: yours to edit, replaced only while unedited and never
+  deleted. See [the pack](CAPABILITY_PACKS.md#the-architecture-contracts-pack).
+- `govkit calibrate --target "$GOVKIT_DEMO"` then writes
+  `.govkit/skill_context.yaml` from the profile. With no legacy marker it writes
+  that file only.
+
+Installing a contract does not accept it as project policy; reference it from the
+profile's `policy.contracts` for that.
 Guidance is not enforcement. Selecting a CI provider does not activate a gate.
 Commit the reviewed profile, resolution, lock, pinned resources and native skill
 copies together, after inspecting the actual diff.

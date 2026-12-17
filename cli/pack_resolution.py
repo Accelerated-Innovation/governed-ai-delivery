@@ -105,8 +105,7 @@ def resolve_packs(
                     [
                         f.install_to
                         for f in pack.files
-                        if f.install_to is not None
-                        and (not f.project_types or context.project_type in f.project_types)
+                        if f.written_for(context.project_type, context.stack)
                     ],
                     file_owners,
                 ),

@@ -17,9 +17,28 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   - Select the `architecture-contracts` capability. The files are chosen by
     the profile's project type and are project files: written when absent,
     replaced only while unedited, never deleted.
-  - Not written yet: the documents that vary by stack, the boundary-check
-    references and `.govkit/skill_context.yaml`.
+  - The documents that vary by stack and the boundary-check references are
+    chosen by the profile's `repository.stack` (increment C3, ADR 0049). For
+    each project type and bundled stack the pack writes what
+    `govkit apply --level 4 --stack <id>` writes under `docs/` and
+    `governance/`, less `governance/approval_policy.yaml`. A profile with no
+    stack, or an unknown one, gets none of them and the preview says so.
   - The pack needs GovKit 0.25.0.
+- **A migrated project may select `architecture-contracts`** (#352,
+  increment C5). Every contract a level install wrote is reported as `left`
+  or `current` and is not changed. `docs/LEGACY_MIGRATION.md` and
+  `docs/CAPABILITY_ONBOARDING.md` describe the pack and the skill context.
+- **`govkit calibrate` works without a marker** (#352, increment C4,
+  ADR 0050). In a project that has an accepted `.govkit/profile.yaml` and no
+  level install it writes `.govkit/skill_context.yaml` from the profile:
+  project type, CI provider, stack and whether `llm-evaluation` is selected.
+  - Only that file is written: no checklist, no recorded decision and no
+    marker.
+  - With a marker the command is unchanged and writes the same bytes.
+- **A pack resource may state `stacks`** (#352, increment C3, ADR 0049),
+  only with `install_to`. The file is written when the profile's stack is
+  one of them. One pack may state a destination again for stacks that do
+  not overlap. A pack that does not state the key is unchanged.
 - **A pack resource may be a project file** (#352, increment C1, ADR 0047).
   A resource entry may state `install_to`, a destination in the project, and
   `project_types`.
@@ -47,8 +66,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   - `govkit extension add` skips a skill that states either key.
   - Each planning skill gains a section on what to do when a contract file
     it reads is not installed.
-  - The architecture contracts and `.govkit/skill_context.yaml` are still
-    installed only by `govkit apply`. ADR 0046.
+  - At that increment the architecture contracts and
+    `.govkit/skill_context.yaml` were installed only by `govkit apply`; the
+    `architecture-contracts` pack and `govkit calibrate` entries above
+    change that. ADR 0046.
 
 - **An artifact reference may stand for the feature being judged** (#319).
   In the accepted conformance configuration, a path segment that is exactly
@@ -84,8 +105,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - **The contract documents and planning templates moved into the
   `architecture-contracts` pack folder** (#352, ADR 0048). `docs/backend/`,
-  `docs/data/`, `docs/ui/` and the two `governance/*/templates/` folders are
-  now under `extensions/architecture-contracts/` in this repository.
+  `docs/data/`, `docs/ui/`, the two `governance/*/templates/` folders and the
+  five boundary-check references under `governance/backend/` are now under
+  `extensions/architecture-contracts/` in this repository.
   - Installed paths and bytes did not change: `govkit apply`, `upgrade` and
     `init` write what they wrote before.
   - `govkit apply`, `govkit upgrade` and `govkit stack apply` no longer write
@@ -141,6 +163,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- **A migration that wrote a project file could not be rolled back.** The
+  receipt counted the file as migration-owned, and the lock does not own it.
+  The receipt now lists it under `project_files`, rollback leaves it in
+  place and names it under `project_files_kept`. A receipt with no project
+  file is unchanged.
 - **A discovery or migration preview with a project file was refused by its
   own schema.** `discovery.schema.json` and `migration-preview.schema.json`
   now accept the operation names `write`, `current` and `left`.

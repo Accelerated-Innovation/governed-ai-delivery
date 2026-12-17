@@ -44,6 +44,17 @@ class PackFile:
     install_to: str | None = None
     # The project types a project file is for. Empty: every project type.
     project_types: tuple[str, ...] = ()
+    # The stacks a project file is for (ADR 0049). Empty: every stack, and a
+    # profile with no stack.
+    stacks: tuple[str, ...] = ()
+
+    def written_for(self, project_type: str | None, stack: str | None) -> bool:
+        """Whether a profile with this project type and stack gets the file."""
+        return (
+            self.install_to is not None
+            and (not self.project_types or project_type in self.project_types)
+            and (not self.stacks or stack in self.stacks)
+        )
 
 
 @dataclass(frozen=True)

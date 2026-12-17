@@ -85,7 +85,7 @@ L3 ⊂ L4 ⊂ L5. **L3** = agent rules + architecture contracts, no `features/` 
 
 ### Stack overlays
 
-Only 6 architecture docs vary per backend/data stack (`TECH_STACK.md`, `API_CONVENTIONS.md`, `TESTING.md`, `LAYER_IMPLEMENTATION.md`, `SECURITY_AUTH_PATTERNS.md`, `OBSERVABILITY_PORT_CONTRACT.md`). They live in `cli/stacks/<id>/` with an `overlay.yaml`. Everything else under `extensions/architecture-contracts/docs/` is stack-agnostic baseline. `govkit stack apply <id>` swaps overlays post-install, respecting edit-protection.
+Only 6 architecture docs vary per backend/data stack (`TECH_STACK.md`, `API_CONVENTIONS.md`, `TESTING.md`, `LAYER_IMPLEMENTATION.md`, `SECURITY_AUTH_PATTERNS.md`, `OBSERVABILITY_PORT_CONTRACT.md`). They live in `cli/stacks/<id>/` with an `overlay.yaml`, and the `architecture-contracts` pack holds a copy of each under `stacks/<id>/`. Everything else under `extensions/architecture-contracts/docs/` is stack-agnostic baseline. `govkit stack apply <id>` swaps overlays post-install, respecting edit-protection.
 
 UI project types are standalone and reject both `--stack` and
 `govkit stack apply`. `ui-nextjs` uses its own server-first API-first payload;
@@ -114,12 +114,12 @@ A change is rarely one file. Changing a schema means updating starter templates 
 - **`expand_skill_tokens` is replayed by locks now.** A change that alters a typed skill's bytes needs a renderer version.
 - **`govkit extension add` skips a skill with either key,** also with `--force`.
 - **The pack needs GovKit 0.25.0,** the first version that reads the two keys (ADR 0046). Do not lower its `govkit_min_version`: an older GovKit would install all six skills unrendered.
-- **Not done.** The `architecture-contracts` pack is selected on its own and writes no stack document; `.govkit/skill_context.yaml` is installed only by `govkit apply`. The skills' section `## Project contracts that are not installed` covers a missing file. Nothing removes the level install's skills.
+- **Not done.** The `architecture-contracts` pack is selected on its own, and `.govkit/skill_context.yaml` is written only when a person runs `govkit calibrate`. The skills' section `## Project contracts that are not installed` covers a missing file. Nothing removes the level install's skills.
 - **Keep aligned.** The manifest, the pack README, both schemas, `tests/test_pack_typed_skills.py`, `tests/test_gherkin_delivery_planning.py` and `tests/wheel_pack_smoke.py`.
 
 ### Project files from a pack
 
-A pack resource may state `install_to` and be written into the project (#352, ADR 0047). `plans/CONTRACTS_THROUGH_PACKS_PLAN.md` is the plan; C1 built the mechanism and the `architecture-contracts` pack uses it.
+A pack resource may state `install_to` and be written into the project (#352, ADR 0047), for some `project_types` and `stacks` (ADR 0049). `plans/CONTRACTS_THROUGH_PACKS_PLAN.md` is the plan; C1 built the mechanism and the `architecture-contracts` pack uses it.
 
 - **The lock does not own a project file.** It is never in `files` or `owners`, never `protected` and never drift. `project_files` holds the digest of the pack's bytes.
 - **`project_files` comes from the manifests and the profile alone.** Do not record there what was found in the project: the lock must replay.
@@ -129,7 +129,7 @@ A pack resource may state `install_to` and be written into the project (#352, AD
 - **No key, no change.** Keep every other lock, preview and verify report byte-identical.
 - **Level commands leave what the lock lists** (C-D11, ADR 0048). `pack_left.py` reads `project_files` from the lock as data; `copy_governed_or_shared`, `apply_overlay` and `install_agent_file` skip those destinations, also with `--force`. A lock that cannot be read stops `apply`, `upgrade` and `stack apply` before they write; never read it as empty.
 - **A known limit, pinned by a test.** A level install rewrites a pack skill for every project type that still holds a `{{docs_area}}` token. Do not ship one in a bundled pack.
-- **Keep aligned.** Both manifest schemas, the lock schema, `tests/test_pack_project_files.py` and the project-file scenario in `tests/wheel_pack_smoke.py`.
+- **Keep aligned.** Both manifest schemas, the lock schema, `tests/test_pack_project_files.py`, `tests/test_pack_stack_files.py` and the project-file scenario in `tests/wheel_pack_smoke.py`.
 
 ### The architecture-contracts pack
 
@@ -139,10 +139,25 @@ A pack resource may state `install_to` and be written into the project (#352, AD
 - **`install_common.bundled_source` finds a governed or shared entry** in the pack folder first, then under `paths.REPO_ROOT`. The agent manifests name destinations and did not change; do not add the pack path to them.
 - **The pack holds a bundled manifest's entry whole or not at all.** A folder that exists both in the pack and under the bundle root, which only a custom manifest names (`governance/`, `docs/`), is copied from both by `bundled_sources`.
 - **Nine schemas are copies.** The CLI loads them from `governance/` at run time, so they stay there and the pack copy is kept equal by a test. Change both.
-- **What it writes** equals `govkit apply --level 4` for the project type, less the seven documents a stack overlay writes, the boundary-check references and `governance/approval_policy.yaml`. The stack documents are pinned with no `install_to` until increment C3.
-- **A new file in the pack folder needs a resource entry** with `install_to` equal to its path and the right `project_types`.
-- **Not done.** Stack documents by `repository.stack` (C3), the skill context from the profile (C4), migration and guides (C5).
+- **What it writes** equals `govkit apply --level 4 --stack <id>` for every project type and bundled stack, less `governance/approval_policy.yaml`. A test runs both installs for all three agents.
+- **Stack files are chosen by the profile's `repository.stack`** (ADR 0049): a resource states `stacks`, only with `install_to`. No stack, or one no entry names, selects none and adds a notice. Never detect a stack and never add a default.
+- **`stacks/<id>/` holds copies of `cli/stacks/<id>/`,** which `govkit stack apply` still reads. Change the overlay's file and copy it; add a resource entry for a new document or stack. A test compares bytes and entries with every `overlay.yaml`.
+- **The five boundary-check references live in the pack folder** and are stated for the stack `governance/ci/legacy-selection.json` gives them.
+- **One destination, several entries** is allowed only for stacks that do not overlap.
+- **A new file in the pack folder needs a resource entry** with `install_to` equal to its path and the right `project_types`. A file under `stacks/<id>/` is the exception: its `install_to` is the destination its `overlay.yaml` in `cli/stacks/<id>/` states, with `stacks: [<id>]`.
+- **Migration.** The proposed profile does not select the pack; a person may add it. A migrated project's contracts are then `left` or `current`. A project file the migration wrote is listed in the receipt's `project_files`, never in `created`, and rollback leaves it; `tests/test_migration_contracts.py` keeps this.
 - **Keep aligned.** The manifest, the pack README, `tests/test_architecture_contracts_pack.py`, the pack list and the level-install scenario in `tests/wheel_pack_smoke.py`, and the guide section.
+
+### The skill context from the profile
+
+`skill_context.py` builds `.govkit/skill_context.yaml` from `ContextFacts` (#352, ADR 0050).
+
+- **Two adapters.** `facts_from_marker` for a level install, `facts_from_profile` for an accepted profile. Add a configuration fact to the dataclass and both adapters, never by reading the marker inside the builder.
+- **With a marker nothing changes.** `govkit calibrate` reads the marker, never the profile, and the bytes written must stay the same.
+- **Without a marker it writes the skill context only.** No checklist, no decision, no marker, and no rendering of installed skills or rules: a pack's skill bytes must stay equal to its lock.
+- **`authority` is `none` on the profile route** until the profile has the field (item 1 of #220). Do not read it from anywhere else.
+- **The profile is read through `contained_file`.** Missing, a link or invalid is status 1 with nothing written.
+- **Keep aligned.** `tests/test_skill_context_profile.py` and the calibrate step in `tests/wheel_pack_smoke.py`.
 
 ### The loop-engineering pack
 
@@ -411,7 +426,7 @@ A pack resource may state `install_to` and be written into the project (#352, AD
 
 ### Safe legacy migration
 
-`migration.py` composes existing legacy/profile/pack/discovery/check boundaries in an isolated preview; `migration_store.py` owns bounded snapshots and reversible writes. See ADR 0008 and `docs/LEGACY_MIGRATION.md`. Default preview is read-only. Apply requires an explicitly accepted profile and exact preview digest; preserve configured obligations, user bytes/modes/mtimes, flat-marker content and opt-in authority. Rollback derives ownership from the verified lock and refuses edited resources. Metadata installation never establishes enforcement parity. Keep real legacy-install and runtime-only wheel pilots aligned. Canonical maintenance now feeds preview and post-operation verification; actual legacy removal remains a later release after an explicitly announced compatibility boundary and migration evidence.
+`migration.py` composes existing legacy/profile/pack/discovery/check boundaries in an isolated preview; `migration_store.py` owns bounded snapshots and reversible writes. See ADR 0008 and `docs/LEGACY_MIGRATION.md`. Default preview is read-only. Apply requires an explicitly accepted profile and exact preview digest; preserve configured obligations, user bytes/modes/mtimes, flat-marker content and opt-in authority. Rollback derives ownership from the verified lock and refuses edited resources; a project file the migration wrote is not owned, is listed in the receipt's `project_files` and is left in place. Metadata installation never establishes enforcement parity. Keep real legacy-install and runtime-only wheel pilots aligned. Canonical maintenance now feeds preview and post-operation verification; actual legacy removal remains a later release after an explicitly announced compatibility boundary and migration evidence.
 
 ### Maintenance version facts
 

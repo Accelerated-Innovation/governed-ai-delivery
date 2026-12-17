@@ -125,13 +125,20 @@
                 "minItems": 1,
                 "uniqueItems": true,
                 "description": "The project types a project file is for. Absent: every project type. Only with `install_to`."
+              },
+              "stacks": {
+                "type": "array",
+                "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+                "minItems": 1,
+                "uniqueItems": true,
+                "description": "The stacks a project file is for, compared with the profile's `repository.stack` (ADR 0049). Absent: every stack, and a profile with none. Only with `install_to`. One destination may be stated more than once only for stacks that do not overlap."
               }
             },
             "required": [
               "path",
               "kind"
             ],
-            "dependentRequired": { "project_types": ["install_to"] },
+            "dependentRequired": { "project_types": ["install_to"], "stacks": ["install_to"] },
             "additionalProperties": false
           },
           "uniqueItems": true

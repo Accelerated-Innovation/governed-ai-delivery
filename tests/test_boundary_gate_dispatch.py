@@ -23,6 +23,7 @@ import pytest
 import yaml
 
 from cli import paths
+from cli.install_common import bundled_source
 from cli.manifest import load_manifest, resolve_variant_files
 
 AGENTS = ("claude-code", "codex", "copilot")
@@ -226,7 +227,9 @@ class TestBoundaryReferenceDispatch:
 
     @pytest.mark.parametrize("reference", sorted(_ALL_REFERENCES))
     def test_reference_file_exists(self, reference):
-        assert (paths.REPO_ROOT / reference).is_file()
+        # The references live in the architecture-contracts pack folder (ADR 0049).
+        assert bundled_source(reference).is_file()
+        assert not (paths.REPO_ROOT / reference).exists()
 
 
 class TestBoundaryGateExtraction:

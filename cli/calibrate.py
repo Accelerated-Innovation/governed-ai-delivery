@@ -470,6 +470,9 @@ def _resolve_targets(args: argparse.Namespace) -> list[Path]:
     if target_arg:
         return [Path(target_arg).resolve()]
     targets = discover_install_targets(Path.cwd())
+    if not targets and (Path.cwd() / ".govkit" / "profile.yaml").is_file():
+        # A project set up with `govkit profile` has no marker (ADR 0050).
+        return [Path.cwd().resolve()]
     if not targets:
         print(
             "Error: no .govkit marker found under the current directory. "
@@ -496,8 +499,7 @@ def _calibrate_one(target: Path, args: argparse.Namespace, multi: bool) -> None:
     --only filter without raising so the monorepo loop can continue."""
     marker = read_govkit_marker(target)
     if marker is None:
-        print(f"Error: no .govkit/marker.json at {target}", file=sys.stderr)
-        if not multi:
+        if not _calibrate_from_profile(target, args) and not multi:
             sys.exit(1)
         return
 
@@ -523,6 +525,38 @@ def _calibrate_one(target: Path, args: argparse.Namespace, multi: bool) -> None:
         _run_non_interactive(target, steps)
     else:
         _run_interactive(target, marker, steps)
+
+
+_PROFILE = ".govkit/profile.yaml"
+
+
+def _calibrate_from_profile(target: Path, args: argparse.Namespace) -> bool:
+    """Write the skill context of a project that has no marker, from its
+    accepted profile (ADR 0050). Returns False, with the reason printed, when
+    there is no usable profile.
+
+    Only `.govkit/skill_context.yaml` is written. The checklist records its
+    decisions in the marker, and there is none; installed skills are not
+    rendered again, because a pack's skill bytes must stay equal to its lock.
+    """
+    from .pack_loading import PackError, contained_file
+    from .profiles import ProfileError, load_profile
+    from .schema_validation import DocumentError
+    from .skill_context import write_skill_context_from_profile
+
+    if not (target / _PROFILE).is_file() and not (target / _PROFILE).is_symlink():
+        print(f"Error: no .govkit/marker.json at {target}", file=sys.stderr)
+        return False
+    try:
+        accepted = load_profile(contained_file(target, _PROFILE))
+    except (PackError, ProfileError, DocumentError, OSError, ValueError) as exc:
+        print(f"Error: the profile at {target / _PROFILE} cannot be used: {exc}", file=sys.stderr)
+        return False
+    written = write_skill_context_from_profile(target, accepted)
+    print(f"  skill context written from the accepted profile: {written}")
+    if getattr(args, "non_interactive", False) or getattr(args, "only", None):
+        print("  no checklist: this project has no level install to calibrate")
+    return True
 
 
 def cmd_calibrate(args: argparse.Namespace) -> None:
