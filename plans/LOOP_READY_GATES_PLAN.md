@@ -1,10 +1,10 @@
 # Loop-ready gates plan
 
-Status: in progress. L01 to L05 are delivered. L06 onward were replanned on 2026-11-22 and none is implemented. The epic is #257.
+Status: every increment of Section 6 is delivered; Section 13 is the record. Not done: the pilot repository of Section 8 (the pilot runs used a small sandbox), a first real push to the Product Definition Graph, and open questions 6 to 8 of Section 10. The epic is #257.
 Plan version: 0.2. Version 0.1 is summarized in Section 12.
 Prepared: 2026-11-20. Replanned: 2026-11-22.
 Baseline inspected: govkit 0.23.0, commit af71fa9; `discovery-engine` commit ebdfc41, read-only.
-Epic: not yet opened. Open it once this version is agreed.
+Epic: #257, opened on 2026-11-23.
 
 ## 1. Purpose and how to use this plan
 
