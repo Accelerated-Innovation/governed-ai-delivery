@@ -277,15 +277,17 @@ def _resources(
 
 
 def _notices(profile, resolution, left) -> tuple[str, ...]:
-    """What a person should know was not installed, in words."""
-    agent = profile.repository.integrations.agent
-    if agent not in AGENT_LAYOUTS:
-        return ()
+    """What a person should know was not installed, in words.
+
+    A skill needs an agent's layout; a project file does not, so its notices
+    are stated for a profile with no agent too.
+    """
+    skills = profile.repository.integrations.agent in AGENT_LAYOUTS
     project_type = profile.repository.integrations.project_type
     found = []
     for pack in resolution.packs:
         typed = sorted(s.install_as for s in pack.skills if s.project_types)
-        if typed and project_type is None:
+        if skills and typed and project_type is None:
             found.append(
                 f"{pack.id}: not installed because the profile states no project type: "
                 + ", ".join(typed)
@@ -316,7 +318,7 @@ def _notices(profile, resolution, left) -> tuple[str, ...]:
                 + ", ".join(sorted({f.install_to for f in for_stacks}))
             )
         kept = sorted(s.install_as for s in pack.skills if s.install_as in left)
-        if kept:
+        if skills and kept:
             found.append(
                 f"{pack.id}: left in place because the project already holds a copy this "
                 "lock does not own, such as one from `govkit apply`: " + ", ".join(kept)

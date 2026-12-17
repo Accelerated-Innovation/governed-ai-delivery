@@ -144,7 +144,7 @@ A pack resource may state `install_to` and be written into the project (#352, AD
 - **`stacks/<id>/` holds copies of `cli/stacks/<id>/`,** which `govkit stack apply` still reads. Change the overlay's file and copy it; add a resource entry for a new document or stack. A test compares bytes and entries with every `overlay.yaml`.
 - **The five boundary-check references live in the pack folder** and are stated for the stack `governance/ci/legacy-selection.json` gives them.
 - **One destination, several entries** is allowed only for stacks that do not overlap.
-- **A new file in the pack folder needs a resource entry** with `install_to` equal to its path and the right `project_types`.
+- **A new file in the pack folder needs a resource entry** with `install_to` equal to its path and the right `project_types`. A file under `stacks/<id>/` is the exception: its `install_to` is the destination its `overlay.yaml` in `cli/stacks/<id>/` states, with `stacks: [<id>]`.
 - **Migration.** The proposed profile does not select the pack; a person may add it. A migrated project's contracts are then `left` or `current`. A project file the migration wrote is listed in the receipt's `project_files`, never in `created`, and rollback leaves it; `tests/test_migration_contracts.py` keeps this.
 - **Keep aligned.** The manifest, the pack README, `tests/test_architecture_contracts_pack.py`, the pack list and the level-install scenario in `tests/wheel_pack_smoke.py`, and the guide section.
 

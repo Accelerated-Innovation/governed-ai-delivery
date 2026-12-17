@@ -151,8 +151,9 @@ separate capabilities a profile may select:
   planning templates and their schemas for the profile's project type and stack.
   They are project files: yours to edit, replaced only while unedited and never
   deleted. See [the pack](CAPABILITY_PACKS.md#the-architecture-contracts-pack).
-- `govkit calibrate --target .` then writes `.govkit/skill_context.yaml` from the
-  profile. With no legacy marker it writes that file only.
+- `govkit calibrate --target "$GOVKIT_DEMO"` then writes
+  `.govkit/skill_context.yaml` from the profile. With no legacy marker it writes
+  that file only.
 
 Installing a contract does not accept it as project policy; reference it from the
 profile's `policy.contracts` for that.

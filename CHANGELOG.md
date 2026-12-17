@@ -66,8 +66,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   - `govkit extension add` skips a skill that states either key.
   - Each planning skill gains a section on what to do when a contract file
     it reads is not installed.
-  - The architecture contracts and `.govkit/skill_context.yaml` are still
-    installed only by `govkit apply`. ADR 0046.
+  - At that increment the architecture contracts and
+    `.govkit/skill_context.yaml` were installed only by `govkit apply`; the
+    `architecture-contracts` pack and `govkit calibrate` entries above
+    change that. ADR 0046.
 
 - **An artifact reference may stand for the feature being judged** (#319).
   In the accepted conformance configuration, a path segment that is exactly

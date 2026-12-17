@@ -60,13 +60,13 @@ COMMON = {"path": "contracts/BOUNDARIES.md", "kind": "contract", "install_to": B
 TWO_STACKS = [COMMON, stacked("go-gin"), stacked("python-fastapi")]
 
 
-def project(stack, project_type="api", capabilities=("sample",)):
+def project(stack, project_type="api", capabilities=("sample",), agent="claude-code"):
     return parse_profile(
         {
             "schema_version": 1,
             "source": {"reference": "policy.md", "authority": "accepted"},
             "repository": {"id": "service", "project_type": project_type, "stack": stack},
-            "integrations": {"agent": "claude-code", "ci": "github"},
+            "integrations": {"agent": agent, "ci": "github"},
             "capabilities": [{"id": c} for c in capabilities],
             "policy": {
                 "source": {"reference": "policy.md", "authority": "accepted"},
@@ -106,6 +106,30 @@ def test_a_profile_with_no_stack_gets_no_stack_file_and_is_told(tmp_path):
     apply_install(preview)
     assert not (target / TECH).exists() and (target / BOUNDARIES).is_file()
     assert verify_lock(target).ready
+
+
+@pytest.mark.parametrize(
+    ("stack", "reason"),
+    [
+        (None, "the profile states no stack"),
+        ("rust-axum", "no file is for the profile's stack rust-axum"),
+    ],
+)
+def test_a_profile_with_no_agent_is_told_too(tmp_path, stack, reason):
+    """Found in review (pull request 359): a project file needs no agent."""
+    target, preview = _preview(tmp_path, stack, agent=None)
+    assert preview.resolution.ready
+    assert preview.notices == (f"sample: not written because {reason}: {TECH}",)
+    apply_install(preview)
+    assert not (target / TECH).exists() and (target / BOUNDARIES).is_file()
+
+
+def test_a_typed_file_with_no_project_type_and_no_agent_is_told(tmp_path):
+    typed = {**COMMON, "project_types": ["api"]}
+    target, preview = _preview(tmp_path, None, resources=[typed], agent=None, project_type=None)
+    assert preview.notices == (
+        f"sample: not written because the profile states no project type: {BOUNDARIES}",
+    )
 
 
 def test_a_stack_no_resource_names_gets_no_stack_file_and_is_told(tmp_path):
