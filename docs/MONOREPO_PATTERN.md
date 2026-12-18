@@ -30,8 +30,8 @@ Use the monorepo pattern when:
 my-monorepo/
 ├── apps/
 │   ├── api/                   # govkit-installed backend shape
-│   │   ├── CLAUDE.md          # (or AGENTS.md / .github/copilot-instructions.md)
-│   │   ├── .claude/
+│   │   ├── .claude/           # rules + skills (Codex: AGENTS.md + .agents/; Copilot: .github/)
+│   │   ├── .govkit/
 │   │   ├── docs/backend/
 │   │   ├── governance/backend/
 │   │   ├── features/          # backend feature artifacts
@@ -40,9 +40,8 @@ my-monorepo/
 │   │   ├── ports/
 │   │   └── adapters/
 │   └── web/                   # govkit-installed UI shape
-│       ├── CLAUDE.md
-│       ├── src/CLAUDE.md      # Claude UI nested layer rules
 │       ├── .claude/
+│       ├── .govkit/
 │       ├── docs/ui/
 │       ├── governance/ui/
 │       ├── features/          # UI feature artifacts
@@ -85,14 +84,14 @@ The three agents have different rule-loading mechanisms, but all three respect a
 
 ### Claude Code
 
-Claude Code recursively discovers `CLAUDE.md` files by walking from the open file up to the workspace root. When you open a file under `apps/api/`, Claude reads `apps/api/CLAUDE.md` (backend rules). When you open a file under `apps/web/`, Claude reads `apps/web/CLAUDE.md` (UI rules), plus the nested `apps/web/src/CLAUDE.md` when working under `src/`.
+govkit installs its Claude Code governance as rules under each app's `.claude/rules/govkit/`. It does not create a `CLAUDE.md`, so any `CLAUDE.md` you author stays yours. Claude Code discovers `.claude/rules/` recursively, based on the open file's directory. When you open a file under `apps/api/`, Claude reads `apps/api/.claude/rules/govkit/` (backend rules). When you open a file under `apps/web/`, Claude reads `apps/web/.claude/rules/govkit/` (UI rules).
 
 To get this behavior:
 
 - **Open the monorepo root** (`my-monorepo/`) in Claude Code, OR
 - **Open just the app directory** (`apps/api/` or `apps/web/`) as a separate workspace — recommended for sharp separation
 
-Path-scoped layer rules (`.claude/rules/*.md`) under each app are also automatically scoped to that app's tree.
+Path-scoped layer rules (such as `services.md` and `adapters.md` in the backend install) are scoped to that app's tree in the same way.
 
 ### Codex
 
@@ -107,21 +106,21 @@ If you want a monorepo-wide root `AGENTS.md` (e.g., describing the monorepo conv
 
 ### Copilot
 
-Copilot scopes instructions via the `applyTo:` glob in each `.instructions.md` file's frontmatter. The govkit-installed instructions under `apps/api/.github/instructions/` are scoped to backend-shape globs (`**/services/**`, `**/adapters/**`, etc.). The instructions under `apps/web/.github/instructions/` are scoped to UI-shape globs (`src/**/components/**/*.tsx`, etc.).
+Copilot scopes instructions via the `applyTo:` glob in each `.instructions.md` file's frontmatter. The govkit-installed instructions under `apps/api/.github/instructions/govkit/` are scoped to backend-shape globs (`**/services/**`, `**/adapters/**`, etc.). The instructions under `apps/web/.github/instructions/govkit/` are scoped to UI-shape globs (`src/**/components/**/*.tsx`, etc.).
 
 **One adjustment is required for Copilot monorepos**: the `applyTo:` globs are relative to the workspace root, not the install dir. If Copilot's workspace root is the monorepo root (`my-monorepo/`), the default globs are too broad — `**/services/**` would match `apps/web/src/services/` (a UI directory) by accident.
 
 After running `govkit apply` per subdir, tighten each `applyTo:` glob to prefix the app path:
 
 ```yaml
-# apps/api/.github/instructions/services.instructions.md
+# apps/api/.github/instructions/govkit/services.instructions.md
 ---
 applyTo: "apps/api/**/services/**"
 ---
 ```
 
 ```yaml
-# apps/web/.github/instructions/components.instructions.md
+# apps/web/.github/instructions/govkit/components.instructions.md
 ---
 applyTo: "apps/web/src/**/components/**/*.tsx"
 ---
