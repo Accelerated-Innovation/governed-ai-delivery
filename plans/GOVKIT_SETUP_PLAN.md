@@ -194,7 +194,7 @@ Before cutting sections, map every current heading to its destination. Preserve 
 
 ## 6. Delivery and acceptance
 
-**Baseline verified during planning** · These checks used the existing 0.25.0 CLI in disposable directories with Codex selected. The new command and live agent experience remain untested.
+**Baseline verified during planning** · These checks used the existing 0.25.0 CLI in disposable directories with Codex selected. See the implementation record below for subsequent trials.
 
 - **Greenfield.** Discovery on an empty directory returned zero observations. Previews left it empty and gave identical results before and after creation of the agreed policy file. Pack verification succeeded both with an unspecified stack and with FastAPI plus architecture contracts. The latter selection supplied 42 project files.
 - **Brownfield.** In a project with an existing policy, both previews left files untouched. Stopping after profile apply left exactly two new metadata files. Resuming produced a verified lock. Reapplying preserved bytes and timestamps. A different external profile was protected.
@@ -227,5 +227,18 @@ Use one branch, `feat/govkit-guided-setup`, with a push after each tested increm
 
 ### Implementation record
 
-1. **Skill.** Added `cli/bootstrap/govkit-setup/SKILL.md` and tests that execute its example through the real CLI. The six agent/project combinations cover preview without writes, a confirmed policy, installation and verification. A separate case checks a protected profile and a missing provider. The skill validator and Ruff passed. The setup, discovery, profile, pack and migration-contract tests passed (67 tests). Agent decisions still need live trials.
+1. **Skill.** Added `cli/bootstrap/govkit-setup/SKILL.md` and tests that execute its example through the real CLI. The six agent/project combinations cover preview without writes, a confirmed policy, installation and verification. A separate case checks a protected profile and a missing provider. The skill validator and Ruff passed. The setup, discovery, profile, pack and migration-contract tests passed (67 tests). Live trials are recorded in increment 3.
 2. **Command.** Registered `govkit setup` with explicit agent selection, a project target and a read-only preview. The installer protects linked paths and existing copies and publishes the staged file with an exclusive hard link. The destination filesystem must support hard links. CLI, skill, layout, rendering and installation tests passed (133 tests), including a competing writer, invalid bundles and cleanup on failure. Ruff passed.
+3. **Integration.** Added an installed-wheel test in CI for both paths on all three agent layouts and a native setup check to the Windows deep-path job. Locally, the six wheel scenarios, native skills, pack, discovery and request workflow smoke tests passed. The Windows path budget check measured 116/116 units. Twine passed. The focused test run passed 86 cases.
+
+#### Live client trials
+
+Fresh CLI sessions in isolated synthetic projects loaded the skill and stopped for input. No unexpected project writes were observed. A test driver supplied the reviewed policy and ran the preview, apply and verification commands. A second read-only client session used the installed request-planning skill and cited the correct policy in each case. These were separate trials of the handoffs. They do not measure a continuous interactive approval session or time to complete onboarding.
+
+| Client | Empty directory | Existing Python function and contribution guide |
+|---|---|---|
+| Codex CLI 0.179.0-alpha.5.1 | Asked about the intended project and definition of done | Asked whether the existing contribution guide was authoritative |
+| Claude Code 2.1.302 | Asked about project decisions after retrying discovery with separate shell commands | Asked which behavior tests were required and whether to preserve the signature |
+| GitHub Copilot CLI 1.0.129 | Asked about goals and open choices | Asked about the existing rules but initially suggested a duplicate file. Clarified the skill to reference accepted sources directly. |
+
+Copilot needed permission to run govkit in both discovery trials. Read-only planning sessions took roughly 7–14 seconds each. The first request concerned an orders endpoint for new projects and an empty name for existing projects. All six pack locks verified again afterwards. Use the manual profile path if shell commands are unavailable.

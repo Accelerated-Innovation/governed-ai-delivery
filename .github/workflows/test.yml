@@ -356,6 +356,12 @@ jobs:
           print(f"Profile wheel smoke passed for {len(examples)} examples")
           PY
 
+      - name: Guided setup works from the installed wheel for all three agents
+        run: |
+          set -euo pipefail
+          cd /tmp
+          /tmp/wheel-smoke-venv/bin/python -I "$GITHUB_WORKSPACE/tests/wheel_setup_smoke.py"
+
       - name: Capability packs and independent controls work from the wheel
         run: |
           set -euo pipefail

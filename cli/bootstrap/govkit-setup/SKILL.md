@@ -52,8 +52,10 @@ policy in chat from their answers. Propose an unused local path such as
 
 For an **existing project**, inspect its docs, code, tests and CI. Ask which
 sources are authoritative, where contracts apply and which checks are mandatory.
-Reuse confirmed files. If there are no written rules, discuss established
-behavior before drafting a policy. Never treat detected patterns as obligations.
+Reference confirmed sources directly in the profile. If CONTRIBUTING.md already
+records the team's rules, keep it as the source and omit GOVKIT_POLICY.md.
+If there are no written rules, discuss established behavior before drafting a
+policy. Never treat detected patterns as obligations.
 
 Explain only choices relevant to the goal. Check `govkit pack list --json`
 and base any promises on the preview.
