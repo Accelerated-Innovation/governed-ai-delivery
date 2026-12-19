@@ -4872,10 +4872,10 @@ class TestDatabricksCiGate:
 class TestDatabricksAgentSkillsGuidance:
     """Docs clarify that Databricks skills complement GovKit governance."""
 
-    def test_readme_documents_databricks_skills_integration(self):
+    def test_project_guide_documents_databricks_skills_integration(self):
         from cli.paths import REPO_ROOT
 
-        text = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+        text = (REPO_ROOT / "docs/PROJECT_TYPES.md").read_text(encoding="utf-8")
 
         assert "databricks-lakehouse" in text
         assert "databricks.yml" in text

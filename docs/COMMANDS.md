@@ -1,0 +1,40 @@
+# Command reference
+
+Use `govkit --help` for the complete list and `govkit COMMAND --help` for flags. Start with [guided setup](GUIDED_SETUP.md) or [manual profiles and packs](CAPABILITY_ONBOARDING.md). Level-specific commands apply to [legacy bundles](LEGACY_INSTALLATION.md).
+
+| Command | What it does |
+|---|---|
+| `govkit setup --agent AGENT` | Install the standalone [setup skill](GUIDED_SETUP.md) at the project root or in `--target PATH`. Use `--preview` to inspect without writing. |
+| `govkit profile preview/apply` | Preview or save explicit capability/policy metadata without installing resources. |
+| `govkit request template/plan` | Propose a request and resolve its workflow against accepted policy. See [request workflows](REQUEST_WORKFLOWS.md). |
+| `govkit apply` | Install / scaffold a legacy governance bundle into your project. Detects your stack, writes the `.govkit` marker. |
+| `govkit calibrate` | With a profile alone, write `.govkit/skill_context.yaml`. With a legacy marker, run a guided, type-aware review to make installed defaults match your repo. UI reviews include brand readiness; `--non-interactive` writes a checklist file and `--only <step>` revisits one decision. |
+| `govkit doctor` | Read-only **governance-fit** checks (rule globs, CI/stack/language/framework fit, stale baselines, extensions, and the Next.js database boundary). Run once you have source code, and in CI. Monorepo-aware. It also warns (D022) about a [Development Token record](DEVELOPMENT_TOKEN.md) that does not match its schema. |
+| `govkit validate` | Level-aware compliance check over **features** (artifact existence, Gherkin structure, NFR coverage, eval-criteria schema, prediction thresholds), **fix records** (schema, eligibility conditions) and **ADR approval attestation** (the policy is well-formed and names a real approver; ADRs claiming `Accepted` without an approval record). No-op at L3. `--feature` narrows the run to named features and `--known-failures` separates new failures from accepted existing ones; see [known failures](KNOWN_FAILURES.md). |
+| `govkit init <feature>` | Scaffold a new feature folder from the appropriate starter (L4+). |
+| `govkit fix init <id>` | Scaffold a defect-lane fix record at `fixes/<id>/fix.yaml` (L4+) — one artifact instead of five, for a change that restores already-established behavior. |
+| `govkit evidence` | Report measured quality evidence from CI artifacts — a verdict per rubric dimension, with unmeasured ones reported as INCONCLUSIVE rather than green. `--feature` reports one feature's scenarios against the test results and its criteria against measured scores, and exits 0 only when all of them passed; `--json` prints that report as JSON. `--record`, run straight after the tests, ties the results to the commit and working tree; results without a current record do not count. See [feature evidence report](EVIDENCE_REPORT.md). |
+| `govkit baseline check` | Compare each feature's `acceptance.feature` and `eval_criteria.yaml` in the working tree with the same files at the baseline, the nearest `baseline/*` Git tag behind the current commit, and list the scenarios and criteria added, revised or removed. Offline and read-only; it needs no Product Definition Graph and creates no tag. Exits 0 when equal, 1 when any feature differs and 2 when it could not start. See [baseline check](BASELINE_CHECK.md). |
+| `govkit baseline publish` | Ask the Product Definition Graph to index the baseline tag. Sends the repository and the tag only; the address and the credential come from the environment. Creates no tag. Exits 0 when indexed at the local tag's commit, 1 on a refusal, another commit indexed or a failed package, 2 when it could not start and 3 on no usable answer. See [baseline publish](BASELINE_PUBLISH.md). |
+| `govkit verification-run build` | Build a verification run for the Product Definition Graph from the recorded results of every feature: identifiers, revision digests and outcomes, compared with a baseline tag. Writes one document and sends nothing. See [verification run](VERIFICATION_RUN.md). |
+| `govkit verification-run push` | Post a built verification run to the Product Definition Graph. The address comes from the environment, with a service token or a client identifier and secret that are exchanged for a fresh one; only the document's request is sent. A separate, explicit step, meant for CI on the default branch. See [verification run](VERIFICATION_RUN.md). |
+| `govkit telemetry build` | Write saved evidence reports as OpenTelemetry (OTLP JSON) files of events and feature-level metrics. Sends nothing; a Collector you run reads the files. See [telemetry export](TELEMETRY_EXPORT.md) |
+| `govkit verdict` | For a harness driving an autonomous agent: decide whether a run may open a PR. Exits `0` FIXED / `1` REJECTED / `2` REFUSED / `3` BLOCKED — a refusal is a success, not a failure. |
+| `govkit stack` | `stack list` shows bundled tech-stack overlays; `stack apply <id>` swaps the stack on an existing install. |
+| `govkit pack` | `pack list`, `preview`, `apply`, `verify`, and `check` compose explicit capabilities, install pinned resources/native skills, and run independent controls. |
+| `govkit discover` | Inspect bounded repository evidence, pending decisions and profile/pack previews; compare an explicit reviewed baseline. See [brownfield discovery](BROWNFIELD_DISCOVERY.md). |
+| `govkit migrate` | Preview legacy-to-profile migration, explicitly apply a reviewed digest, or reverse unchanged owned additions. See [safe legacy migration](LEGACY_MIGRATION.md). |
+| `govkit maintain` | Assess releases, resources, repository fit and CI independently; preview a recommendation and verify subsequent repairs. Inventory and explicit metadata refresh remain available. See [maintenance assessment](MAINTENANCE_ASSESSMENT.md). |
+| `govkit posture export` | Project a saved maintenance assessment into privacy-filtered human/JSON reports; explicitly publish a new local artifact. See [posture reporting](POSTURE_REPORTING.md). |
+| `govkit posture change` | Project saved change results into privacy-filtered workflow/control/evaluation reports. See [change posture](CHANGE_POSTURE.md). |
+| `govkit posture aggregate` | Summarize an explicit cohort of saved exports with missing coverage and freshness denominators. See [offline aggregation](POSTURE_AGGREGATION.md) and the separate [voluntary team pilot](ADOPTION_PILOT.md). |
+| `govkit pipeline catalog` | Inspect shared logical gate contracts and composition pins without generating workflows or claiming CI execution. See [gate catalogs](GATE_CATALOG.md). |
+| `govkit pipeline evidence/assess/upgrade-preview` | Compare explicit provider/runtime exports, assess canonical maintenance and preview selected integration upgrades. Publication and approved metadata refresh are opt-in. See [provider evidence](PROVIDER_EVIDENCE.md). |
+| `govkit pipeline preview/check/generate` | Review, inspect or explicitly materialize protected reusable GitHub/Azure entry points with exact runtime/profile/pack pins. See [pipeline generation](PIPELINE_GENERATION.md). |
+| `govkit conform` | Collect local/JSON check results with required-control, execution and evidence states. See [check reports](CONFORMANCE.md) for scope, explicit pack execution and limitations. |
+| `govkit extension` | `extension list` shows bundled extension packs; `extension add <id> --target <path>` copies one into your project's `extensions/<id>/`. |
+| `govkit upgrade` | Refresh the files govkit owns (contracts, CI gates, templates) to a new version without touching the files you own. |
+| `govkit list` | List available agents and starter templates. |
+| `govkit --version` | Print the installed version — the same one recorded in `.govkit/marker.json` and compared by `upgrade`. |
+
+> `govkit doctor` and `govkit validate` cover different surfaces: **doctor** checks whether the installed governance still *fits the repo*; **validate** checks whether your *features* meet the governed contract. Both are designed to run in CI.

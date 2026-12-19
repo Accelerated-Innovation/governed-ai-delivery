@@ -149,3 +149,43 @@ def test_documented_evaluation_measures_supplied_outputs(tmp_path, mismatch):
     report = json.loads(result.stdout)
     assert report["failed"] == (["greeting"] if mismatch else [])
     assert snapshot(target) == before
+
+
+@pytest.mark.parametrize("existing", [False, True], ids=["empty", "existing"])
+def test_manual_quickstart_from_guide(tmp_path, existing):
+    """Run the manual fallback without the setup skill or an agent session."""
+    target = tmp_path / "sample project"
+    target.mkdir()
+    guide = (paths.REPO_ROOT / "docs/CAPABILITY_ONBOARDING.md").read_text()
+    (example,) = re.findall(
+        r"<!-- example: manual-profile -->\n```yaml\n(.*?)\n```", guide, re.S
+    )
+    policy = "CONTRIBUTING.md" if existing else "GOVKIT_POLICY.md"
+    if existing:
+        (target / "app.py").write_text("print('hello')")
+        (target / policy).write_text("Keep public behavior stable.")
+        example = example.replace("GOVKIT_POLICY.md", policy)
+    (tmp_path / "proposed-profile.yaml").write_text(example)
+    before = snapshot(target)
+
+    def run(stage):
+        for command in recipe(stage).splitlines():
+            binary, *args = shlex.split(command)
+            assert binary == "govkit"
+            subprocess.run(
+                [sys.executable, "-I", "-B", "-m", "cli.govkit", *args],
+                cwd=target,
+                check=True,
+                timeout=30,
+            )
+
+    run("manual-preview")
+    assert snapshot(target) == before
+    if not existing:
+        (target / policy).write_text("Test new behavior.")
+    run("manual-install")
+    assert before.items() <= snapshot(target).items()
+    lock = json.loads((target / ".govkit/pack-lock.json").read_text())
+    assert lock["profile"]["policy"]["source"]["reference"] == policy
+    assert [pack["id"] for pack in lock["packs"]] == ["application-governance"]
+    assert not list(target.rglob("govkit-setup/SKILL.md"))

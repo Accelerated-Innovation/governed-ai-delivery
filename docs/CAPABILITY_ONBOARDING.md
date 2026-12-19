@@ -1,18 +1,86 @@
-# Start with explicit capabilities
+# Manual setup with a profile and packs
 
-For a new adoption, inspect the repository, review its existing accepted sources,
-and select the capabilities and controls the team needs. A profile records those
-choices; packs install only their selected resources and skills. You do not need
-level flags, the consumer architecture library, or a nine-step calibration before
-using this path. Recording a profile does not execute controls or approve policy.
+Use this route to work without a setup skill or to review each CLI command
+yourself. For an agent-led walkthrough, see [guided setup](GUIDED_SETUP.md).
+For a legacy marker or flat `.govkit` file, follow [migration and rollback](LEGACY_MIGRATION.md).
+To change a profile you already have, [edit the accepted profile](DECLARATIVE_PROFILES.md#change-an-accepted-profile).
 
-If the repository already has a legacy `.govkit/marker.json`, use
-[legacy migration](LEGACY_MIGRATION.md) for a preview that preserves its configured
-requirements, customizations and rollback. Do not replace that marker with this
-example profile. Existing legacy commands remain supported throughout 1.x under
-the [deprecation policy](LEGACY_MIGRATION.md#deprecation-and-retirement-policy).
+## Set up a real project
 
-## Try the commands in an isolated example
+Install the CLI in an active Python 3.11+ environment. This minimal example
+uses the profile and pack commands available since govkit 0.22.0. For
+architecture templates and project-specific planning skills use 0.25.0+.
+
+```bash
+python -m pip install --upgrade govkit
+govkit --version
+govkit discover --target .
+```
+
+Run discovery from the project root. It leaves files untouched. A new project
+can show no observations and `ready=False`. Confirm the rules you want to use
+before drafting a profile.
+
+- **Empty project.** Agree on a short policy, for example “Review acceptance
+  criteria before coding. Test new user-visible behavior.” Plan to save the
+  agreed text as `GOVKIT_POLICY.md` after reviewing the preview.
+- **Existing project.** Identify the document your team follows. If that is
+  `CONTRIBUTING.md`, replace both occurrences of `GOVKIT_POLICY.md` below with
+  `CONTRIBUTING.md`. Keep the source document in place. If no file records
+  the rules yet, agree on the policy before creating one.
+
+Save this example **outside the project** as `../proposed-profile.yaml`.
+Use an unused filename and adjust the commands if necessary. Change `orders`
+to your project ID. Choose `codex`, `claude-code` or `copilot` for the agent.
+Omit `integrations` if you do not want native agent skills. The example assumes
+no mandatory checks. Include your team’s [required checks and contract scopes](DECLARATIVE_PROFILES.md#profile-contract)
+before proceeding. Set `authority: accepted` only for confirmed decisions.
+
+<!-- example: manual-profile -->
+```yaml
+schema_version: 1
+source: {reference: GOVKIT_POLICY.md, authority: accepted}
+repository: {id: orders}
+integrations: {agent: codex}
+capabilities:
+  - id: application-governance
+policy:
+  source: {reference: GOVKIT_POLICY.md, authority: accepted}
+```
+
+Preview the proposed metadata and the selected pack files.
+
+<!-- example: manual-preview -->
+```bash
+govkit profile preview --profile ../proposed-profile.yaml
+govkit pack preview --profile ../proposed-profile.yaml
+```
+
+Review the complete list of paths, versions and required checks. Stop on a
+failed command or a protected file. The previews do not create or confirm the
+policy document. If this is your first policy, save the agreed text now at
+the unused path you chose. Check both source references and repeat the previews.
+
+Once you approve the changes, run each command in order. Stop on any failure.
+
+<!-- example: manual-install -->
+```bash
+govkit profile apply --profile ../proposed-profile.yaml
+govkit pack apply
+govkit pack verify
+```
+
+Look for `Pack resources verified.` With the sample agent selected, the two
+new skills are `govkit-application-governance` and `govkit-request-planning`.
+Review and commit the policy, profile, resolution, lock, pinned files and
+installed pack skills together. See [request workflows](REQUEST_WORKFLOWS.md)
+for a first task and [guided setup recovery](GUIDED_SETUP.md#troubleshooting)
+if installation stopped partway through.
+
+## Try an evaluation in an isolated project
+
+The next walkthrough uses a different example. It runs a passing and a
+failing check against synthetic results in a temporary project.
 
 Install the CLI with Python 3.11+ using `python -m pip install govkit`. The examples
 below need govkit 0.22.0 or later, which adds `discover`, `profile` and `pack`.
