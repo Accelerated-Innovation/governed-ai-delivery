@@ -102,6 +102,15 @@ def windows_install(wheel: Path) -> None:
         subprocess.run(command + ["-m", "pip", "check"], check=True)
         # Native entrypoint, not only python -m, must exist after the pip install.
         subprocess.run([str(environment / "Scripts/govkit.exe"), "--help"], check=True)
+        # Exercise the actual setup entry point at the supported venv depth.
+        setup = root / "empty project"
+        setup.mkdir()
+        install_skill = [str(environment / "Scripts/govkit.exe"), "setup", "--agent", "copilot"]
+        subprocess.run(install_skill + ["--preview"], cwd=setup, check=True)
+        assert not list(setup.iterdir())
+        subprocess.run(install_skill, cwd=setup, check=True)
+        assert (setup / ".github/skills/govkit-setup/SKILL.md").is_file()
+        assert not (setup / ".govkit").exists()
         inspection = subprocess.run(
             command
             + [
