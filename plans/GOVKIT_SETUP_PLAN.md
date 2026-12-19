@@ -1,6 +1,6 @@
 # Guided setup for govkit
 
-**Implementation plan · Draft 0.3 for review · 19 December 2026**
+**Implementation plan · Implementation record · 19 December 2026**
 
 **Repository** [Accelerated-Innovation/governed-ai-delivery](https://github.com/Accelerated-Innovation/governed-ai-delivery)
 
@@ -8,7 +8,7 @@
 
 **Target release** · govkit `0.25.0` will bring guided setup, the standalone skill and the revised README together with profile-based planning skills, architecture contracts and optional calibration.
 
-**Status** · Plan under review. Implementation and publication are pending.
+**Status** · Plan merged in [#363](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/363). Implementation is in progress. Publication is pending.
 
 **Start with the [two setup examples](#1-the-experience-to-build) and [six decisions](#2-decisions-for-review).** The technical sections cover the [skill](#3-build-the-standalone-skill), [command](#4-build-the-lightweight-command), [README](#5-rewrite-the-readme-around-the-first-successful-request) and [delivery plan](#6-delivery-and-acceptance).
 
@@ -199,7 +199,7 @@ Before cutting sections, map every current heading to its destination. Preserve 
 - **Greenfield.** Discovery on an empty directory returned zero observations. Previews left it empty and gave identical results before and after creation of the agreed policy file. Pack verification succeeded both with an unspecified stack and with FastAPI plus architecture contracts. The latter selection supplied 42 project files.
 - **Brownfield.** In a project with an existing policy, both previews left files untouched. Stopping after profile apply left exactly two new metadata files. Resuming produced a verified lock. Reapplying preserved bytes and timestamps. A different external profile was protected.
 
-Review and merge this plan before implementation. Give each increment its own branch and pull request from the updated `main`. Start with the relevant scenarios and update this plan in each pull request with its status, evidence and unresolved limitations. All four increments are pending.
+Use one branch, `feat/govkit-guided-setup`, with a push after each tested increment and a single pull request at the end. Record results below.
 
 | Order | Reviewable change | Evidence required to finish |
 |---|---|---|
@@ -225,4 +225,6 @@ Review and merge this plan before implementation. Give each increment its own br
 3. Confirm the README works on GitHub and as the PyPI package description. Keep the manual setup path visible while the guided command awaits publication.
 4. Once the release is approved, finalize the 0.25.0 changelog and publish the GitHub release for `v0.25.0` to trigger the existing PyPI workflow. Verify a clean install from PyPI and repeat the quickstart.
 
-**Review checkpoint** — Agree on the decisions in section 2 and both sample interactions in section 1 before starting increment 1.
+### Implementation record
+
+1. **Skill.** Added `cli/bootstrap/govkit-setup/SKILL.md` and tests that execute its example through the real CLI. The six agent/project combinations cover preview without writes, a confirmed policy, installation and verification. A separate case checks a protected profile and a missing provider. The skill validator and Ruff passed. The setup, discovery, profile, pack and migration-contract tests passed (67 tests). Agent decisions still need live trials.
