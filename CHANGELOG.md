@@ -8,6 +8,47 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.25.0] — 2026-12-19
+
+A project can now be set up with an agent's help, and a project set up with a
+profile and packs can hold the same contracts and planning skills as a level
+install.
+- **Guided setup.** `govkit setup --agent` installs the project-local
+  `govkit-setup` skill, which guides policy review for a new or an existing
+  project and leaves installation to the profile and pack commands.
+- **Contracts through packs.** The `architecture-contracts` pack (1.0.0)
+  writes the architecture and evaluation contracts, the planning templates and
+  their schemas as project files, chosen by the profile's project type and
+  stack.
+- **Planning skills through packs.** The `gherkin-delivery` pack (1.1.0)
+  carries the six planning skills, and `govkit calibrate` writes the skill
+  context from an accepted profile.
+- **Baseline tags.** `govkit baseline check`, `publish` and `indexed` work
+  from the `baseline/*` Git tag. `govkit conform --feature` and
+  `govkit verification-run build` compare a feature's definition with it.
+- **Commitments.** The commitment side is renamed from "baseline" to
+  "contract", and the authority check reads a commitment that binds baselines.
+
+### Scope of this release
+
+This is another interim release before 1.0.0. The exclusions recorded for
+0.22.0 still apply:
+
+- **Protected enforcement is not verified** (#147).
+- **No consenting-team pilot observations have been collected** (#142).
+
+Also note:
+
+- **No test reaches a real Product Definition Graph or identity provider,**
+  and no graph pipeline template has run on its provider.
+- **No test shows that an agent follows a skill.** That includes the guided
+  setup skill and the baseline guidance.
+- **The `loop-engineering` pack (2.0.0) supports Claude Code only.**
+- **Pin updates.** The `gherkin-delivery` and `architecture-contracts` packs
+  require GovKit 0.25.0.
+- **CI templates.** The sixteen shipped CI templates that install GovKit pin
+  `govkit~=0.25.0`.
+
 ### Added
 
 - **Guided setup for new and existing projects.** Run `govkit setup --agent`
@@ -125,11 +166,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
     `--force`. They print `left` for it. A pack lock that cannot be read
     stops them with status 1 before anything is written. A project with no
     pack lock is unchanged.
-- **The source version is 0.25.0.** It is not published: no tag or release
-  exists for it yet.
+- **The version is 0.25.0.**
   - The gate templates in `ci/github/` and `ci/azure/` install
-    `govkit~=0.25.0`. Until 0.25.0 is published, a pipeline that uses them
-    must install GovKit from a built wheel or from Git.
+    `govkit~=0.25.0`.
   - The `gherkin-delivery` pack needs GovKit 0.25.0 or later. An earlier
     GovKit does not read `project_types` or `level_install` and would
     install all six planning skills, unrendered, for any project type; it

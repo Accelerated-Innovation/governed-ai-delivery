@@ -6,6 +6,23 @@ boundary is approved, announced and integrated through [PR #221](https://github.
 [implementation plan](declarative-governance-implementation-plan.md#10-release-candidate-definition-of-done);
 it does not change release scope, approve publication or start a deprecation clock.
 
+## Interim release 0.25.0 — guided setup and contracts through packs (2026-12-19)
+
+**0.25.0** publishes the work merged after 0.24.0 (#305–#364). That covers
+guided setup, the `architecture-contracts` pack 1.0.0, the planning skills in
+the `gherkin-delivery` pack 1.1.0, the skill context from an accepted profile,
+the baseline tag commands, the rename of the commitment side to "contract" and
+the `loop-engineering` pack 2.0.0. The source version was set to 0.25.0 in
+#351 without publishing, because the gate templates and two packs already
+required it.
+
+It is still not the release candidate defined below, and 1.0.0 stays reserved
+for that.
+- **Exclusions:** the 0.22.0 exclusions (#147, #142) still apply.
+- **Open criteria:** every criterion below stays open.
+- **Publication:** tagging and publishing need separate maintainer
+  authorization.
+
 ## Interim release 0.24.0 — feature evidence and loop engineering (2026-12-06)
 
 **0.24.0** publishes the work merged after 0.23.0 (#248–#302). That covers the
