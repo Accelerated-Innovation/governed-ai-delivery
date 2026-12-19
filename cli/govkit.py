@@ -16,6 +16,7 @@
 govkit — governed AI delivery kit installer
 
 Usage:
+    govkit setup --agent codex --target /path/to/project
     govkit apply --agent claude-code --target /path/to/project
     govkit apply --agent claude-code --level 3 --type api --ci github --target /path/to/project
     govkit list
@@ -47,6 +48,7 @@ from .cmd_pipeline import register as _register_pipeline
 from .cmd_posture import register as _register_posture
 from .cmd_profile import register as _register_profile
 from .cmd_request import register as _register_request
+from .cmd_setup import register as _register_setup
 from .cmd_stack import register as _register_stack
 from .cmd_telemetry import register as _register_telemetry
 from .cmd_upgrade import register as _register_upgrade
@@ -63,6 +65,7 @@ from .version import GOVKIT_VERSION
 # binds its handler via `set_defaults(func=...)`. Adding a command = create its
 # module with a register(subparsers) function and list it here.
 _REGISTRARS = (
+    _register_setup,
     _register_apply,
     _register_list,
     _register_profile,
