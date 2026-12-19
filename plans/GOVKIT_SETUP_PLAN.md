@@ -1,12 +1,14 @@
 # Guided setup for govkit
 
-**Implementation plan · Draft 0.2 for review · 19 December 2026**
+**Implementation plan · Draft 0.3 for review · 19 December 2026**
 
 **Repository** [Accelerated-Innovation/governed-ai-delivery](https://github.com/Accelerated-Innovation/governed-ai-delivery)
 
 **Baseline** govkit 0.25.0 on `main` at [`d1f05cf`](https://github.com/Accelerated-Innovation/governed-ai-delivery/commit/d1f05cfa419741842ed2a52e0e1ee7e3be08dfc7), including the fullstack guidance from [PR #362](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/362).
 
-**Status** Awaiting review. No implementation or release version has been approved.
+**Target release** · govkit `0.25.0` will bring guided setup, the standalone skill and the revised README together with profile-based planning skills, architecture contracts and optional calibration.
+
+**Status** · Plan under review. Implementation and publication are pending.
 
 **Start with the [two setup examples](#1-the-experience-to-build) and [six decisions](#2-decisions-for-review).** The technical sections cover the [skill](#3-build-the-standalone-skill), [command](#4-build-the-lightweight-command), [README](#5-rewrite-the-readme-around-the-first-successful-request) and [delivery plan](#6-delivery-and-acceptance).
 
@@ -14,14 +16,14 @@
 
 **Greenfield and brownfield repositories are both required in the first release.** A developer can start in an empty repository or bring an established codebase. Both use the same command and prompt. The skill adapts its questions and recommendations to the project, without requiring YAML knowledge or a maturity level.
 
-**Proposed README opening** · The `setup` command below is planned. It is absent from the inspected 0.25.0 CLI.
+**Proposed README opening** · The `setup` command is planned for the 0.25.0 release. The source snapshot at `d1f05cf` already reports that version but does not yet include the command.
 
 > **Give your coding agent a clear definition of done.** Start a new project by agreeing on your first development rules, or use the standards your team already follows.
 >
 > From your project root, which can be empty, use Python 3.11 or newer to install govkit and the setup skill for your agent.
 
 ```bash
-python -m pip install --upgrade govkit
+python -m pip install --upgrade "govkit>=0.25.0"
 govkit setup --agent codex
 ```
 
@@ -197,14 +199,14 @@ Before cutting sections, map every current heading to its destination. Preserve 
 - **Greenfield.** Discovery on an empty directory returned zero observations. Previews left it empty and gave identical results before and after creation of the agreed policy file. Pack verification succeeded both with an unspecified stack and with FastAPI plus architecture contracts. The latter selection supplied 42 project files.
 - **Brownfield.** In a project with an existing policy, both previews left files untouched. Stopping after profile apply left exactly two new metadata files. Resuming produced a verified lock. Reapplying preserved bytes and timestamps. A different external profile was protected.
 
-Each increment starts with the relevant scenarios. Record actual results and unresolved limitations when the work is performed. All four increments are pending.
+Review and merge this plan before implementation. Give each increment its own branch and pull request from the updated `main`. Start with the relevant scenarios and update this plan in each pull request with its status, evidence and unresolved limitations. All four increments are pending.
 
 | Order | Reviewable change | Evidence required to finish |
 |---|---|---|
 | 1 · Skill | Agent-neutral instructions, examples and scenario fixtures | Walk through both conversations, a declined proposal, an undocumented mature service, a changed profile, a legacy install and a new component in a monorepo. |
 | 2 · Command | CLI registration, bundled resource, file protection and help | Test empty and populated targets for all three agents. Cover explicit paths, preview, unchanged rerun, differing copies, unsafe paths, interruption and no unrelated changes. |
 | 3 · Integration | Installed-package tests, agent trials and manual fallback | Build and install the wheel outside the source checkout. Run all six combinations of project state and agent. Test actual agent behavior separately. |
-| 4 · Documentation and release | README, linked guides, relocated tests, changelog and release instructions | Execute both documented paths against the candidate wheel, check every link and render the package description. Publish the minimum supported version only when confirmed. |
+| 4 · Documentation and release preparation | README, linked guides, relocated tests, changelog and release instructions | Execute both documented paths against the 0.25.0 candidate wheel, check every link and render the package description. |
 
 ### What the trials must demonstrate
 
@@ -214,6 +216,13 @@ Each increment starts with the relevant scenarios. Record actual results and unr
 - **Recovery.** Change a reviewed input, simulate a missing provider, and interrupt after profile apply. Verify that the agent stops, identifies the problem and can resume safely.
 - **Compatibility.** Run the existing fast and end-to-end suites, the shipped onboarding recipe, native skill and historical lock tests, legacy selection tests, and wheel checks in `.github/workflows/test.yml`. Keep the current Windows wheel path budget.
 - **Real agents.** Exercise both paths in fresh sessions on Claude Code, Codex and GitHub Copilot. Confirm the printed prompt loads the intended skill, approval happens before configuration changes, and a first planning request works. Record client versions, elapsed time, questions, unexpected writes and any manual steps for each of the six trials.
-- **Release coordination.** The README is also the package description. Before the command is published, keep working manual steps visible and label candidate instructions. Once published, repeat the clean install from the package index and promote the guided route. If a client fails discovery, document its verified fallback and withhold that client’s guided claim.
+- **Client compatibility.** If a client fails to discover the skill, document its verified fallback and withhold that client’s guided setup claim.
+
+### Release checks for 0.25.0
+
+1. Keep `pyproject.toml` at `0.25.0` and the GitHub and Azure CI templates at `govkit~=0.25.0`. Record changes under `Unreleased` until the release is prepared.
+2. Build a fresh wheel from the final candidate. In a clean environment, check `govkit setup --help` and run both setup paths. Earlier development builds can display the same version without the command.
+3. Confirm the README works on GitHub and as the PyPI package description. Keep the manual setup path visible while the guided command awaits publication.
+4. Once the release is approved, finalize the 0.25.0 changelog and publish the GitHub release for `v0.25.0` to trigger the existing PyPI workflow. Verify a clean install from PyPI and repeat the quickstart.
 
 **Review checkpoint** — Agree on the decisions in section 2 and both sample interactions in section 1 before starting increment 1.
