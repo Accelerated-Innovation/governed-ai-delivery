@@ -1,4 +1,27 @@
-# Monorepo Pattern — One Repo, Multiple Shapes
+# Configure a monorepo
+
+## Guided setup for one application
+
+Start with one component, whether it is new or already in use. For example,
+a repository can contain a FastAPI service in `apps/api` and a Next.js client
+in `apps/web`. From the repository root, install the setup skill in the service.
+
+```bash
+govkit setup --agent codex --target apps/api --preview
+govkit setup --agent codex --target apps/api
+```
+
+Open `apps/api` in the agent and follow [guided setup](GUIDED_SETUP.md).
+Confirm which sources apply to that component. Preview and verify from the
+same directory. To configure the client independently, repeat the process
+with `--target apps/web` and open that directory. A setup run never needs to
+write to the sibling project. For separate repositories, see [cross-repository
+features](CROSS_REPO_FEATURES.md).
+
+## Legacy bundles
+
+The remaining examples describe the level-based installer, its calibration
+steps, path-scoped rules and generated CI templates.
 
 GovKit's flat `--type` model treats each install as **one project shape**:
 backend (`api` / `cli`), data, or one standalone UI framework (`ui-react`,
@@ -19,64 +42,96 @@ Use the monorepo pattern when:
 
 **Don't use this pattern** if:
 
-- The backend and UI live in separate repositories — use a separate `govkit apply --type ...` in each repo. See [CROSS_REPO_FEATURES.md](docs/CROSS_REPO_FEATURES.md) for cross-repo coordination.
+- The backend and UI live in separate repositories — use a separate `govkit apply --type ...` in each repo. See [CROSS_REPO_FEATURES.md](CROSS_REPO_FEATURES.md) for cross-repo coordination.
 - The project is single-shape (backend-only or UI-only) — use a single root-level `govkit apply` and skip this pattern entirely.
 
 ---
 
 ## Directory layout
 
+This example uses a Python FastAPI backend and a Next.js frontend. Each app
+has its own marker, feature artifacts, checks and documentation. Leave the
+repository root and shared packages outside both installs.
+
 ```
-my-monorepo/
+my-repo/
 ├── apps/
-│   ├── api/                   # govkit-installed backend shape
-│   │   ├── .claude/           # rules + skills (Codex: AGENTS.md + .agents/; Copilot: .github/)
-│   │   ├── .govkit/
-│   │   ├── docs/backend/
-│   │   ├── governance/backend/
-│   │   ├── features/          # backend feature artifacts
-│   │   ├── ci/github/         # backend CI gates
-│   │   ├── services/
-│   │   ├── ports/
-│   │   └── adapters/
-│   └── web/                   # govkit-installed UI shape
+│   ├── api/                      # FastAPI backend (type api, stack python-fastapi)
+│   │   ├── .claude/              # rules + govkit-* skills
+│   │   ├── .govkit/              # marker.json, skill_context.yaml
+│   │   ├── GOVKIT_SETUP_REVIEW.md
+│   │   ├── docs/backend/         # architecture contracts
+│   │   ├── governance/           # approval_policy.yaml, backend/, schemas/
+│   │   ├── features/             # backend feature packages
+│   │   ├── ci/github/            # backend gates
+│   │   └── <your FastAPI code>
+│   └── web/                      # Next.js frontend (type ui-nextjs)
 │       ├── .claude/
 │       ├── .govkit/
+│       ├── GOVKIT_SETUP_REVIEW.md
 │       ├── docs/ui/
-│       ├── governance/ui/
-│       ├── features/          # UI feature artifacts
-│       ├── ci/github/         # UI CI gates
+│       ├── governance/           # approval_policy.yaml, ui/, schemas/
+│       ├── features/             # UI feature packages
+│       ├── ci/github/            # Next-aware UI gates
 │       └── src/
-│           ├── features/
-│           └── shared/
-├── packages/                  # optional — shared libraries (no govkit install)
-└── README.md
+├── packages/                     # optional shared code, no install
+└── .github/workflows/            # your workflows that run each app's gates
 ```
 
-Each `apps/<shape>/` install is independent: separate `.govkit` marker, separate `features/`, separate CI gates, separate `docs/`. Re-applying or upgrading one does not touch the other.
-
----
+The directory names are yours to choose (`backend/` and `frontend/` work equally well); `--target` accepts any path. The tree shows a Claude Code install at level 4. Codex writes `AGENTS.md` and `.agents/` in place of `.claude/`, and Copilot writes `.github/`.
 
 ## Install commands
 
-```bash
-# Backend
-govkit apply --agent claude-code --type api --level 4 --ci github --target apps/api
+1. **Install the CLI.**
+   ```bash
+   pip install govkit
+   ```
 
-# React UI
-govkit apply --agent claude-code --type ui-react --level 4 --ci github --target apps/web
+2. **Apply once per app, from the repo root.** Level 4 is shown; use 3 for rules and contracts only, or 5 for the GenAI-ops contracts.
+   ```bash
+   govkit apply --agent claude-code --type api --level 4 --ci github \
+                --stack python-fastapi --target apps/api
+   govkit apply --agent claude-code --type ui-nextjs --level 4 --ci github \
+                --target apps/web
+   ```
+   - Each app can use a different agent. For example, set `--agent codex` for the API and `--agent copilot` for the UI. Use `--ci azure` for Azure Pipelines.
+   - For React, replace `--type ui-nextjs` with `--type ui-react` in the second command.
+   - `python-fastapi` is the default stack for `api`, so `--stack` is optional but explicit.
+   - Do not pass `--stack` to the Next.js install; UI types reject it.
 
-# Or a standalone Next.js App Router UI
-govkit apply --agent claude-code --type ui-nextjs --level 4 --ci github --target apps/web
+3. **Calibrate both installs.** Run it with no `--target` from the repo root and it finds every `.govkit/` install in the tree.
+   ```bash
+   govkit calibrate
+   ```
+   This step matters: the installed docs are generic defaults that the agent treats as law. Start with the files each `GOVKIT_SETUP_REVIEW.md` lists (for the backend: `TECH_STACK.md`, `BOUNDARIES.md`, `TESTING.md`).
 
-# Or use a different agent per app if your team mixes them
-govkit apply --agent codex   --type api      --level 4 --ci github --target apps/api
-govkit apply --agent copilot --type ui-nextjs --level 4 --ci github --target apps/web
-```
+4. **Wire the CI gates.** Add one path-filtered workflow per app in `.github/workflows/`, each running the gates installed under `apps/<app>/ci/github/`. See [CI in a monorepo](#ci-in-a-monorepo).
 
-`--target` accepts any path. The relative path you point at becomes the install root for that shape.
+5. **Commit the baseline.**
+   ```bash
+   git add apps/api/{.govkit,.claude,docs,governance,ci} \
+           apps/web/{.govkit,.claude,docs,governance,ci}
+   git commit -m "chore: add govkit governance baseline"
+   ```
 
----
+6. **Start a feature in whichever app owns it.**
+   ```bash
+   govkit init my_feature --starter backend --target apps/api
+   govkit init my_feature --target apps/web
+   ```
+
+7. **Check fit once code exists, and in CI.** Like `calibrate`, `doctor` with no `--target` processes every install in the tree.
+   ```bash
+   govkit doctor
+   ```
+
+### Things to know
+
+- **Never run `govkit apply` at the repo root** alongside per-app installs; it creates top-level `features/`, `docs/` and `.claude/` that conflict with them.
+- **Next.js must not talk to a database directly.** The `ui-nextjs` payload is API-first, and doctor check D016 fails on direct SQL/database dependencies; data access goes through the backend app.
+- **Copilot needs one manual edit.** Its `applyTo:` globs are relative to the workspace root, so prefix them with `apps/api/` or `apps/web/` after applying. Claude Code (recursive `.claude/rules/` discovery) and Codex (`AGENTS.md` walk from leaf to root) need no change.
+- **Features are per app.** A feature spanning both lives in the primary owner's `features/`, with the cross-app coordination noted in its `nfrs.md` "Repository Scope" section.
+- **Upgrades are per app too:** `govkit upgrade --target apps/api`, then `--target apps/web`.
 
 ## How each agent picks up the right rules
 
@@ -173,7 +228,7 @@ The `repo-scope-check.yml` gate (multi-repo scope validation) lives under each a
 
 This is intentional: a feature owned by the backend team has its own NFRs, evaluation criteria, and architecture preflight — none of which are appropriate for a UI-team feature, and vice versa.
 
-If a feature genuinely spans both apps (e.g., a new endpoint AND its consuming UI), document the cross-app coordination in the **primary owner's** `nfrs.md` "Repository Scope" section. Treat it the same way you'd treat a cross-repo feature (see [CROSS_REPO_FEATURES.md](docs/CROSS_REPO_FEATURES.md)) — the only difference is the second "repo" is `apps/web/` instead of a separate git repository.
+If a feature genuinely spans both apps (e.g., a new endpoint AND its consuming UI), document the cross-app coordination in the **primary owner's** `nfrs.md` "Repository Scope" section. Treat it the same way you'd treat a cross-repo feature (see [CROSS_REPO_FEATURES.md](CROSS_REPO_FEATURES.md)) — the only difference is the second "repo" is `apps/web/` instead of a separate git repository.
 
 ---
 

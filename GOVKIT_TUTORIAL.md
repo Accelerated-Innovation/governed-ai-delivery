@@ -6,7 +6,8 @@ later video, PDF, or slide-deck production.
 
 ## Choose an adoption path
 
-For new adoption, use [capability-based onboarding](docs/CAPABILITY_ONBOARDING.md):
+For a new or existing project, start with [guided setup](docs/GUIDED_SETUP.md)
+or [manual onboarding](docs/CAPABILITY_ONBOARDING.md). With either route,
 inspect existing evidence, review an explicit profile, preview/apply selected packs,
 and execute controls with real passing and failing inputs. Level flags and a full
 calibration are not prerequisites for that path. Skill names come from the selected

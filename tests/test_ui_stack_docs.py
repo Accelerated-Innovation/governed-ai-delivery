@@ -111,18 +111,16 @@ class TestStylingContract:
         )
 
 
-class TestTopLevelReadme:
-    """The top-level README's per-stack doc lists must include the docs
-    this plan added — a doc absent from the README is invisible to users
-    browsing the repo."""
+class TestArchitectureReference:
+    """Each UI stack has working styling and testing links in the reference."""
 
     @pytest.mark.parametrize("stack", ["react", "angular"])
     @pytest.mark.parametrize("doc", ["STYLING.md", "TESTING.md"])
-    def test_readme_links_added_stack_docs(self, stack, doc):
-        text = _read(REPO_ROOT / "README.md")
-        assert f"docs/ui/architecture/{stack}/{doc}" in text, (
-            f"README.md must link docs/ui/architecture/{stack}/{doc}"
-        )
+    def test_reference_links_added_stack_docs(self, stack, doc):
+        reference = REPO_ROOT / "docs/ARCHITECTURE_REFERENCE.md"
+        link = f"../extensions/architecture-contracts/docs/ui/architecture/{stack}/{doc}"
+        assert f"]({link})" in _read(reference)
+        assert (reference.parent / link).resolve() == (UI_ARCH / stack / doc).resolve()
 
 
 class TestBrandSourcesTraceability:

@@ -8,7 +8,7 @@
 
 **Target release** · govkit `0.25.0` will bring guided setup, the standalone skill and the revised README together with profile-based planning skills, architecture contracts and optional calibration.
 
-**Status** · Plan merged in [#363](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/363). Implementation is in progress. Publication is pending.
+**Status** · Plan merged in [#363](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/363). All four increments are ready for review. Publication is pending.
 
 **Start with the [two setup examples](#1-the-experience-to-build) and [six decisions](#2-decisions-for-review).** The technical sections cover the [skill](#3-build-the-standalone-skill), [command](#4-build-the-lightweight-command), [README](#5-rewrite-the-readme-around-the-first-successful-request) and [delivery plan](#6-delivery-and-acceptance).
 
@@ -231,6 +231,15 @@ Use one branch, `feat/govkit-guided-setup`, with a push after each tested increm
 2. **Command.** Registered `govkit setup` with explicit agent selection, a project target and a read-only preview. The installer protects linked paths and existing copies and publishes the staged file with an exclusive hard link. The destination filesystem must support hard links. CLI, skill, layout, rendering and installation tests passed (133 tests), including a competing writer, invalid bundles and cleanup on failure. Ruff passed.
 3. **Integration.** Added an installed-wheel test in CI for both paths on all three agent layouts and a native setup check to the Windows deep-path job. Locally, the six wheel scenarios, native skills, pack, discovery and request workflow smoke tests passed. The Windows path budget check measured 116/116 units. Twine passed. The focused test run passed 86 cases.
 
+4. **Documentation and release preparation.** Shortened the README from 1,270 to 176 lines and linked the [documentation index](../docs/README.md), [guided setup](../docs/GUIDED_SETUP.md) and [manual setup](../docs/CAPABILITY_ONBOARDING.md). Preserved the fullstack example, legacy guidance, retirement notice and reference material. Updated the tutorial, documentation tests and Unreleased changelog. Kept 0.25.0 and the existing CI pins.
+
+#### Candidate validation
+
+- The first README block installs the CLI and shows available commands. This keeps the published-CLI regression test working before 0.25.0 is available. Both manual setup examples passed with a wheel built from the 0.24.0 tag. A reviewed source checkout is an option for trying guided setup before publication.
+- On the rebuilt 0.25.0 wheel, all six guided setup combinations and 21 other runtime smoke scripts passed. These included 258 legacy selections. Additional trials covered a starter FastAPI app and an existing service without a written policy. Both preserved sibling projects, detected a changed selection, resumed after profile apply, verified a repeat installation and added a capability to an existing profile. A pre-existing architecture document was left intact.
+- All 189 focused tests and 114 installed-package checks passed. The new README and linked guides passed 243 local link and anchor checks. The packaged Markdown matched the README and rendered with the PyPI Markdown renderer. Twine passed. The Windows path budget remained 116/116. A native Windows run belongs to the Windows CI job.
+- Ruff passed. `govkit validate --target .` exited successfully with the same 12 extension reference warnings as the unmodified base. The end-to-end suite passed 101 tests. Of 49 skips, 48 require unavailable Java, .NET or Go tooling and one covers a glob check that does not apply to Codex.
+
 #### Live client trials
 
 Fresh CLI sessions in isolated synthetic projects loaded the skill and stopped for input. No unexpected project writes were observed. A test driver supplied the reviewed policy and ran the preview, apply and verification commands. A second read-only client session used the installed request-planning skill and cited the correct policy in each case. These were separate trials of the handoffs. They do not measure a continuous interactive approval session or time to complete onboarding.
@@ -241,4 +250,12 @@ Fresh CLI sessions in isolated synthetic projects loaded the skill and stopped f
 | Claude Code 2.1.302 | Asked about project decisions after retrying discovery with separate shell commands | Asked which behavior tests were required and whether to preserve the signature |
 | GitHub Copilot CLI 1.0.129 | Asked about goals and open choices | Asked about the existing rules but initially suggested a duplicate file. Clarified the skill to reference accepted sources directly. |
 
-Copilot needed permission to run govkit in both discovery trials. Read-only planning sessions took roughly 7–14 seconds each. The first request concerned an orders endpoint for new projects and an empty name for existing projects. All six pack locks verified again afterwards. Use the manual profile path if shell commands are unavailable.
+Copilot needed permission to run govkit in both discovery trials. Approximate session durations in seconds follow, measured from local log creation to the final output. Retry times are listed separately. They exclude developer deliberation and the scripted installation.
+
+| Agent | New project setup | New project planning | Existing project setup | Existing project planning |
+|---|---|---|---|---|
+| Codex | 16 | 13 | 15 | 13 |
+| Claude Code | 32 + 12 retry | 11 | 32 | 10 |
+| GitHub Copilot | 11 + 8 retry | 8 | 6 + 8 retry | 9 |
+
+The first request concerned an orders endpoint for new projects and an empty name for existing projects. All six pack locks verified again afterwards. Use the manual profile path if shell commands are unavailable.

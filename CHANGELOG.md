@@ -10,6 +10,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- **Guided setup for new and existing projects.** Run `govkit setup --agent`
+  with `claude-code`, `codex` or `copilot` to install the project-local
+  `govkit-setup` skill. Use `--preview` to inspect the destination or
+  `--target` to select a component. The skill guides policy review and
+  delegates installation and verification to the profile and pack commands.
+  Existing installations and customized skills stay protected.
+- **Shorter onboarding and task guides.** The README now leads with setup
+  and a first request. The [documentation index](docs/README.md) links
+  manual setup, legacy installation, workflows and detailed references.
+
 - **The `architecture-contracts` pack** (#352, increment C2, ADR 0048). A
   project set up with `govkit profile` and `govkit pack` can now hold the
   architecture and evaluation contracts, the planning templates and their
