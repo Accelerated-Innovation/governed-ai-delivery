@@ -187,6 +187,7 @@ def build_stack_meta(overlay) -> dict:
 def apply_stack_overlay(
     target: Path, cli_stack: str | None, options: dict,
     prior_applied_at: str | None, force: bool,
+    *, profile: RepoProfile | None = None, stack_detected: bool = False,
 ) -> tuple[dict | None, dict | None, dict, RepoProfile | None]:
     """Run detection, apply the chosen stack overlay, return
     (stack_meta, stack_assumption, updated_options, profile).
@@ -211,22 +212,30 @@ def apply_stack_overlay(
         # its resolved default so standalone UI markers never carry a phantom
         # backend stack in options.
         ui_options = {key: value for key, value in options.items() if key != "stack"}
-        return None, None, ui_options, None
+        return None, None, ui_options, profile
     if type_value not in ("api", "cli", "data"):
         return None, None, options, None
 
     from .detect import build_profile, infer_stack
     from .overlay import apply_overlay, load_overlay
 
-    profile = build_profile(target)
-    inferred_stack, inferred_confidence = infer_stack(profile)
+    reviewed = profile is not None
+    if profile is None:
+        profile = build_profile(target)
+    if stack_detected:
+        # A preset already disambiguated compatible frameworks before approval.
+        inferred_stack, inferred_confidence = cli_stack, "high"
+        cli_stack = None
+    else:
+        inferred_stack, inferred_confidence = infer_stack(profile)
     requested_stack, source, confidence, evidence = resolve_stack_choice(
         cli_stack, type_value, profile, inferred_stack, inferred_confidence, target,
     )
 
-    print_detection_summary(
-        profile, inferred_stack, inferred_confidence, requested_stack, source,
-    )
+    if not reviewed:
+        print_detection_summary(
+            profile, inferred_stack, inferred_confidence, requested_stack, source,
+        )
 
     overlay = load_overlay(requested_stack)
     if overlay is None:

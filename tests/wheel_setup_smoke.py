@@ -93,7 +93,48 @@ def exercise(workspace, agent, existing):
     assert snapshot(target) == complete
 
 
+def exercise_preset(workspace, agent):
+    """Direct and skill-guided installs must use the same bundled resources."""
+    direct = workspace / "direct"
+    guided = workspace / "guided"
+    command = [
+        executable,
+        "apply",
+        "--agent",
+        agent,
+        "--preset",
+        "spec-driven",
+        "--type",
+        "api",
+        "--ci",
+        "github",
+        "--stack",
+        "python-fastapi",
+    ]
+    skill = Path(AGENT_LAYOUTS[agent].skills_dir) / "govkit-setup/SKILL.md"
+    for target in (direct, guided):
+        target.mkdir()
+        if target == guided:
+            subprocess.run(
+                [executable, "setup", "--agent", agent], cwd=target, check=True, capture_output=True
+            )
+        before = snapshot(target)
+        subprocess.run([*command, "--detect"], cwd=target, check=True, capture_output=True)
+        assert snapshot(target) == before
+        subprocess.run(command, cwd=target, check=True, capture_output=True)
+        assert before.items() <= snapshot(target).items()
+        assert (target / "features").is_dir()
+        assert (target / "GOVKIT_SETUP_REVIEW.md").is_file()
+        assert json.loads((target / ".govkit/marker.json").read_text())["level"] == "4"
+        assert not (target / ".govkit/pack-lock.json").exists()
+    assert set(snapshot(guided)) == set(snapshot(direct)) | {skill}
+    assert not (direct / skill).exists()
+
+
 for name in AGENT_LAYOUTS:
+    with tempfile.TemporaryDirectory() as directory:
+        exercise_preset(Path(directory), name)
+        print(f"{name} direct and guided preset verified")
     for brownfield in (False, True):
         with tempfile.TemporaryDirectory() as directory:
             exercise(Path(directory), name, brownfield)

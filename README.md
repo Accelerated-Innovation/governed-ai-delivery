@@ -16,39 +16,61 @@ Python 3.11+ runs the CLI on your development machine. Your project can use any 
 
 ## Quickstart
 
-### 1. Install govkit and the setup skill
-
-Open a terminal in your project directory. It can be empty.
-With a Python 3.11+ environment active, install the CLI and look for `setup`
-in the list of commands.
+Open a terminal in your project directory with a Python 3.11+ environment active.
+An empty directory works. In a [monorepo](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/MONOREPO_PATTERN.md),
+start in the app or service you want to configure.
 
 ```bash
 pip install govkit
 govkit --help
 ```
 
-**If `setup` is missing**, try `pip install --upgrade govkit` and check again.
-Guided setup needs **govkit 0.25.0 or newer**. If your package index still
-offers an older release, or you prefer to work without an agent, follow the
-[manual quickstart](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/CAPABILITY_ONBOARDING.md).
+Choose one starting point. Examples use Codex. For Claude Code use `--agent claude-code`,
+and for GitHub Copilot use `--agent copilot`.
 
-When `setup` is available, choose your agent. This example uses Codex.
+| Your goal | Start here |
+|---|---|
+| Install the full spec-driven workflow | [Use the CLI directly](#install-the-spec-driven-bundle). No setup skill needed. |
+| Get help deciding which rules and capabilities fit | [Ask your coding agent](#get-setup-guidance). The skill explains choices and asks for approval. |
+| Choose individual capabilities yourself | [Write a profile and install packs](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/CAPABILITY_ONBOARDING.md). |
+
+### Install the spec-driven bundle
+
+Check `govkit apply --help` for `--preset`. If you're on 0.25.0 or an earlier
+release without this option, use the [equivalent Level 4 command](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/LEGACY_INSTALLATION.md#choose-your-options).
+
+```bash
+govkit apply --agent codex --preset spec-driven
+```
+
+In a **new project**, the CLI asks for project type, applicable stack and CI
+provider. In an **existing codebase**, it proposes detected values and asks
+about missing or ambiguous choices. Confirm before installation. Append
+`--detect` to see the proposed configuration without writing files.
+
+For automation, supply all applicable flags. **This installs immediately.**
+
+```bash
+govkit apply --agent codex --preset spec-driven --type api --stack python-fastapi --ci github
+```
+
+For a standalone UI, choose `ui-react`, `ui-angular` or `ui-nextjs` with
+`--type` and omit `--stack`. Use `--target apps/api` to select one component.
+
+You get agent rules, planning skills, architecture contracts, a `features/`
+workspace and CI templates. Review `GOVKIT_SETUP_REVIEW.md` and run
+`govkit calibrate --target .` to adapt the defaults. Then
+[start your first feature](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/DELIVERY_WORKFLOWS.md#the-feature-lifecycle).
+Connect the CI templates separately.
+
+### Get setup guidance
+
+With govkit 0.25.0 or newer, install one optional skill. Add `--preview` to
+see where it would go. If `setup` is missing, try `pip install --upgrade govkit`.
 
 ```bash
 govkit setup --agent codex
 ```
-
-| Your agent | Use this option | Where the skill goes |
-|---|---|---|
-| Codex | `--agent codex` | `.agents/skills/govkit-setup/` |
-| Claude Code | `--agent claude-code` | `.claude/skills/govkit-setup/` |
-| GitHub Copilot | `--agent copilot` | `.github/skills/govkit-setup/` |
-
-This adds one skill to the project. Add `--preview` to see the destination
-without writing anything. If you work in a [monorepo](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/MONOREPO_PATTERN.md),
-start in the app or service you want to configure.
-
-### 2. Ask your agent to set up the project
 
 Open the same directory in your coding agent and send the prompt printed by the CLI.
 
@@ -65,12 +87,16 @@ settings. Confirm which sources your team follows today. For example, “Use
 CONTRIBUTING.md, keep our existing architecture documents and preserve all
 required checks.” The agent can reuse that file directly.
 
-### 3. Review the changes and verify
+The skill helps you decide what to adopt. For the full bundle it uses the
+same `govkit apply` command after your approval. For individual capabilities
+it prepares a profile and previews the selected packs.
+
+### Verify a profile and packs
 
 The agent shows the policy, requested capabilities, required checks and files
 that would change. Review the preview before you approve installation.
 
-To check the installed resources yourself, run this from the same directory.
+If you installed packs, check them from the same directory.
 
 ```bash
 govkit pack verify
@@ -121,6 +147,9 @@ Use `govkit pack list` to see the installed CLI’s catalog.
 [Explore capability packs](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/CAPABILITY_PACKS.md)
 
 ## What changed in my project?
+
+The spec-driven bundle records its settings in `.govkit/marker.json`.
+For a profile-based installation, review these files instead.
 
 | Location | Purpose |
 |---|---|

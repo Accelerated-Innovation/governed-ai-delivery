@@ -744,6 +744,15 @@ _LANGUAGE_TO_STACK = {
 }
 
 
+def framework_stacks(profile: RepoProfile) -> list[str]:
+    """All high-confidence matches in detector order, including conflicting ones."""
+    return [
+        _FRAMEWORK_TO_STACK[name]
+        for name in profile.detected_frameworks
+        if name in _FRAMEWORK_TO_STACK
+    ]
+
+
 def infer_stack(profile: RepoProfile) -> tuple[str | None, str]:
     """Pick the best bundled stack for `profile`.
 
@@ -756,10 +765,9 @@ def infer_stack(profile: RepoProfile) -> tuple[str | None, str]:
     framework-specific match (dotnet-aspnet) wins.
     """
     # Framework match → high confidence
-    for framework in profile.detected_frameworks:
-        stack_id = _FRAMEWORK_TO_STACK.get(framework)
-        if stack_id is not None:
-            return stack_id, "high"
+    matches = framework_stacks(profile)
+    if matches:
+        return matches[0], "high"
 
     # Language match → medium/low confidence based on language confidence
     if profile.detected_languages:

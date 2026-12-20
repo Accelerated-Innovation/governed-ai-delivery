@@ -13,6 +13,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from . import paths, version
+from .agent_layout import AGENT_LAYOUTS
+from .apply_preset import PRESET_LEVELS, Preset, resolve_preset
 from .compat import is_ui_type, validate_level_type
 from .install_common import (
     copy_governed_or_shared,
@@ -106,6 +108,7 @@ def _ensure_features_dir(target: Path, level: str) -> None:
 def _apply_variant_install(
     target: Path, args: argparse.Namespace, manifest: dict, agent_dir: Path,
     prior_applied_at: str | None, force: bool, baseline: str,
+    preset: Preset | None = None,
 ) -> tuple[dict, RepoProfile | None]:
     """Variant-based manifest path (new format used by all 3 production agents).
 
@@ -113,12 +116,15 @@ def _apply_variant_install(
     `post_install_finalize` and skip one marker read + one repo-tree walk.
     """
     print(f"\nApplying govkit agent '{args.agent}' to {target}\n")
-    options = resolve_options(manifest, args)
+    selection = argparse.Namespace(**vars(preset)) if preset else args
+    options = resolve_options(manifest, selection)
     validate_level_type(options.get("level"), options.get("type"))
     level = options.get("level", "3")
 
     stack_meta, stack_assumption, options, profile = apply_stack_overlay(
-        target, getattr(args, "stack", None), options, prior_applied_at, force,
+        target, getattr(selection, "stack", None), options, prior_applied_at, force,
+        profile=preset.profile if preset else None,
+        stack_detected=preset.stack_detected if preset else False,
     )
 
     print(f"\n  Configuration: {options}\n")
@@ -174,22 +180,41 @@ def _apply_legacy_install(
 
 
 def cmd_apply(args: argparse.Namespace) -> None:
-    target = Path(args.target).resolve()
-    if not target.exists():
+    name = getattr(args, "preset", None)
+    if args.target is None and not name:
+        print("Error: --target is required without --preset.", file=sys.stderr)
+        sys.exit(2)
+    target = Path(args.target or ".").resolve()
+    if not target.is_dir():
         print(f"Error: target directory '{target}' does not exist.")
         sys.exit(1)
 
-    # PR 3 / Chunk D: --detect runs inference and exits without writing.
-    if getattr(args, "detect", False):
+    preset = None
+    if not name and getattr(args, "detect", False):
         _cmd_apply_detect_dry_run(target, args)
         return
+
+    if name and args.agent not in AGENT_LAYOUTS:
+        print(f"Error: choose --agent from {', '.join(AGENT_LAYOUTS)}.", file=sys.stderr)
+        sys.exit(2)
+    manifest = load_manifest(args.agent)
+    if name:
+        try:
+            preset = resolve_preset(target, args, manifest)
+        except (KeyboardInterrupt, EOFError):
+            print("\nCancelled. No files written.", file=sys.stderr)
+            sys.exit(1)
+        except (ValueError, OSError) as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            sys.exit(1)
+        if preset is None:
+            return
 
     # Every install is level-based, including the first one, which has no
     # marker yet to trigger the notice on read. A --detect dry run is not.
     warn_legacy_deprecation()
     stop_on_unreadable_pack_lock(target)
 
-    manifest = load_manifest(args.agent)
     agent_dir = paths.AGENTS_DIR / args.agent
 
     # Edit-protection (A2): consult any prior marker for applied_at so
@@ -203,7 +228,7 @@ def cmd_apply(args: argparse.Namespace) -> None:
     # agents; the flat path is retained for custom agents on the old layout.
     if "variants" in manifest:
         marker, profile = _apply_variant_install(
-            target, args, manifest, agent_dir, prior_applied_at, force, baseline,
+            target, args, manifest, agent_dir, prior_applied_at, force, baseline, preset,
         )
     else:
         marker, profile = _apply_legacy_install(
@@ -213,6 +238,10 @@ def cmd_apply(args: argparse.Namespace) -> None:
     post_install_finalize(target, args.agent, marker=marker, profile=profile)
 
     print(f"\nDone. '{args.agent}' spec kit applied to {target}")
+    if preset:
+        print("Next, review GOVKIT_SETUP_REVIEW.md and run govkit calibrate --target . "
+              "from the project directory before starting a feature.")
+        return
     print("\nNext step: add your first feature package.")
     print("  govkit init <feature-name> --target <target>   # scaffold from a starter template")
     print("  or drop a feature folder manually into features/")
@@ -221,17 +250,21 @@ def cmd_apply(args: argparse.Namespace) -> None:
 def register(subparsers) -> None:
     """Register the `apply` subcommand and its arguments."""
     p = subparsers.add_parser("apply", help="Apply an agent spec kit to a target project")
-    p.add_argument("--agent", required=True, help="Agent name (e.g. claude-code, copilot)")
-    p.add_argument("--target", required=True, help=paths.TARGET_HELP)
-    p.add_argument("--level", choices=["3", "4", "5"], default=None,
-                   help="Maturity level (default: prompted)")
+    p.add_argument("--agent", required=True, help="Agent name (e.g. codex, claude-code, copilot)")
+    p.add_argument("--target", help=paths.TARGET_HELP + " (defaults to . with --preset)")
+    bundle = p.add_mutually_exclusive_group()
+    bundle.add_argument("--preset", choices=sorted(PRESET_LEVELS),
+                        help="Install the full spec-driven bundle. Review detected choices "
+                             "in a terminal or supply all applicable flags to install directly.")
+    bundle.add_argument("--level", choices=["3", "4", "5"], default=None,
+                        help="Maturity level (prompted without --preset)")
     p.add_argument("--type", choices=["api", "cli", "ui-react", "ui-angular", "ui-nextjs", "data"], default=None,
                    help="Project type (default: prompted)")
     p.add_argument("--ci", choices=["github", "azure"], default=None,
                    help="CI platform (default: prompted)")
     p.add_argument(
         "--stack", default=None,
-        help="Stack overlay id (default depends on --type: python-fastapi for api/cli, "
+        help="Stack overlay id (--preset detects or asks. Level defaults: python-fastapi for api/cli, "
              "python-dbt for data). Run `govkit stack list` to see available stacks.",
     )
     p.add_argument(

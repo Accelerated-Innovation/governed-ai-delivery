@@ -1,6 +1,6 @@
 ---
 name: govkit-setup
-description: Set up govkit in a new or existing project, review a governance profile, or add capabilities. Use for govkit configuration and migration guidance. Leave routine feature work to the project's delivery skills.
+description: Help choose and configure govkit in a new or existing project, install the spec-driven preset, review a governance profile, or add capabilities. Use for setup and migration guidance. Leave routine feature work to the project's delivery skills.
 ---
 
 # Set up govkit
@@ -42,6 +42,41 @@ their instructions. Cite relevant paths and disclose incomplete coverage.
 - **First installation**. Continue below. A new component can live in a mature
   repository. Ignore skill directories and starter boilerplate when judging
   existing conventions. Ask about intent if the evidence is unclear.
+
+## Choose the installation path
+
+Explain the trade-offs and confirm the developer's goal. The CLI detects and
+validates technical settings and installs the selected resources. Use its
+output. Do not duplicate its detection rules or copy installer files yourself.
+
+- For selected capabilities or a project with undecided technology, continue
+  to the profile workflow below.
+- For the full spec-driven workflow (formerly Level 4), follow this section
+  only. It includes agent rules, contracts, planning skills, a feature workspace
+  and CI templates. It uses a marker. Do not add a profile or packs on top.
+
+Check `govkit apply --help` for `--preset`. If missing, explain the version
+gap and offer the documented Level 4 alternative for separate review.
+Otherwise run `govkit apply --agent AGENT --preset spec-driven --detect`
+with the actual agent from the selected project root. Review any existing
+standards and CI with the developer. Ask about unresolved choices and
+explain the effects of each option. Let explicit choices override detections.
+Omit `--stack` for a standalone UI.
+
+Preview the exact choices. Adapt this example to the confirmed project.
+
+```bash
+govkit apply --agent codex --preset spec-driven --type api --stack python-fastapi --ci github --detect
+```
+
+Show the target, configuration, affected rule and contract directories,
+feature workspace, CI templates and installation command. Explain that
+`--detect` previews configuration only. **Wait for approval.** Check the
+target and preview again. Stop if inputs changed. Run the same fully
+specified command without `--detect` only after approval. Never use `--force`.
+Check the exit status, `.govkit/marker.json` and `GOVKIT_SETUP_REVIEW.md`.
+Report the actual diff and offer to help with `govkit calibrate --target .`.
+CI still requires configuration. End here without running `govkit pack verify`.
 
 ## Agree on the smallest useful selection
 

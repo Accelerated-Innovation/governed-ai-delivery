@@ -7,7 +7,8 @@ an empty directory or an existing codebase, start with [guided setup](GUIDED_SET
 
 | I want to… | Start here |
 |---|---|
-| Use my coding agent to configure a project | [Guided setup](GUIDED_SETUP.md) |
+| Install the full spec-driven workflow directly | [CLI preset](GUIDED_SETUP.md#install-the-full-bundle-directly) |
+| Get help choosing and reviewing a configuration | [Guided setup](GUIDED_SETUP.md#install-one-skill) |
 | Write my own profile or try a check that passes and fails | [Manual setup](CAPABILITY_ONBOARDING.md) |
 | Inspect an existing codebase without changing it | [Repository discovery](BROWNFIELD_DISCOVERY.md) |
 | Configure a single app within a fullstack repository | [Monorepos](MONOREPO_PATTERN.md) |
