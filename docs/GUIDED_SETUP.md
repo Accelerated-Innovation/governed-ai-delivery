@@ -4,6 +4,45 @@ Use this guide for a new project, an existing codebase or a review of an install
 profile. For a repository with a legacy marker, start with
 [migration preview](LEGACY_MIGRATION.md).
 
+## Choose between the CLI and the setup skill
+
+**The CLI handles detection, configuration and installation.** If you want the
+full spec-driven workflow, you can install it directly. The optional setup
+skill helps you evaluate trade-offs, reuse team policy and review the proposal.
+It calls the same CLI commands you can run yourself.
+
+### Install the full bundle directly
+
+Check `govkit apply --help` for `--preset`. The 0.25.0 release supports the
+[equivalent Level 4 command](LEGACY_INSTALLATION.md#choose-your-options).
+When the option is available, preview the choices from your project root.
+
+```bash
+govkit apply --agent codex --preset spec-driven --detect
+```
+
+This previews configuration only. Remove `--detect` in a terminal to answer
+questions and confirm the result. A new project can be empty. In a populated
+project, the CLI looks for frameworks and CI files. A language alone leaves
+the stack open. When multiple frameworks or CI providers match, choose the
+applicable one. Run `govkit stack list` to see the bundled stacks.
+
+Use `--target apps/api` to scope both detection and installation. When you
+supply `--type`, `--ci` and any applicable `--stack`, the command installs
+immediately. These flags override detection and are required for automation.
+For a standalone UI the type specifies the framework.
+
+```bash
+govkit apply --agent copilot --preset spec-driven --type ui-nextjs --ci azure
+```
+
+Review `GOVKIT_SETUP_REVIEW.md` in the target, then
+[calibrate the installation](LEGACY_INSTALLATION.md#3-calibrate-the-defaults-to-your-repo).
+This path creates `.govkit/marker.json`, feature scaffolding support and CI
+templates. Wire the templates into your pipeline separately. Use `govkit upgrade`
+for an existing bundle. For a project with an accepted profile, use the
+[profile update workflow](DECLARATIVE_PROFILES.md#change-an-accepted-profile).
+
 ## Install one skill
 
 Use Python 3.11+ in an active development environment. From the directory
@@ -34,10 +73,15 @@ The command installs the skill from the local Python package. It leaves
 project policy, agent instruction files, application code and CI alone.
 It needs no existing govkit profile, Git history or network connection.
 
-## Review a proposal
+## Review a proposal with the skill
 
 Ask the agent to use `govkit-setup` to configure the project and show you the
 changes first. To explore without installing packs, ask for a proposal only.
+
+If you want the full bundle, ask the agent to preview `--preset spec-driven`.
+After approval it delegates to `govkit apply` and hands off to calibration.
+If you want to choose individual capabilities, the conversation follows the
+profile and pack steps below.
 
 1. **Inspect.** The agent runs `govkit discover` and reports what it found.
    Empty results and `install_ready: false` are normal before a profile exists.

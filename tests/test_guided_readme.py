@@ -65,7 +65,7 @@ def test_first_readme_setup_command_is_self_contained(
         if line.startswith("govkit ")
     ]
     assert commands[0] == "govkit --help"
-    command = shlex.split(commands[1])
+    command = shlex.split(next(line for line in commands if line.startswith("govkit setup ")))
     assert command[:2] == ["govkit", "setup"]
     if existing:
         (tmp_path / "app.py").write_text("print('hello')")
@@ -76,3 +76,21 @@ def test_first_readme_setup_command_is_self_contained(
     assert prompt in text
     assert len(list(tmp_path.rglob("govkit-setup/SKILL.md"))) == 1
     assert not (tmp_path / ".govkit").exists()
+
+
+def test_direct_readme_install_needs_no_setup_skill(tmp_path, monkeypatch, capsys):
+    text = README.read_text(encoding="utf-8")
+    blocks = re.findall(r"```bash\n(.*?)\n```", text, re.S)
+    direct, explicit = [shlex.split(b) for b in blocks if b.startswith("govkit apply --agent")]
+    assert direct == ["govkit", "apply", "--agent", "codex", "--preset", "spec-driven"]
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("sys.argv", [*direct, "--detect"])
+    main()
+    assert "No files written" in capsys.readouterr().out
+    assert not list(tmp_path.iterdir())
+    monkeypatch.setattr("sys.argv", explicit)
+    main()
+    assert (tmp_path / ".govkit/marker.json").is_file()
+    assert (tmp_path / "GOVKIT_SETUP_REVIEW.md").is_file()
+    assert not (tmp_path / ".govkit/profile.yaml").exists()
+    assert not list(tmp_path.rglob("govkit-setup/SKILL.md"))

@@ -27,6 +27,22 @@ def test_setup_identity_is_independent_of_any_pack():
     )
 
 
+def test_skill_hands_full_bundle_to_apply_after_preview(tmp_path, monkeypatch, capsys):
+    text = SKILL.read_text(encoding="utf-8")
+    (command,) = re.findall(r"```bash\n(govkit apply .*?)\n```", text)
+    preview = shlex.split(command)
+    assert preview[-1] == "--detect"
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("sys.argv", preview)
+    main()
+    assert "No files written" in capsys.readouterr().out
+    assert not list(tmp_path.iterdir())
+    monkeypatch.setattr("sys.argv", preview[:-1])
+    main()
+    assert json.loads((tmp_path / ".govkit/marker.json").read_text())["level"] == "4"
+    assert not (tmp_path / ".govkit/pack-lock.json").exists()
+
+
 @pytest.fixture
 def recipe(monkeypatch, capsys):
     text = SKILL.read_text(encoding="utf-8")

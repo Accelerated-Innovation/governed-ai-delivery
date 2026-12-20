@@ -8,6 +8,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- `govkit apply --agent AGENT --preset spec-driven` installs the full Level 4
+  bundle without the setup skill. It proposes detected settings, asks about
+  missing or ambiguous choices and supports explicit flags for automation.
+  Use `--detect` for a read-only configuration preview. The setup skill can
+  also guide the same installation or help choose individual packs.
+
 ## [0.25.0] — 2026-12-19
 
 A project can now be set up with an agent's help, and a project set up with a
