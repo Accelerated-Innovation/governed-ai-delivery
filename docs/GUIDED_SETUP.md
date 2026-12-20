@@ -13,9 +13,10 @@ It calls the same CLI commands you can run yourself.
 
 ### Install the full bundle directly
 
-Check `govkit apply --help` for `--preset`. The 0.25.0 release supports the
-[equivalent Level 4 command](LEGACY_INSTALLATION.md#choose-your-options).
-When the option is available, preview the choices from your project root.
+The preset requires govkit 0.26.0 or newer. Check `govkit --version` and
+upgrade with `python -m pip install --upgrade "govkit>=0.26.0"` if needed.
+On 0.25.0, use the [equivalent Level 4 command](LEGACY_INSTALLATION.md#choose-your-options).
+To preview the preset, run this from your project root.
 
 ```bash
 govkit apply --agent codex --preset spec-driven --detect
@@ -45,11 +46,13 @@ for an existing bundle. For a project with an accepted profile, use the
 
 ## Install one skill
 
-Use Python 3.11+ in an active development environment. From the directory
-you want to configure, install govkit and choose **one** agent.
+Use Python 3.11+ in an active development environment. The setup skill has
+supported profiles and packs since 0.25.0. Use 0.26.0 or newer for preset
+guidance. From the directory you want to configure, install govkit and
+choose **one** agent.
 
 ```bash
-python -m pip install --upgrade "govkit>=0.25.0"
+python -m pip install --upgrade "govkit>=0.26.0"
 govkit setup --help
 ```
 
@@ -64,10 +67,9 @@ component from a parent directory, use `--target apps/api` and then open
 `apps/api` in your agent. The directory must exist and can be empty.
 See the [monorepo example](MONOREPO_PATTERN.md).
 
-If the package index does not have 0.25.0 yet, use [manual setup](CAPABILITY_ONBOARDING.md).
-To try an unreleased version, run `python -m pip install .` from a reviewed
-govkit source checkout that contains `cli/cmd_setup.py`. Return to your project
-and check `govkit setup --help` in the same environment.
+If you installed the skill with 0.25.0, [refresh the project copy](#refresh-or-remove-the-setup-skill)
+to add preset guidance. You can also use [manual setup](CAPABILITY_ONBOARDING.md)
+to select individual packs.
 
 The command installs the skill from the local Python package. It leaves
 project policy, agent instruction files, application code and CI alone.

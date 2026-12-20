@@ -36,8 +36,9 @@ and for GitHub Copilot use `--agent copilot`.
 
 ### Install the spec-driven bundle
 
-Check `govkit apply --help` for `--preset`. If you're on 0.25.0 or an earlier
-release without this option, use the [equivalent Level 4 command](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/LEGACY_INSTALLATION.md#choose-your-options).
+The `spec-driven` preset requires **govkit 0.26.0 or newer**. Check
+`govkit --version`. If you have an older version, run `python -m pip install --upgrade govkit`
+or use the [equivalent Level 4 command](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/LEGACY_INSTALLATION.md#choose-your-options).
 
 ```bash
 govkit apply --agent codex --preset spec-driven
@@ -65,14 +66,17 @@ Connect the CI templates separately.
 
 ### Get setup guidance
 
-With govkit 0.25.0 or newer, install one optional skill. Add `--preview` to
-see where it would go. If `setup` is missing, try `pip install --upgrade govkit`.
+Install the optional setup skill with govkit 0.25.0 or newer. For help with
+the spec-driven preset, use 0.26.0 or newer. Add `--preview` to see where
+the skill would go.
 
 ```bash
 govkit setup --agent codex
 ```
 
-Open the same directory in your coding agent and send the prompt printed by the CLI.
+Already installed the 0.25.0 skill? [Refresh your project copy](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/GUIDED_SETUP.md#refresh-or-remove-the-setup-skill)
+to get the new preset guidance. Open the same directory in your coding agent
+and send the prompt printed by the CLI.
 
 > Use the govkit-setup skill to configure this project. Explain your recommendations and show me the changes before applying them.
 
