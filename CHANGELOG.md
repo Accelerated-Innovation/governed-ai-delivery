@@ -8,13 +8,36 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.26.0] — 2026-12-20
+
+### Spec-Driven Installation Presets
+
+Run `govkit apply --agent codex --preset spec-driven` to install the full
+spec-driven workflow directly. The optional setup skill can help you choose
+and review the same configuration. [PR #366](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/366)
+
 ### Added
 
-- `govkit apply --agent AGENT --preset spec-driven` installs the full Level 4
-  bundle without the setup skill. It proposes detected settings, asks about
-  missing or ambiguous choices and supports explicit flags for automation.
-  Use `--detect` for a read-only configuration preview. The setup skill can
-  also guide the same installation or help choose individual packs.
+- The preset installs the existing Level 4 bundle. In a new project, the CLI
+  asks for the project type, applicable stack and CI provider. In an existing
+  codebase, it proposes detected settings and asks about unresolved choices.
+- Use `--detect` for a read-only configuration preview. Fully specified flags
+  install immediately. Non-interactive runs with missing choices stop before
+  writing files.
+
+### Changed
+
+- The setup skill can delegate an approved preset installation to `govkit apply`.
+  [Refresh an existing skill](docs/GUIDED_SETUP.md#refresh-or-remove-the-setup-skill)
+  to get this guidance. The profile and pack workflow remains available.
+- All 16 GitHub Actions and Azure Pipelines templates that install govkit
+  now use `govkit~=0.26.0`.
+
+### Scope of this release
+
+This interim release keeps the existing deprecation schedule. Verification of
+protected enforcement (#147) and observations from consenting pilot teams
+(#142) remain open.
 
 ## [0.25.0] — 2026-12-19
 
