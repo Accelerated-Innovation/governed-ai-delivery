@@ -58,6 +58,7 @@ class MigrationPreview:
     snapshot: store.Snapshot
     additions: dict[str, store.FileState]
     _document: dict
+    preset: str | None = None
 
     @property
     def document(self):
@@ -151,6 +152,41 @@ def _draft(target, snapshot, marker):
     return profile, decisions, selection
 
 
+def _preset_draft(draft, marker, preset, snapshot, decisions):
+    from .preset_selection import preview_preset
+
+    expected = {"4": "spec-driven", "5": "genai"}.get(marker["level"])
+    if preset != expected:
+        raise DocumentError(
+            "Migrate Level 4 to spec-driven or Level 5 to genai. Review other changes separately."
+        )
+    authority = marker.get("authority", {"source": "none"})
+    if not isinstance(authority, dict) or authority.get("source") not in ("none", "pdg"):
+        raise DocumentError("Reconcile the marker authority before selecting a preset")
+    repo = draft["repository"]
+    stored_stack = marker.get("options", {}).get("stack")
+    if stored_stack and stored_stack != repo["stack"]:
+        decisions.append("Reconcile conflicting stack settings on the legacy marker.")
+    proposal = preview_preset(
+        preset,
+        repository=repo["id"],
+        project_type=repo["project_type"],
+        stack=repo["stack"],
+        agent=draft["integrations"]["agent"],
+        ci=draft["integrations"]["ci"],
+        current=parse_profile(draft),
+        pdg_authority=authority["source"] == "pdg",
+        catalog=bundled_catalog(),
+    )
+    if "features" not in snapshot.directories:
+        decisions.append("Restore the legacy features/ directory before migrating.")
+    for name in sorted(proposal.capabilities):
+        root = f"extensions/{name}"
+        if root in snapshot.directories or root in snapshot.files:
+            decisions.append(f"Reconcile the existing {root} before adding {name} from packs.")
+    return proposal.profile.document
+
+
 def _legacy_checks(profile):
     checks = {c["id"] for c in profile["policy"].get("required_checks", [])}
     for rule in profile["policy"].get("workflows", []):
@@ -220,7 +256,11 @@ def _receipt(target, snapshot):
 
 
 def preview_migration(
-    target: Path, *, profile_path: Path | None = None, assessment: dict | None = None
+    target: Path,
+    *,
+    profile_path: Path | None = None,
+    assessment: dict | None = None,
+    preset: str | None = None,
 ) -> MigrationPreview:
     target = target.absolute()
     profile_path = profile_path.absolute() if profile_path else None
@@ -237,6 +277,8 @@ def preview_migration(
     validate_freshness(maintenance.document, as_of=_now())
     if RECEIPT in snapshot.files:
         record = _receipt(target, snapshot)
+        if preset and read_document(target / SOURCE).get("preset") != preset:
+            raise DocumentError("Review the existing migration before changing presets")
         profile = load_profile(target / ".govkit/profile.yaml")
         if profile_path and load_profile(profile_path).digest != profile.digest:
             raise DocumentError("Migration already applied with a different profile")
@@ -274,11 +316,29 @@ def preview_migration(
     if marker is None:
         raise DocumentError("Migration requires an existing legacy marker")
     draft, decisions, selection = _draft(target, snapshot, marker)
+    if preset:
+        draft = _preset_draft(draft, marker, preset, snapshot, decisions)
     profile_bytes = (
         profile_path.read_bytes() if profile_path else (canonical_json(draft) + "\n").encode()
     )
     profile = parse_profile(parse_document(profile_bytes))
     decisions.extend(_retained(draft, profile.document))
+    if preset:
+        if profile.document["source"] != draft["source"] or profile.document.get(
+            "authority"
+        ) != draft.get("authority"):
+            decisions.append(
+                "Retain the legacy source and authority setting in the reviewed profile."
+            )
+        optional = "skill-oriented-agent-architecture"
+        if any(c.id == optional for c in profile.repository.capabilities):
+            decisions.append(
+                "Keep the existing agent architecture selection. Add new packs separately."
+            )
+    elif any(c.id == "delivery-assurance" for c in profile.repository.capabilities):
+        decisions.append(
+            "Preview the full migration with --preset before accepting delivery resources."
+        )
     if profile_path is None:
         decisions.append(
             "Review proposed_profile and supply an explicit accepted --profile before applying."
@@ -307,6 +367,8 @@ def preview_migration(
             "preserved_paths": sorted(snapshot.files),
             "limitations": "Accepted migration retains configured obligations; installation and local checks are not enforcement parity.",
         }
+        if preset:
+            source["preset"] = preset
         source_path = shadow / SOURCE
         source_path.touch(mode=0o600)
         source_path.write_text(canonical_json(source) + "\n")
@@ -316,6 +378,16 @@ def preview_migration(
         packs = preview_install(accepted, shadow, bundled_catalog(), govkit_version=GOVKIT_VERSION)
         operations.extend({"path": op.path, "action": op.action} for op in metadata.operations)
         operations.extend(op.summary() for op in packs.operations)
+        if preset:
+            # Existing native guidance remains on the legacy path. Include
+            # those paths alongside new pack files in the reviewed preview.
+            from .pack_store import _resources
+
+            proposed, _, _ = _resources(profile, packs.resolution)
+            operations.extend(
+                {"path": path, "action": "preserve"}
+                for path in sorted(proposed.keys() & snapshot.files.keys())
+            )
         decisions.extend(d.message for d in metadata.resolution.plan.selections.unresolved)
         decisions.extend(d.message for d in packs.resolution.decisions)
         if any(o["action"] == "protected" for o in operations):
@@ -362,7 +434,7 @@ def preview_migration(
             "maintenance": maintenance.document,
         }
     )
-    return MigrationPreview(target, profile_path, snapshot, additions, document)
+    return MigrationPreview(target, profile_path, snapshot, additions, document, preset)
 
 
 def _verification(target, before_assessment):
@@ -397,6 +469,7 @@ def apply_migration(preview: MigrationPreview):
         current = preview_migration(
             preview.target,
             profile_path=preview.profile_path,
+            preset=preview.preset,
             assessment=preview.document["maintenance"],
         )
     except (OSError, ValueError) as exc:

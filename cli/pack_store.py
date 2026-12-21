@@ -181,12 +181,29 @@ def _project_state(before: bytes | None, writable: bool, content: bytes, recorde
     return "update" if recorded == content_digest(before) else "left"
 
 
+def _retained_native(target, profile):
+    """A reviewed preset migration leaves pre-existing native files under legacy control."""
+    source = ".govkit/migration-source.json"
+    if profile.document["source"]["reference"] != source or not any(
+        c.id == "delivery-assurance" for c in profile.repository.capabilities
+    ):
+        return frozenset()
+    document = read_document(_destination(target, source))
+    if not isinstance(document, dict) or document.get("preset") not in ("spec-driven", "genai"):
+        raise PackError("Review the legacy migration source for this delivery profile")
+    preserved = document.get("preserved_paths")
+    if not isinstance(preserved, list) or not all(isinstance(p, str) for p in preserved):
+        raise PackError("Invalid retained legacy paths")
+    return frozenset(preserved)
+
+
 def _resources(
     profile: ProjectProfile,
     resolution: PackResolution,
     *,
     skill_rendering: str | None = SKILL_RENDERING,
     left: tuple[str, ...] = (),
+    retained: frozenset[str] = frozenset(),
 ):
     """Derive every owned destination from verified manifests, never lock paths.
 
@@ -253,6 +270,10 @@ def _resources(
                 "path": f"{prefix}/{check.path}",
                 "required": check.id in resolution.required_checks,
             }
+    for path in retained.intersection(files):
+        # Retention can never exempt a pinned pack file from verification.
+        if not path.startswith(".govkit/"):
+            del files[path], owners[path]
     lock = {
         "schema_version": 1,
         "kind": "pack-lock",
@@ -388,6 +409,7 @@ def _read_lock(target: Path):
         resolution,
         skill_rendering=document.get("skill_rendering"),
         left=tuple(document.get("skills_left", ())),
+        retained=_retained_native(target, profile),
     )
     if canonical_json(document) != canonical_json(expected):
         raise PackError(
@@ -474,7 +496,9 @@ def preview_install(
             if lost and resolution.ready:
                 raise PackError(f"Review removal of required checks: {', '.join(sorted(lost))}")
         left = _left(target, profile, resolution, old)
-        proposed, owners, lock = _resources(profile, resolution, left=left)
+        proposed, owners, lock = _resources(
+            profile, resolution, left=left, retained=_retained_native(target, profile)
+        )
         operations = []
         for relative in sorted(old.keys() | proposed.keys()):
             before = _existing(target, relative)

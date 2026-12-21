@@ -1,9 +1,11 @@
 """The spec-driven preset resolves choices before invoking the bundle installer."""
 
 import json
+import re
 import sys
 
 import pytest
+import yaml
 
 from cli.govkit import main
 
@@ -38,8 +40,21 @@ def apply(tmp_path, monkeypatch, capsys):
     return run
 
 
-def marker(root):
-    return json.loads((root / ".govkit/marker.json").read_text())
+def installed(root):
+    assert not (root / ".govkit/marker.json").exists()
+    profile = yaml.safe_load((root / ".govkit/profile.yaml").read_bytes())
+    lock = json.loads((root / ".govkit/pack-lock.json").read_bytes())
+    assert profile == lock["profile"]
+    repo = profile["repository"]
+    return {
+        "type": repo["project_type"],
+        "ci": profile["integrations"]["ci"],
+        **({"stack": repo["stack"]} if repo.get("stack") else {}),
+    }
+
+
+def approval(output):
+    return ["--expected-digest", re.search(r"Preview digest: ([a-f0-9]{64})", output)[1]]
 
 
 def test_empty_directory_has_no_silent_defaults(apply, tmp_path):
@@ -49,9 +64,7 @@ def test_empty_directory_has_no_silent_defaults(apply, tmp_path):
     assert "No files written" in apply(answers=["api", "python-fastapi", "github", "n"])
     assert not list(tmp_path.iterdir())
     apply(answers=["1", "go-gin", "azure", "yes"])
-    data = marker(tmp_path)
-    assert data["level"] == "4"
-    assert data["options"] == {"type": "api", "ci": "azure", "stack": "go-gin"}
+    assert installed(tmp_path) == {"type": "api", "ci": "azure", "stack": "go-gin"}
     assert (tmp_path / "features").is_dir()
     assert (tmp_path / "governance/approval_policy.yaml").is_file()
     assert (tmp_path / "ci/azure").is_dir()
@@ -71,7 +84,7 @@ def test_detected_choices_are_reviewed_before_install(apply, tmp_path):
     assert "--type" in apply(code=2)
     assert not (tmp_path / ".govkit").exists()
     apply(answers=["y"])
-    assert marker(tmp_path)["assumptions"][0]["source"] == "detected"
+    assert installed(tmp_path)["stack"] == "python-fastapi"
     assert ci.read_text() == "name: tests"
 
 
@@ -82,7 +95,7 @@ def test_ambiguous_signals_prompt_and_explicit_values_win(apply, tmp_path):
     (tmp_path / ".github/workflows").mkdir(parents=True)
     (tmp_path / ".github/workflows/ci.yml").touch()
     apply(answers=["data", "azure", "y"])
-    assert marker(tmp_path)["options"] == {"type": "data", "stack": "python-dbt", "ci": "azure"}
+    assert installed(tmp_path) == {"type": "data", "stack": "python-dbt", "ci": "azure"}
 
 
 def test_multiple_stacks_and_language_only_require_a_choice(apply, tmp_path):
@@ -92,7 +105,7 @@ def test_multiple_stacks_and_language_only_require_a_choice(apply, tmp_path):
     (tmp_path / "requirements.txt").write_text("fastapi")
     (tmp_path / "package.json").write_text('{"dependencies":{"fastify":"*"}}')
     apply("--ci", "github", answers=["nodejs-fastify", "y"])
-    assert marker(tmp_path)["stack"]["id"] == "nodejs-fastify"
+    assert installed(tmp_path)["stack"] == "nodejs-fastify"
 
 
 @pytest.mark.parametrize(
@@ -106,7 +119,7 @@ def test_multiple_stacks_and_language_only_require_a_choice(apply, tmp_path):
 def test_ui_detection_skips_stack_prompt(apply, tmp_path, deps, expected):
     (tmp_path / "package.json").write_text(json.dumps({"dependencies": dict.fromkeys(deps, "*")}))
     apply("--ci", "github", answers=["y"])
-    assert marker(tmp_path)["options"] == {"type": expected, "ci": "github"}
+    assert installed(tmp_path) == {"type": expected, "ci": "github"}
 
 
 @pytest.mark.parametrize("agent", ["codex", "claude-code", "copilot"])
@@ -117,17 +130,25 @@ def test_explicit_preset_matches_existing_bundle_and_stays_scoped(apply, tmp_pat
         root.mkdir()
         (root / "requirements.txt").write_text("fastapi")
         (root / "azure-pipelines.yml").touch()
-    apply(*args, "--target", str(roots[0]), agent=agent)
+    options = [*args, "--target", str(roots[0])]
+    preview = apply(*options, "--detect", agent=agent)
+    assert "overrides detected" in preview
+    apply(*options, code=2, agent=agent)
+    apply(*options, *approval(preview), agent=agent)
     apply("--level", "4", *args, "--target", str(roots[1]), agent=agent, preset=False)
     assert not (tmp_path / ".govkit").exists()
+    legacy = json.loads((roots[1] / ".govkit/marker.json").read_text())
+    assert legacy["level"] == "4"
     assert (
-        marker(roots[0])["options"]
-        == marker(roots[1])["options"]
+        installed(roots[0])
+        == legacy["options"]
         == {"type": "api", "stack": "go-gin", "ci": "github"}
     )
-    assert {p.relative_to(roots[0]) for p in roots[0].rglob("*")} == {
-        p.relative_to(roots[1]) for p in roots[1].rglob("*")
+    assert {p.name for p in (roots[1] / "ci/github").iterdir()} <= {
+        p.name for p in (roots[0] / "ci/github").iterdir()
     }
+    assert "govkit migrate preview" in apply(*args, "--target", str(roots[1]), agent=agent, code=1)
+    assert not (roots[1] / ".govkit/profile.yaml").exists()
 
 
 @pytest.mark.parametrize(
@@ -166,19 +187,19 @@ def test_legacy_path_still_requires_target(apply, tmp_path):
 def test_cli_type_and_incompatible_detection(apply, tmp_path):
     (tmp_path / "dbt_project.yml").touch()
     apply("--type", "cli", "--ci", "github", answers=["python-dbt", "go-gin", "yes"])
-    assert marker(tmp_path)["options"] == {"type": "cli", "stack": "go-gin", "ci": "github"}
+    assert installed(tmp_path) == {"type": "cli", "stack": "go-gin", "ci": "github"}
 
 
-def test_explicit_ui_install_skips_prompts_and_ignores_backend(apply, tmp_path):
+def test_explicit_ui_install_reviews_conflicting_backend(apply, tmp_path):
     (tmp_path / "requirements.txt").write_text("fastapi")
-    apply("--type", "ui-angular", "--ci", "azure", answers=[])
-    assert marker(tmp_path)["options"] == {"type": "ui-angular", "ci": "azure"}
+    apply("--type", "ui-angular", "--ci", "azure", answers=["yes"])
+    assert installed(tmp_path) == {"type": "ui-angular", "ci": "azure"}
 
 
 def test_data_only_stack_resolves_one_type_without_an_extra_question(apply, tmp_path):
     output = apply("--stack", "python-dbt", "--ci", "github", answers=["yes"])
     assert "--type data (from --stack)" in output
-    assert marker(tmp_path)["options"]["type"] == "data"
+    assert installed(tmp_path)["type"] == "data"
 
 
 def test_cancelling_confirmation_leaves_edited_files_alone(apply, tmp_path):
@@ -231,7 +252,161 @@ def test_detect_is_offline_and_never_writes(apply, tmp_path, monkeypatch, target
     assert snapshot() == before
 
 
-@pytest.mark.parametrize("flags", [("--preset", "genai"), ("--pdg",), ("--pdg-authority",)])
-def test_new_inputs_stay_out_of_the_public_install_until_cutover(apply, tmp_path, flags):
-    apply("--type", "ui-react", "--ci", "github", *flags, preset=flags[0] != "--preset", code=2)
+def test_genai_public_preview_and_install(apply, tmp_path):
+    flags = [
+        "--preset",
+        "genai",
+        "--type",
+        "api",
+        "--stack",
+        "python-fastapi",
+        "--ci",
+        "github",
+        "--pdg",
+        "--pdg-authority",
+    ]
+    out = apply(*flags, "--detect", preset=False)
     assert not list(tmp_path.iterdir())
+    for name in (
+        "llm-application",
+        "delivery-assurance",
+        "pdg-integration",
+        "pdg-authority-gate.yml",
+    ):
+        assert name in out
+    apply(*flags, preset=False)
+    assert (tmp_path / ".govkit/packs").is_dir()
+    assert not (tmp_path / ".govkit/marker.json").exists()
+
+
+@pytest.mark.parametrize("preset", ["spec-driven", "genai"])
+@pytest.mark.parametrize("provider", ["github", "azure"])
+@pytest.mark.parametrize(
+    "flags", [(), ("--pdg",), ("--pdg-authority",), ("--pdg", "--pdg-authority")]
+)
+def test_reviewed_setup_matches_direct_install(tmp_path, apply, preset, provider, flags):
+    from cli.pack_store import verified_lock_document
+    from tests.preset_reference import _run
+
+    direct, guided = [tmp_path / path / "orders" for path in ("direct", "guided")]
+    args = [
+        "--preset",
+        preset,
+        "--type",
+        "api",
+        "--stack",
+        "python-fastapi",
+        "--ci",
+        provider,
+        *flags,
+    ]
+    for target in (direct, guided):
+        target.mkdir(parents=True)
+        options = [*args, "--target", str(target)]
+        if target == guided:
+            assert _run(target, "setup", "--agent", "codex")[0] == 0
+            preview = apply(*options, "--detect", preset=False)
+            assert not (target / ".govkit").exists()
+            options.extend(approval(preview))
+        apply(*options, preset=False)
+    lock = verified_lock_document(guided)
+    assert lock == verified_lock_document(direct)
+    assert ("llm-application" in lock["profile"]["policy"]["required_capabilities"]) == (
+        preset == "genai"
+    )
+    assert sum(p["id"] == "pdg-integration" for p in lock["packs"]) == int(bool(flags))
+    for name, flag in (
+        ("baseline", "--pdg"),
+        ("verification-run", "--pdg"),
+        ("pdg-authority-gate", "--pdg-authority"),
+    ):
+        assert (guided / f"ci/{provider}/{name}.yml").is_file() == (flag in flags)
+    assert (guided / ".govkit/skill_context.yaml").read_bytes() == (
+        direct / ".govkit/skill_context.yaml"
+    ).read_bytes()
+
+
+@pytest.mark.parametrize(
+    "first,second", [("--pdg", "--pdg-authority"), ("--pdg-authority", "--pdg")]
+)
+def test_additive_review_and_stale_approval(tmp_path, apply, first, second):
+    args = ["--type", "api", "--stack", "python-fastapi", "--ci", "github"]
+    apply(*args, first)
+    before = (tmp_path / ".govkit/pack-lock.json").read_bytes()
+    approved = approval(apply(*args, second, "--detect"))
+    apply(*args, second, code=2)
+    path = tmp_path / "ci/github/quality-gate.yml"
+    path.write_text("team policy")
+    assert "exact reviewed" in apply(*args, second, *approved, code=1)
+    assert (tmp_path / ".govkit/pack-lock.json").read_bytes() == before
+    apply(*args, second, *approval(apply(*args, second, "--detect")))
+    assert path.read_text() == "team policy"
+    review = (tmp_path / "GOVKIT_SETUP_REVIEW.md").read_text()
+    assert "Reporting selected. Authority selected." in review
+    assert "Files preserved for review" in review
+    assert "No file changes needed" in apply(*args)
+    doc = yaml.safe_load((tmp_path / ".govkit/profile.yaml").read_bytes())
+    assert doc["authority"]["source"] == "pdg"
+    assert doc["integrations"]["pdg"]["publishing"]
+    assert (
+        yaml.safe_load((tmp_path / ".govkit/skill_context.yaml").read_bytes())["authority"]
+        == doc["authority"]
+    )
+
+
+def test_genai_rejects_data_and_flags_require_preset(tmp_path, apply):
+    apply("--preset", "genai", "--type", "data", "--detect", preset=False, code=1)
+    for flag in ("--pdg", "--pdg-authority", "--agent-architecture"):
+        apply("--target", ".", "--level", "4", flag, preset=False, code=2)
+    assert not list(tmp_path.iterdir())
+
+
+def test_explicit_agent_architecture_and_reapply_preserve_readiness(apply, tmp_path):
+    from cli.pack_store import verified_lock_document
+
+    token = tmp_path / ".govkit/tokens/cancel.json"
+    token.parent.mkdir(parents=True)
+    token.write_text('{"decision":"blocked"}')
+    args = ["--preset", "genai", "--type", "api", "--stack", "go-gin", "--ci", "github"]
+    apply(*args, preset=False)
+    initial = verified_lock_document(tmp_path)
+    optional = "skill-oriented-agent-architecture"
+    assert not any(p["id"] == optional for p in initial["packs"])
+    change = [*args, "--agent-architecture"]
+    preview = apply(*change, "--detect", preset=False)
+    assert optional in preview
+    apply(*change, preset=False, code=2)
+    assert verified_lock_document(tmp_path) == initial
+    apply(*change, *approval(preview), preset=False)
+    apply(*args, preset=False)
+    lock = verified_lock_document(tmp_path)
+    for name in ("llm-application", optional):
+        assert sum(p["id"] == name for p in lock["packs"]) == 1
+    assert token.read_text() == '{"decision":"blocked"}'
+    assert "govkit upgrade" in apply("--target", ".", "--level", "4", preset=False, code=1)
+
+
+def test_reviewed_expansion_preserves_policy_and_never_downgrades(apply, tmp_path):
+    from cli.pack_store import verified_lock_document
+
+    args = ["--type", "api", "--stack", "python-fastapi", "--ci", "github"]
+    apply(*args)
+    prior = verified_lock_document(tmp_path)
+    expand = ["--preset", "genai", *args]
+    preview = apply(*expand, "--detect", preset=False)
+    assert "Add capabilities:" in preview
+    apply(*expand, *approval(preview), preset=False)
+    expanded = verified_lock_document(tmp_path)
+    assert expanded["profile"]["policy"] == prior["profile"]["policy"]
+    assert any(p["id"] == "genai-operations" for p in expanded["packs"])
+    apply(*args)
+    assert verified_lock_document(tmp_path) == expanded
+    assert yaml.safe_load((tmp_path / ".govkit/skill_context.yaml").read_bytes())["llm"]
+
+
+def test_review_detects_new_framework_signals_before_install(tmp_path, apply):
+    args = ["--type", "api", "--stack", "python-fastapi", "--ci", "github"]
+    approved = approval(apply(*args, "--detect"))
+    (tmp_path / "requirements.txt").write_text("fastapi")
+    assert "exact reviewed" in apply(*args, *approved, code=1)
+    assert not (tmp_path / ".govkit").exists()

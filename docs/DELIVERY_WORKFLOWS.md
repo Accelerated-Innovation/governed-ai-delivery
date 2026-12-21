@@ -1,12 +1,63 @@
 # Feature and defect workflows
 
-For profiles, start with [request planning](REQUEST_WORKFLOWS.md) and [change conformance](CHANGE_CONFORMANCE.md). The scaffolding and validation commands in the walkthroughs below use a [legacy bundle](LEGACY_INSTALLATION.md).
+Both [delivery presets](GUIDED_SETUP.md) support feature and defect scaffolding.
+Engineering can also use [request planning](REQUEST_WORKFLOWS.md) to assess
+scope and [change conformance](CHANGE_CONFORMANCE.md) to check a change.
+
+## Bring a reviewed feature
+
+1. **Draft.** Product can use [AIPOS](https://github.com/Accelerated-Innovation/aipos-plugins#install)
+   on a host supported by that plugin, without installing GovKit. Use
+   [aipos-feature-create](https://github.com/Accelerated-Innovation/aipos-plugins/blob/main/plugins/aipos/skills/aipos-feature-create/SKILL.md)
+   with the opportunity or brief. Capture rules, examples and measurable constraints.
+2. **Refine.** Product, QA and Engineering use
+   [aipos-feature-refine](https://github.com/Accelerated-Innovation/aipos-plugins/blob/main/plugins/aipos/skills/aipos-feature-refine/SKILL.md)
+   on the existing draft. Bring open product decisions back to their owner.
+   Product approval remains with the accountable person.
+3. **Hand over.** Place the reviewed package under `features/<key>/`. Preserve
+   `feature_source.md`, `acceptance.feature`, `nfrs.md` and `eval_criteria.yaml`,
+   including source references, scenario IDs, approved criteria and baseline bindings.
+   A source-only stub is incomplete. Skip `govkit init` for an existing directory.
+   Agree on missing execution details, criteria or constraints before full validation.
+4. **Check readiness.** In the AIPOS workflow,
+   [aipos-feature-readiness](https://github.com/Accelerated-Innovation/aipos-plugins/blob/main/plugins/aipos/skills/aipos-feature-readiness/SKILL.md)
+   checks the repository and records the Development Token decision. Stop on
+   blockers. A recommendation alone grants no permission to code.
+5. **Deliver.** Engineering runs [architecture preflight](#step-4-run-architecture-preflight)
+   and applicable GenAI preflight, then produces `architecture_preflight.md` and
+   `plan.md`. Add UI design artifacts where applicable and `agent_topology.md` for
+   `multi_agent: true`. Return behavior changes to Product for review.
+
+### Two handoff examples
+
+- **Deterministic cancellation** on either preset. A Gherkin scenario says a
+  shipped order cannot be cancelled. Give the scenario a stable ID. Bind a
+  test to it that asserts rejection and the exact unchanged order state.
+- **Cancellation with a generated explanation** on `genai`. Keep the previous
+  test. Add a separate probabilistic criterion to the same `eval_criteria.yaml`.
+  For example, require at least 95% correct refusal explanations across 200
+  reviewed cases. Record the dataset revision, scorer, count, observed score,
+  threshold, report and owner. These values illustrate a product decision.
+
+Use the [shared evaluation contract](SHARED_EVALUATION.md) for mixed backend
+evidence. Confirm compatible AIPOS and graph readers before adopting version 2.
+Keep approved version 1 files until a reviewed conversion. Follow each project
+type's schema. Choose the feature mode from its behavior. If `llm-evaluation`
+or a contract is missing, review the profile change before proceeding. Inspect
+contract roots with `govkit extension list --installed --target .`.
+Report each required or advisory result separately. A passing average cannot
+excuse an invalid state transition. Passing unit tests cannot establish model
+quality. Missing required evidence remains unresolved. Validation checks the
+criteria file. Run and record the tests and evaluations separately, following
+the team's rules for paid or human assessment.
 
 ## The feature lifecycle
 
 Once govkit is installed and calibrated, here is how you interact with the agent to deliver a feature. This lifecycle applies to **every feature**, regardless of project type. The commands below use Claude Code; see [Agent command equivalents](#agent-command-equivalents) for Copilot and Codex.
 
 ### Step 1: Create a feature folder
+
+Use this step only for a new feature folder.
 
 ```bash
 govkit init my_feature --target .
@@ -18,9 +69,10 @@ Or specify the starter type explicitly:
 govkit init my_feature --starter backend --target .
 ```
 
-The command auto-detects your maturity level from `.govkit`. **`govkit init` requires Level 4 or higher** — Level 3 (Foundations) ships agent rules and architecture contracts only and has no `features/` directory model. Running `govkit init` at L3 errors with a pointer to `govkit apply --level 4`. At L4 backend/data starters have the five common artifacts and UI starters add `design.md`; at L5 applicable starters add `agent_topology.md` for multi-agent features.
-
-For Level 4 projects, each starter's `eval_criteria.yaml` includes mode selection instructions at the top. Set the `mode` field to match your feature type: `llm` (LLM generation/retrieval), `deterministic` (pure logic), or `none` (configuration artifacts). If the mode is `deterministic` or `none`, delete the `llm_evaluation` section.
+The command reads the verified profile or existing legacy configuration.
+UI starters add design artifacts. Review the starter criteria against actual
+behavior and the applicable schema. Preserve any reviewed criteria supplied
+by Product.
 
 ### Step 2: Write your acceptance criteria
 
@@ -41,13 +93,13 @@ Ask the agent to validate your feature against the architecture contracts with `
 
 ### Step 5: Generate the plan
 
-Ask the agent to create the implementation plan with `/govkit-spec-planning my_feature`. The agent generates `plan.md` and `eval_criteria.yaml`. The plan includes:
+Ask the agent to create the implementation plan with `/govkit-spec-planning my_feature`. The agent generates `plan.md` and proposes missing evaluation details for review. Keep existing approved criteria unchanged. The plan includes:
 
 - Increments with deliverables and tests
 - An **Evaluation Compliance Summary** predicting FIRST and 7 Virtue scores
 - Each increment sized as a single committable unit (~300 lines)
 
-**The agent will not proceed if predicted averages are below 4.0.**
+Forecasts are advisory. Check each required result against recorded evidence.
 
 ### Step 6: Review the implementation plan
 

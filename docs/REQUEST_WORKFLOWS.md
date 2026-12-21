@@ -2,6 +2,16 @@
 
 A single accepted profile can serve a defect, bounded enhancement, refactor, substantial feature or architecture migration. `govkit request` keeps normalized intent local and selects obligations from impact, accepted policy and verified pinned capabilities. It never executes checks, installs resources, writes a tracker, downloads packs or reconfigures a repository.
 
+## From product intent to engineering scope
+
+Product can use `aipos-feature-create` and `aipos-feature-refine` from the
+[separate AIPOS plugin](https://github.com/Accelerated-Innovation/aipos-plugins#install).
+Follow the [feature handoff](DELIVERY_WORKFLOWS.md#bring-a-reviewed-feature)
+for reviewed scenarios, evaluation criteria and readiness decisions.
+Engineering uses `govkit-request-planning` to identify affected files, impacts
+and required checks. Preserve existing approvals and return behavior changes
+for product review. A request plan grants no implementation authority.
+
 ## Start with local intent
 
 ```sh

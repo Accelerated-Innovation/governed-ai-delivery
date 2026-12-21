@@ -23,6 +23,7 @@ def cmd_migrate(args):
         else:
             preview = preview_migration(
                 target,
+                preset=args.preset,
                 profile_path=Path(args.profile) if args.profile else None,
                 assessment=read_assessment(Path(args.assessment)).document
                 if args.assessment
@@ -82,6 +83,11 @@ def register(subparsers):
         "action", nargs="?", default="preview", choices=("preview", "apply", "rollback")
     )
     parser.add_argument("--target", default=".", help=paths.TARGET_HELP)
+    parser.add_argument(
+        "--preset",
+        choices=("spec-driven", "genai"),
+        help="Review the full delivery selection while retaining legacy checks",
+    )
     parser.add_argument("--profile", help="Explicit reviewed profile; never inferred acceptance")
     parser.add_argument(
         "--assessment",

@@ -101,9 +101,14 @@ def inspect_repository(
         "Verify selected installed resources without executing controls",
         ".govkit/profile.yaml",
     )
+    retained = set()
     if profile and declares_delivery(profile):
         settings = project_settings(target)
         if settings.delivery:
+            if settings.marker is not None:
+                from .migration import _legacy_checks
+
+                retained.update(_legacy_checks(profile.document))
             directory = target / "features"
             if directory.is_symlink() or not directory.is_dir():
                 raise ValueError("Restore the features/ directory before inspection")
@@ -136,10 +141,19 @@ def inspect_repository(
         add(
             identifier,
             check,
-            False,
+            identifier in retained,
             "Inspect existing legacy artifacts without adopting a workflow",
             ".govkit/marker.json",
         )
+    for identifier in sorted(retained - {key for key, _ in legacy}):
+        if identifier.startswith("migration:"):
+            add(
+                identifier,
+                lambda _: adapters.absent("Reconcile retained enforcement", state=State.UNKNOWN),
+                True,
+                "Unverified legacy obligation",
+                ".govkit/migration-source.json",
+            )
     controls = ()
     if lock_present:
         try:

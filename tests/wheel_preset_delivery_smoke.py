@@ -1,7 +1,7 @@
 """Compare marker-free delivery in an isolated wheel with the 0.26.0 observations.
 
 Run with the installed wheel's Python and -I. Supply case keys to check a
-subset. This uses the internal installer until the public cutover.
+subset. All installs use the public preset command.
 """
 
 import os
@@ -12,27 +12,27 @@ import tempfile
 from pathlib import Path
 
 from cli import paths
-from cli.apply_preset import preview_preset
 from cli.extension_inventory import installed_extensions
-from cli.pack_loading import bundled_catalog
 from cli.pack_store import verify_lock
-from cli.preset_install import apply_setup, preview_setup
 
 
-def exercise(case, expected, target, catalog, invoke):
+def exercise(case, expected, target, invoke):
     agent, kind, level, ci, stack = case.split("|")
-    selection = preview_preset(
+    arguments = [
+        "apply",
+        "--agent",
+        agent,
+        "--type",
+        kind,
+        "--ci",
+        ci,
+        "--preset",
         "genai" if level == "5" else "spec-driven",
-        repository="orders",
-        agent=agent,
-        project_type=kind,
-        ci=ci,
-        stack=None if stack == "-" else stack,
-        catalog=catalog,
-    )
-    preview = preview_setup(target, selection)
-    assert not list(target.iterdir())
-    apply_setup(preview)
+    ]
+    if stack != "-":
+        arguments.extend(["--stack", stack])
+    status, output = invoke(target, *arguments)
+    assert status == 0, (case, output)
     assert verify_lock(target).ready and installed_extensions(target).ready, case
 
     def check(key, *args, code=None):
@@ -69,10 +69,9 @@ if __name__ == "__main__":
     os.environ["PATH"] = ""
     reference = runpy.run_path(str(Path(__file__).with_name("preset_reference.py")))
     rows = reference["expectations"]()
-    catalog = bundled_catalog()
     cases = sys.argv[1:] or list(rows)
     for case in cases:
         with tempfile.TemporaryDirectory() as directory:
-            exercise(case, rows[case], Path(directory), catalog, reference["_run"])
+            exercise(case, rows[case], Path(directory), reference["_run"])
         print(f"{case} passed", flush=True)
     print(f"Verified delivery for {len(cases)} configurations.")

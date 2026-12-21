@@ -13,46 +13,65 @@ It calls the same CLI commands you can run yourself.
 
 ### Install the full bundle directly
 
-The preset requires govkit 0.26.0 or newer. Check `govkit --version` and
-upgrade with `python -m pip install --upgrade "govkit>=0.26.0"` if needed.
-On 0.25.0, use the [equivalent Level 4 command](LEGACY_INSTALLATION.md#choose-your-options).
-To preview the preset, run this from your project root.
+The pack presets target 0.27.0. Until publication use a candidate wheel
+and check `govkit apply --help` for `genai`. GovKit 0.26.0 wrote a legacy
+marker when you chose `spec-driven`.
+
+Choose `spec-driven` for reviewed specifications or `genai` for the same
+workflow plus model evaluation and guardrails. Preview from the project root.
 
 ```bash
 govkit apply --agent codex --preset spec-driven --detect
 ```
 
-This previews configuration only. Remove `--detect` in a terminal to answer
-questions and confirm the result. A new project can be empty. In a populated
-project, the CLI looks for frameworks and CI files. A language alone leaves
-the stack open. When multiple frameworks or CI providers match, choose the
-applicable one. Run `govkit stack list` to see the bundled stacks.
+A new project can be empty. In an existing project, inspect the detected
+frameworks and CI. A language alone leaves the framework undecided. Run
+`govkit stack list` to see compatible stacks. Use `--target apps/api`
+throughout for a single component. Omit `--stack` for standalone UIs.
+Use `spec-driven` for data. For GenAI APIs and CLIs the preview includes
+`llm-application`. Add `--agent-architecture` only for applications running
+governed skills. Check roots with `govkit extension list --installed --target .`.
 
-Use `--target apps/api` to scope both detection and installation. When you
-supply `--type`, `--ci` and any applicable `--stack`, the command installs
-immediately. These flags override detection and are required for automation.
-For a standalone UI the type specifies the framework.
+Remove `--detect` in a terminal to answer open questions, review the actual
+files and confirm before writing. A fully specified, conflict-free command
+accepts the preset defaults immediately. For example,
 
 ```bash
 govkit apply --agent copilot --preset spec-driven --type ui-nextjs --ci azure
 ```
 
-Review `GOVKIT_SETUP_REVIEW.md` in the target, then
-[calibrate the installation](LEGACY_INSTALLATION.md#3-calibrate-the-defaults-to-your-repo).
-This path creates `.govkit/marker.json`, feature scaffolding support and CI
-templates. Wire the templates into your pipeline separately. Use `govkit upgrade`
-for an existing bundle. For a project with an accepted profile, use the
-[profile update workflow](DECLARATIVE_PROFILES.md#change-an-accepted-profile).
+**Starter policy, revision 1.** Review behavior, Gherkin scenarios, measurable
+constraints and architecture before coding. Plan the change, test it and
+record evidence. Obtain team approval for decisions. Forecasts are advisory.
+GenAI adds applicable model preflight and evaluation. Templates remain inactive.
+The defaults authorize no external checks, publishing or access to credentials.
+Use [manual selection](CAPABILITY_ONBOARDING.md) to agree on team policy sources,
+custom pins or external checks. Detected files alone confer no approval.
+
+**Approval in automation.** Supply all applicable choices with `--detect`.
+Review the checks, file operations, preserved edits, versions and preview digest.
+To accept a reviewed change, repeat that exact command with `--expected-digest`
+and its digest in place of `--detect`. A stale digest, missing inputs or a
+protected destination stops the install. Review a fresh preview. `--force`
+cannot override this protection. A partial command needs an interactive terminal.
+
+**PDG options.** Either preset accepts `--pdg` for reporting and
+`--pdg-authority` for enforcement. Select independently or combine them.
+Omitting flags retains existing settings. Review additions through the same
+preview. Disabling a setting requires an explicit [profile change](DECLARATIVE_PROFILES.md#change-an-accepted-profile).
+Keep protected CI enforcement in place while reviewing changes.
+
+Verify with `govkit pack verify`, review `GOVKIT_SETUP_REVIEW.md` and run
+`govkit calibrate --target .`. Inspect team files marked `left`. Run
+`govkit validate` separately and [connect selected CI jobs](../ci/README.md#preset-templates-and-the-pdg).
+No workflows are enabled by setup.
 
 ## Install one skill
 
-Use Python 3.11+ in an active development environment. The setup skill has
-supported profiles and packs since 0.25.0. Use 0.26.0 or newer for preset
-guidance. From the directory you want to configure, install govkit and
-choose **one** agent.
+Use the same Python 3.11+ environment and candidate CLI as above.
+From the directory you want to configure, choose **one** agent.
 
 ```bash
-python -m pip install --upgrade "govkit>=0.26.0"
 govkit setup --help
 ```
 
@@ -67,7 +86,7 @@ component from a parent directory, use `--target apps/api` and then open
 `apps/api` in your agent. The directory must exist and can be empty.
 See the [monorepo example](MONOREPO_PATTERN.md).
 
-If you installed the skill with 0.25.0, [refresh the project copy](#refresh-or-remove-the-setup-skill)
+If you installed an earlier skill, [refresh the project copy](#refresh-or-remove-the-setup-skill)
 to add preset guidance. You can also use [manual setup](CAPABILITY_ONBOARDING.md)
 to select individual packs.
 
@@ -80,8 +99,11 @@ It needs no existing govkit profile, Git history or network connection.
 Ask the agent to use `govkit-setup` to configure the project and show you the
 changes first. To explore without installing packs, ask for a proposal only.
 
-If you want the full bundle, ask the agent to preview `--preset spec-driven`.
-After approval it delegates to `govkit apply` and hands off to calibration.
+Ask the agent to preview `--preset spec-driven` or `--preset genai`.
+The agent asks about reporting and authority separately, shows the exact
+CLI preview, waits for approval and passes the approved digest to `govkit apply`.
+It checks the installed packs and identifies the remaining CI steps.
+
 If you want to choose individual capabilities, the conversation follows the
 profile and pack steps below.
 
@@ -111,15 +133,9 @@ pinned pack resources and native pack skills together. See
 
 ## Try the installed skills
 
-When the application governance pack is installed, try one of these requests.
-
-- **New orders API** — “Use govkit-request-planning to propose acceptance criteria
-  for creating an order. Ask me about the payload and public contract.”
-- **Existing service** — “Use govkit-request-planning to handle an empty name
-  in the greeting function. Preserve the API and propose a regression test.”
-
-The first result can include open decisions. Confirm intent before implementation.
-See [request planning](REQUEST_WORKFLOWS.md).
+Product can [create and refine a feature in AIPOS](DELIVERY_WORKFLOWS.md#bring-a-reviewed-feature)
+without GovKit. Bring the reviewed package into the project before architecture
+preflight. For engineering scope and check selection see [request planning](REQUEST_WORKFLOWS.md).
 
 ## Return to an existing installation
 
@@ -127,9 +143,9 @@ Run `govkit pack verify` before requesting changes. If you want a new capability
 ask the agent to show the smallest [profile change](DECLARATIVE_PROFILES.md#change-an-accepted-profile)
 and the proposed pack operations. Review them before editing the accepted profile.
 
-For planning skills that need additional context, `govkit calibrate --target .`
-writes `.govkit/skill_context.yaml` from the profile in a marker-free project.
-This is optional. With a legacy marker, calibration uses the legacy review process.
+Use `govkit upgrade --target .` to refresh an accepted preset. Calibration
+records team decisions separately from the lock. Legacy installations keep
+their [own upgrade and migration path](LEGACY_MIGRATION.md).
 
 ## Troubleshooting
 
