@@ -182,12 +182,10 @@ def _delivery_assets(groups, context, target, layers, keywords):
 
 def _template(group, path):
     data = contained_file(paths.REPO_ROOT, path).read_bytes()
-    # The marker-free template consumer is scheduled for 0.27.0. Keep the
-    # released level templates on their existing dependency during development.
     if path.endswith("/pdg-authority-gate.yml"):
         data = data.replace(b".govkit/marker.json", b".govkit/profile.yaml")
         data = data.replace(b"leaves `authority` absent", b"sets `authority.source` to `none`")
-    group.add(path, data.replace(b"govkit~=0.26.0", b"govkit~=0.27.0"), project=True)
+    group.add(path, data, project=True)
 
 
 def _optional_evaluator(pack):

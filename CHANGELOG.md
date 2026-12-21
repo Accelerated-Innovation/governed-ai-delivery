@@ -8,6 +8,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.27.0] — 2026-12-21
+
+### Pack-based presets and the AIPOS feature handoff
+
+Choose `govkit apply --agent codex --preset spec-driven` or `--preset genai`.
+Both presets install a complete specification workflow. Review existing
+marker installations with `govkit migrate preview` before adopting packs.
+[Evaluation contract #370](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/370) · [Preset implementation #371](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/371)
+
 ### Changed
 
 - New `govkit apply --preset spec-driven` installations use a verified profile,
@@ -15,6 +24,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   previews and verification. Marker installations retain their upgrade path.
 - The quickstart separates Product's AIPOS feature handoff from Engineering's
   repository setup, preflight and verification.
+- All 18 GitHub Actions and Azure Pipelines templates that install GovKit use
+  `govkit~=0.27.0`. Teams connect the selected jobs separately.
 
 ### Added
 
@@ -25,8 +36,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `apply --expected-digest` accepts an exact reviewed preview. `migrate preview`
   and `migrate apply` accept a matching `--preset` for reviewed Level 4 and 5
   installations. Legacy checks and protected rollback remain available.
-
-
 - [Version 2 evaluation handoff](docs/SHARED_EVALUATION.md) for API and CLI features.
   Deterministic checks and probabilistic evaluations share one list. Readiness,
   graph bindings and CI preserve exact targets. Evidence reports show advisory

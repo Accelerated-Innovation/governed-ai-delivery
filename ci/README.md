@@ -8,8 +8,7 @@ This directory contains CI pipeline templates for both GitHub Actions and Azure 
 
 Both presets install inactive templates under `ci/github/` or `ci/azure/`.
 Review `GOVKIT_SETUP_REVIEW.md` and any edited templates before connecting jobs.
-Use a release that supports the accepted profile. The candidate templates
-target GovKit 0.27.0. Setup never requests credentials, activates a workflow,
+The templates install `govkit~=0.27.0` to support the accepted profile. Setup never requests credentials, activates a workflow,
 creates a tag or contacts a graph.
 
 | Option | Templates | CI steps |

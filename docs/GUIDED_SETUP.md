@@ -13,9 +13,10 @@ It calls the same CLI commands you can run yourself.
 
 ### Install the full bundle directly
 
-The pack presets target 0.27.0. Until publication use a candidate wheel
-and check `govkit apply --help` for `genai`. GovKit 0.26.0 wrote a legacy
-marker when you chose `spec-driven`.
+Both pack presets require GovKit 0.27.0 or newer. Check `govkit --version`.
+To upgrade the CLI, run `python -m pip install --upgrade govkit`.
+GovKit 0.26.0 wrote a legacy marker when you chose `spec-driven`.
+See [migration and rollback](LEGACY_MIGRATION.md) for existing installations.
 
 Choose `spec-driven` for reviewed specifications or `genai` for the same
 workflow plus model evaluation and guardrails. Preview from the project root.
@@ -68,7 +69,7 @@ No workflows are enabled by setup.
 
 ## Install one skill
 
-Use the same Python 3.11+ environment and candidate CLI as above.
+Use the same Python 3.11+ environment and CLI as above.
 From the directory you want to configure, choose **one** agent.
 
 ```bash

@@ -239,7 +239,7 @@ steps:
     inputs:
       versionSpec: "3.12"
 
-  - script: pip install govkit~=0.26.0
+  - script: pip install govkit~=0.27.0
     displayName: Install govkit
 
   - script: |
