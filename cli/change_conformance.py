@@ -49,6 +49,7 @@ from .observation_policy import (
 )
 from .pack_loading import contained_file
 from .pack_store import locked_check_requirements
+from .project_settings import declares_delivery, project_settings
 from .protected_change import assess as assess_protected
 from .schema_validation import (
     DocumentError,
@@ -793,6 +794,11 @@ def inspect_change(
                 "Observation time must be an RFC 3339 timestamp with a timezone"
             ) from exc
     profile = load_observation_profile(policy_target)
+    if declares_delivery(profile):
+        # Determine obligations from the trusted checkout, never from the change.
+        settings = project_settings(policy_target)
+        if not settings.profile or settings.profile.digest != profile.digest:
+            raise ValueError("Reconcile the trusted delivery profile before checking changes")
     policy_error, policy_digest = False, None
     try:
         policy, policy_digest = load_change_policy(policy_target, profile)

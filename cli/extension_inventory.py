@@ -103,6 +103,15 @@ def installed_extensions(target: Path) -> Inventory:
     legacy = [_legacy_entry(target, ext) for ext in discover_extensions(target)]
     lock_state, declarative, pinned_roots = _declarative_entries(target)
     conflicts = []
+    if lock_state == "unverified":
+        conflicts.append(
+            Conflict(
+                "invalid-settings",
+                "profile",
+                (".govkit/profile.yaml",),
+                "Restore project settings and run govkit pack verify.",
+            )
+        )
     legacy_ids = {e.id: e for e in legacy}
     for entry in declarative:
         other = legacy_ids.get(entry.id)
@@ -168,20 +177,31 @@ def _legacy_entry(target: Path, ext) -> InstalledExtension:
 
 
 def _declarative_entries(target: Path) -> tuple[str, list[InstalledExtension], set[str]]:
-    if not (target / _LOCK).exists():
-        return "absent", [], set()
+    from .project_settings import project_settings
+
     try:
-        lock = verified_lock_document(target)
+        settings = project_settings(target)
+        if not (target / _LOCK).exists():
+            return "absent", [], set()
+        lock = settings.lock or verified_lock_document(target)
         verified = True
     except (PackError, OSError, ValueError):
         verified = False
+        if (
+            (target / ".govkit").is_symlink()
+            or (target / _LOCK).is_symlink()
+            or not (target / _LOCK).is_file()
+        ):
+            return "unverified", [], set()
         try:
             lock = read_document(target / _LOCK)
-        except DocumentError:
+        except (DocumentError, OSError):
+            return "unverified", [], set()
+        if not isinstance(lock, dict) or not isinstance(lock.get("packs"), list):
             return "unverified", [], set()
     entries, roots = [], set()
     for pack in lock.get("packs") or []:
-        if not isinstance(pack, dict) or not {"id", "digest"} <= pack.keys():
+        if not isinstance(pack, dict) or not all(isinstance(pack.get(k), str) for k in ("id","digest")):
             continue
         root = f"{_PACKS.as_posix()}/{pack['id']}/{pack['digest']}"
         roots.add(root)
@@ -218,6 +238,11 @@ def _pack_directories(target: Path) -> set[str]:
         if not pack.is_dir() or pack.is_symlink():
             continue
         for version in pack.iterdir():
-            if version.is_dir() and not version.is_symlink():
+            # Upgrading a pinned snapshot removes files and leaves empty directories.
+            if (
+                version.is_dir()
+                and not version.is_symlink()
+                and any(path.is_symlink() or not path.is_dir() for path in version.rglob("*"))
+            ):
                 found.add(f"{_PACKS.as_posix()}/{pack.name}/{version.name}")
     return found

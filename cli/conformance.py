@@ -8,11 +8,14 @@ from dataclasses import replace
 from pathlib import Path
 
 from . import check_adapters as adapters
+from . import feature_artifacts
 from .check_models import CheckContext, CheckSpec, Identity, State
 from .check_runner import CheckRegistry, CheckReport, run_checks
+from .features import list_user_features
 from .pack_loading import PackError
 from .pack_store import locked_check_requirements
 from .profiles import load_profile
+from .project_settings import declares_delivery, project_settings
 from .schema_validation import DocumentError, content_digest
 
 
@@ -98,6 +101,31 @@ def inspect_repository(
         "Verify selected installed resources without executing controls",
         ".govkit/profile.yaml",
     )
+    if profile and declares_delivery(profile):
+        settings = project_settings(target)
+        if settings.delivery:
+            directory = target / "features"
+            if directory.is_symlink() or not directory.is_dir():
+                raise ValueError("Restore the features/ directory before inspection")
+            add(
+                "govkit:delivery",
+                adapters.delivery_check,
+                True,
+                "Check defect records and architecture experiments",
+                ".govkit/profile.yaml",
+            )
+            for feature in list_user_features(directory):
+                for key, required, check in feature_artifacts.checks(
+                    target, feature.name, settings.capabilities, settings.facts.project_type
+                ):
+                    add(
+                        f"{key}[{feature.name}]",
+                        check,
+                        required,
+                        "Feature artifacts selected by the delivery profile",
+                        ".govkit/profile.yaml",
+                        (f"features/{feature.name}",),
+                    )
     legacy = (
         ("legacy:doctor", adapters.doctor_check),
         ("legacy:features", adapters.feature_check),

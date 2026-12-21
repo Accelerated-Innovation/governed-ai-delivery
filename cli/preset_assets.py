@@ -53,6 +53,29 @@ def _tree(root: Path, folder: str):
             )
 
 
+def _profile_guidance(data: bytes) -> bytes:
+    """Bind bundled agent instructions to the same authority source as the CLI."""
+    if b".govkit/marker.json" not in data:
+        return data
+    return (
+        data.replace(b".govkit/marker.json", b".govkit/profile.yaml")
+        .replace(b"or the file is missing or has no", b"or the verified profile has no")
+        .replace(
+            b"Read `authority.source`",
+            b"Stop if `govkit pack verify --target .` fails. Read `authority.source`",
+        )
+        .replace(
+            b"> **This applies only if",
+            b"> Stop if `govkit pack verify --target .` fails.\n> **This applies only if",
+        )
+        .replace(
+            b"`level`, `options.type`, and `options.ci`",
+            b"`capabilities`, `repository.project_type`, and `integrations.ci`",
+        )
+        .replace(b"`type: ui-nextjs`", b"`repository.project_type: ui-nextjs`")
+    )
+
+
 class _Projection:
     """Build an ordinary manifest with explicit destinations and typed native skills."""
 
@@ -80,7 +103,9 @@ class _Projection:
             {"path": folder, "install_as": name, "project_types": [kind]}
         )
         for suffix, data in _tree(root, src):
-            self.payload[f"{folder}/{suffix}"] = data
+            self.payload[f"{folder}/{suffix}"] = (
+                _profile_guidance(data) if suffix == "SKILL.md" else data
+            )
 
     def compile(self):
         self.payload["manifest.yaml"] = (canonical_json(self.manifest) + "\n").encode()
@@ -146,7 +171,7 @@ def _delivery_assets(groups, context, target, layers, keywords):
         if isinstance(content, tuple):
             groups[owner].skill(*content, kind)
         else:
-            text = expand_rule_template(content.decode("utf-8"), layers)
+            text = expand_rule_template(_profile_guidance(content).decode("utf-8"), layers)
             groups[owner].add("rules/" + dest, expand_pii_keywords(text, keywords).encode())
     if _DELIVERY in groups:
         policy = "governance/approval_policy.yaml"
@@ -206,6 +231,18 @@ def bind_catalog(
     for pack in catalog:
         if pack.asset_set and pack.id in groups:
             pack = groups[pack.id].compile()
+        elif (
+            _DELIVERY in groups
+            and pack.id == "gherkin-delivery"
+            and pack.root == paths.EXTENSION_PACKS_DIR / pack.id
+        ):
+            # Pin the adapted instructions themselves, so a future renderer
+            # cannot reinterpret an existing lock or a manual selection.
+            payload = {
+                f.path: _profile_guidance(f.content) if f.path.endswith("/SKILL.md") else f.content
+                for f in pack.files
+            }
+            pack = load_pack(pack.root, source_kind="bundled", _payload=payload)
         elif (
             use_optional
             and pack.id == "llm-evaluation"

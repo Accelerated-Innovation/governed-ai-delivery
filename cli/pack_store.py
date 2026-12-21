@@ -367,7 +367,7 @@ def _read_lock(target: Path):
         Version(document["govkit_version"])
     except InvalidVersion as exc:
         raise PackError("Invalid GovKit version in pack lock") from exc
-    profile = parse_profile(document["profile"], preview_pdg=True)
+    profile = parse_profile(document["profile"])
     catalog = []
     for entry in document["packs"]:
         root = f".govkit/packs/{entry['id']}/{entry['digest']}"
@@ -684,7 +684,7 @@ def _verify_lock_snapshot(
     target = target.absolute()
     try:
         lock, files, _ = _read_lock(target)
-        profile = load_profile(_destination(target, _PROFILE), preview_pdg=True)
+        profile = load_profile(_destination(target, _PROFILE))
         if profile.digest != lock["profile_digest"]:
             raise PackError("Accepted profile changed; preview and apply its pack plan")
         decisions = []

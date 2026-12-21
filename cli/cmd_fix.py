@@ -28,7 +28,8 @@ from pathlib import Path
 
 from . import paths
 from .fixes import FIX_RECORD_FILE, FIX_RECORD_SKELETON, FIXES_DIR
-from .marker import read_govkit_marker, warn_legacy_deprecation
+from .marker import warn_legacy_deprecation
+from .project_settings import command_settings
 
 # Mirrors the schema's `id` pattern. Checked here so a bad id fails at creation
 # rather than producing a record that can never validate.
@@ -45,12 +46,12 @@ def cmd_fix_init(args: argparse.Namespace) -> None:
         print(f"Error: target directory '{target}' does not exist.", file=sys.stderr)
         sys.exit(1)
 
-    stored = read_govkit_marker(target) or {}
+    settings = command_settings(target, level=args.level)
     if args.level:
         warn_legacy_deprecation()
 
     # Level gate next, before any other check — mirrors cmd_init.
-    level = args.level or stored.get("level") or "3"
+    level = settings.legacy_level(args.level)
     if level == "3":
         print(
             "Error: 'govkit fix init' requires Level 4 (Spec-Driven Add-On) or higher.\n"
@@ -73,6 +74,9 @@ def cmd_fix_init(args: argparse.Namespace) -> None:
 
     record_dir = target / FIXES_DIR / fix_id
     record_path = record_dir / FIX_RECORD_FILE
+    if (target / FIXES_DIR).is_symlink() or record_dir.is_symlink() or record_path.is_symlink():
+        print("Error: unsafe fix destination")
+        sys.exit(1)
     if record_path.exists():
         print(f"Error: fix record '{fix_id}' already exists at {record_path}")
         sys.exit(1)

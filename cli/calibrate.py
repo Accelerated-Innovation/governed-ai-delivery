@@ -11,7 +11,8 @@ PR 5. Walks the 9-step checklist from plan Section 7. Two modes:
   - --non-interactive: emits the checklist as a markdown todo file (for
     CI bootstraps and new repos where the team fills it in later)
 
-Decisions land in `.govkit/marker.json` under `calibration.decisions[]`,
+Delivery profiles record decisions separately in `.govkit/calibration.json`.
+Legacy decisions land in `.govkit/marker.json` under `calibration.decisions[]`,
 and per-assumption `calibrated_at` / `calibrated_against_overlay_version`
 fields are set so doctor's D010 can age them out properly.
 
@@ -30,6 +31,7 @@ from pathlib import Path
 from .agent_layout import AGENT_LAYOUTS
 from .compat import is_ui_type
 from .marker import read_govkit_marker, write_govkit_marker
+from .project_settings import command_settings
 from .stack_select import STACK_ID_ASSUMPTION
 
 # ---------------------------------------------------------------------------
@@ -117,28 +119,31 @@ def build_checklist(target: Path, marker: dict) -> list[CalibrationStep]:
 
     steps: list[CalibrationStep] = []
 
-    # 1. Marker — confirm agent/level/type/stack/ci
-    steps.append(CalibrationStep(
-        id="step.marker",
-        title="Installed configuration",
-        description="Confirm agent, level, type, stack, and CI selection.",
-        file_path=".govkit/marker.json",
-        installed_summary=(
-            f"agent={agent} level={marker.get('level')} "
-            f"type={type_value} ci={options.get('ci')} "
-            f"stack={(stack or {}).get('id', '(none)')}"
-        ),
-        detected_value=(
-            f"inferred_stack={inferred_stack} ({inferred_conf})"
-            if inferred_stack else None
-        ),
-        suggestion=(
-            "If the values above don't match your repo, re-run `govkit apply` "
-            "with the right flags. The stack can be swapped with "
-            "`govkit stack apply <id>` without a full re-apply."
-        ),
-        assumption_id=STACK_ID_ASSUMPTION,
-    ))
+    # 1. Confirm the installed configuration.
+    delivery = "capabilities" in marker
+    level = "" if delivery else f"level={marker.get('level')} "
+    steps.append(
+        CalibrationStep(
+            id="step.profile" if delivery else "step.marker",
+            title="Installed configuration",
+            description="Confirm agent, type, stack, and CI selection.",
+            file_path=".govkit/profile.yaml" if delivery else ".govkit/marker.json",
+            installed_summary=(
+                f"agent={agent} {level}"
+                f"type={type_value} ci={options.get('ci')} "
+                f"stack={(stack or {}).get('id', '(none)')}"
+            ),
+            detected_value=(
+                f"inferred_stack={inferred_stack} ({inferred_conf})" if inferred_stack else None
+            ),
+            suggestion=(
+                "If the values above don't match your repo, re-run `govkit apply` "
+                "with the right flags. The stack can be swapped with "
+                "`govkit stack apply <id>` without a full re-apply."
+            ),
+            assumption_id=STACK_ID_ASSUMPTION,
+        )
+    )
 
     # 2. TECH_STACK.md
     steps.append(CalibrationStep(
@@ -155,7 +160,7 @@ def build_checklist(target: Path, marker: dict) -> list[CalibrationStep]:
         ),
         suggestion=(
             "Confirm the language version, framework choice, and approved "
-            "library versions match your repo. If level < 5, strip any "
+            "library versions match your repo. If model checks are absent, remove unused "
             "LLM-specific sections (LiteLLM, DeepEval, NeMo Guardrails)."
         ),
         assumption_id=STACK_ID_ASSUMPTION,
@@ -298,15 +303,13 @@ def build_checklist(target: Path, marker: dict) -> list[CalibrationStep]:
     else:
         testing_path = f"{arch}/TESTING.md"
         testing_suggestion = (
-            "Confirm unit / mocking / BDD frameworks. If your team does not "
-            "practise BDD, set the BDD framework to 'none' in TESTING.md "
-            "and add `bdd: none` to .govkit/marker.json's options when "
-            "L4 validation arrives."
+            "Confirm unit, mocking and BDD frameworks in TESTING.md. "
+            "Check how the team runs each approved scenario."
         )
     steps.append(CalibrationStep(
         id="step.testing",
         title="Testing framework + BDD policy",
-        description="Unit framework, mocking, BDD framework (or 'none' to disable L4 BDD gate).",
+        description="Unit framework, mocking, BDD framework.",
         file_path=testing_path,
         installed_summary=(
             f"per stack overlay {stack.get('id', '(none)')}"
@@ -380,7 +383,7 @@ def build_checklist(target: Path, marker: dict) -> list[CalibrationStep]:
             ", ".join(profile.detected_ci) or None
         ),
         suggestion=(
-            "Confirm the marker's `ci` value matches the CI platform actually "
+            "Confirm the installed `ci` value matches the CI platform actually "
             "running in this repo. `govkit doctor` D003/D004 surface mismatches."
         ),
         assumption_id="ci.platform",
@@ -410,7 +413,7 @@ def build_checklist(target: Path, marker: dict) -> list[CalibrationStep]:
 # ---------------------------------------------------------------------------
 
 
-def render_checklist_markdown(steps: list[CalibrationStep]) -> str:
+def render_checklist_markdown(steps: list[CalibrationStep], *, delivery=False) -> str:
     """Render the checklist as a standalone markdown file (non-interactive mode).
 
     Output is plain markdown so it can live alongside GOVKIT_SETUP_REVIEW.md
@@ -429,6 +432,11 @@ def render_checklist_markdown(steps: list[CalibrationStep]) -> str:
         "`calibration.decisions[]`.",
         "",
     ]
+    if delivery:
+        lines[-2] = (
+            "Review each step with the team. Run `govkit calibrate` to record "
+            "decisions in `.govkit/calibration.json`."
+        )
     for i, step in enumerate(steps, start=1):
         lines.append(f"## {i}. {step.title}")
         lines.append("")
@@ -497,7 +505,8 @@ def _filter_steps_by_only(
 def _calibrate_one(target: Path, args: argparse.Namespace, multi: bool) -> None:
     """Calibrate a single target. Returns early on missing marker / empty
     --only filter without raising so the monorepo loop can continue."""
-    marker = read_govkit_marker(target)
+    settings = command_settings(target)
+    marker = settings.diagnostics()
     if marker is None:
         if not _calibrate_from_profile(target, args) and not multi:
             sys.exit(1)
@@ -521,7 +530,13 @@ def _calibrate_one(target: Path, args: argparse.Namespace, multi: bool) -> None:
         )
         return
 
-    if getattr(args, "non_interactive", False):
+    if settings.delivery:
+        try:
+            _calibrate_delivery(target, settings, steps, getattr(args, "non_interactive", False))
+        except (ValueError, OSError) as exc:
+            print(f"Error: cannot update calibration: {exc}", file=sys.stderr)
+            sys.exit(1)
+    elif getattr(args, "non_interactive", False):
         _run_non_interactive(target, steps)
     else:
         _run_interactive(target, marker, steps)
@@ -752,8 +767,7 @@ def _apply_decisions(
     return updated
 
 
-def _run_interactive(target: Path, marker: dict, steps: list[CalibrationStep]) -> None:
-    """Walk each step, collect a decision, then persist."""
+def _collect_decisions(target: Path, steps: list[CalibrationStep]) -> list[CalibrationDecision]:
     print(f"\nCalibrating {target}")
     print(f"  {len(steps)} step(s) to walk. {_PROMPT_HELP.strip()}\n")
 
@@ -762,7 +776,7 @@ def _run_interactive(target: Path, marker: dict, steps: list[CalibrationStep]) -
     for i, step in enumerate(steps, start=1):
         choice = _prompt_step(step, i, len(steps))
         if choice == "quit":
-            print("  quit — no marker update.")
+            print("  quit — no calibration update.")
             quit_early = True
             break
         decisions.append(CalibrationDecision(
@@ -772,8 +786,15 @@ def _run_interactive(target: Path, marker: dict, steps: list[CalibrationStep]) -
         ))
 
     if quit_early or not decisions:
-        return
+        return []
 
+    return decisions
+
+
+def _run_interactive(target: Path, marker: dict, steps: list[CalibrationStep]) -> None:
+    decisions = _collect_decisions(target, steps)
+    if not decisions:
+        return
     now_iso = datetime.now(timezone.utc).isoformat()
     steps_by_id = {s.id: s for s in steps}
     updated = _apply_decisions(marker, decisions, steps_by_id, now_iso)
@@ -811,3 +832,95 @@ def _run_interactive(target: Path, marker: dict, steps: list[CalibrationStep]) -
         f"{summary['needs-review']} needs-review, "
         f"{summary['skip']} skipped."
     )
+
+
+_CALIBRATION = ".govkit/calibration.json"
+
+
+def _read_calibration(data: bytes | None) -> list[dict]:
+    import json
+
+    if data is None:
+        return []
+    record = json.loads(data)
+    if isinstance(record, dict) and record.get("schema_version") == 1:
+        decisions = record.get("decisions")
+        if isinstance(decisions, list) and all(
+            isinstance(d, dict)
+            and isinstance(d.get("step_id"), str)
+            and isinstance(d.get("stack"), dict)
+            and d.get("decision") in {"confirm", "needs-review", "skip"}
+            for d in decisions
+        ):
+            return decisions
+    raise ValueError(f"Reconcile {_CALIBRATION} before recording decisions")
+
+
+def stale_decisions(target: Path, stack: dict) -> list[str]:
+    """Only the latest decision for each step can clear an earlier review."""
+    from .pack_store import _existing
+
+    latest = {
+        d["step_id"]: d
+        for d in _read_calibration(_existing(target, _CALIBRATION))
+        if d["decision"] != "skip"
+    }
+    return sorted(
+        key for key, d in latest.items() if d["stack"] != stack or d["decision"] == "needs-review"
+    )
+
+
+def _calibrate_delivery(target, settings, steps, non_interactive):
+    """Keep team decisions outside the lock. Never rewrite pack-owned rules or skills."""
+    from dataclasses import asdict
+
+    import yaml
+
+    from .pack_store import PackOperation, _existing, write_operations
+    from .project_settings import project_settings
+    from .schema_validation import canonical_json, parse_document
+    from .skill_context import build_skill_context_from_facts
+
+    context_path = ".govkit/skill_context.yaml"
+    before = _existing(target, context_path)
+    prior_context = parse_document(before) if before is not None else {}
+    if not isinstance(prior_context, dict):
+        raise ValueError("Reconcile skill_context.yaml before calibrating")
+    stack = settings.diagnostics()["stack"]
+    operations = []
+    if non_interactive:
+        path = "GOVKIT_CALIBRATION_CHECKLIST.md"
+        original = _existing(target, path)
+        content = render_checklist_markdown(steps, delivery=True)
+        if stale := stale_decisions(target, stack):
+            content += "\nReview these decisions again — " + ", ".join(stale) + "\n"
+        output = content.encode()
+    else:
+        path = _CALIBRATION
+        original = _existing(target, path)
+        history = _read_calibration(original)
+        decisions = _collect_decisions(target, steps)
+        if not decisions:
+            return
+        history.extend({**asdict(d), "stack": stack} for d in decisions)
+        output = (canonical_json({"schema_version": 1, "decisions": history}) + "\n").encode()
+    operations.append(
+        PackOperation(path, "update" if original else "create", original, output, "team")
+    )
+    context = {**prior_context, **build_skill_context_from_facts(target, settings.facts)}
+    operations.append(
+        PackOperation(
+            context_path,
+            "update" if before else "create",
+            before,
+            yaml.safe_dump(context, sort_keys=False).encode(),
+            "govkit",
+        )
+    )
+
+    def recheck():
+        if project_settings(target) != settings:
+            raise ValueError("Project settings changed during calibration. Run again.")
+
+    write_operations(target, operations, recheck=recheck)
+    print(f"  {len(steps)} step(s) written to {path}. Refreshed {context_path}.")

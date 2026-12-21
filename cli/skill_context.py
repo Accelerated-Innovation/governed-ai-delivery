@@ -9,7 +9,7 @@ PR 5 shipped the writer. PR 6a adds the typed loader and wires apply /
 stack apply / calibrate to all keep the file fresh. Skill consumers
 (PR 6b/c) read via `load_skill_context(target) -> SkillContext`.
 
-The file lives at .govkit/skill_context.yaml alongside marker.json.
+The file lives at .govkit/skill_context.yaml beside the profile or legacy marker.
 """
 
 from __future__ import annotations
@@ -444,9 +444,8 @@ def _authority_facts(marker: dict) -> dict:
 def authority_source(marker: dict) -> str:
     """The authority opt-in a marker records: `none` or `pdg`.
 
-    The marker is the one source (#296). The `authority` block this module
-    writes to skill_context.yaml is a copy of it, and `govkit doctor` (D021)
-    compares the two.
+    D021 checks the derived copy against the verified project settings
+    or the legacy marker. Publication does not imply authority.
     """
     return _authority_facts(marker)["source"]
 
@@ -518,12 +517,7 @@ def build_skill_context_from_facts(
         # leaves its tokens unexpanded and doctor flags them.
         "docs_area": TYPE_AREA.get(facts.project_type, ""),
         "llm": facts.llm,
-        # A copy of the marker's opt-in, as it stood when this file was
-        # written. Agent guidance reads the marker itself (#296): a project
-        # that opts in by editing the marker would otherwise plan as though
-        # nothing applied until its next upgrade. Always present, so a
-        # reader can tell "copied, and the answer was none" from a context
-        # file written before the field existed.
+        # A derived copy for skills. Authority checks read the source settings.
         "authority": facts.authority,
         "pii": _pii_facts(target),
         "extensions": _extension_facts(target),

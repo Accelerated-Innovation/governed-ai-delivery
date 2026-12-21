@@ -28,7 +28,7 @@ from .install_common import (
     stop_on_unreadable_pack_lock,
 )
 from .manifest import load_manifest, resolve_variant_files
-from .marker import _compare_version, read_govkit_marker, write_govkit_marker
+from .marker import _compare_version, write_govkit_marker
 from .overlay import apply_overlay, load_overlay
 
 
@@ -133,7 +133,22 @@ def cmd_upgrade(args: argparse.Namespace) -> None:
         print(f"Error: target directory '{target}' does not exist.")
         sys.exit(1)
 
-    stored = read_govkit_marker(target)
+    from .project_settings import command_settings
+
+    settings = command_settings(target)
+    if settings.delivery:
+        from .preset_install import refresh_delivery
+
+        try:
+            if getattr(args, "migrate_levels", False):
+                raise ValueError("--migrate-levels requires a legacy marker")
+            refresh_delivery(target, settings)
+        except (OSError, ValueError) as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            sys.exit(1)
+        return
+
+    stored = settings.marker
     if not stored:
         print("Error: no .govkit marker found. Run 'govkit apply' first.")
         sys.exit(1)

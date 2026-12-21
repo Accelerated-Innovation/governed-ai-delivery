@@ -14,7 +14,8 @@ from pathlib import Path
 from . import paths
 from .compat import validate_level_type
 from .fs import copy_entry
-from .marker import read_govkit_marker, warn_legacy_deprecation
+from .marker import warn_legacy_deprecation
+from .project_settings import ProjectSettings, command_settings
 
 # The starter each marker options.type implies. The apply-time type choice is
 # recorded precisely so later commands need no re-specification; a data repo
@@ -82,16 +83,54 @@ def _resolve_starter_dir(starter_type: str, level: str) -> Path:
     return bundled / f"starter_{slug}"
 
 
+def _copy_pinned_starter(
+    target: Path, destination: Path, settings: ProjectSettings, starter: str
+) -> str:
+    """Copy only the locked starter files, ignoring any untracked neighbors."""
+    from .pack_store import PackOperation, _existing, write_operations
+    from .project_settings import project_settings
+    from .schema_validation import content_digest
+
+    model = "genai-operations" in settings.capabilities and starter in ("backend", "cli")
+    owner = "genai-operations" if model else "delivery-assurance"
+    name = f"starter_{_starter_dir_slug(starter)}" + ("_l5" if model else "")
+    prefix = f"/features/{name}/"
+    operations = []
+    try:
+        for path, digest in settings.lock["files"].items():
+            if settings.lock["owners"][path] != owner or prefix not in path:
+                continue
+            data = _existing(target, path)
+            if data is None or content_digest(data) != digest:
+                raise ValueError(f"Restore {name} and run govkit pack verify.")
+            output = destination / path.split(prefix, 1)[1]
+            operations.append(
+                PackOperation(output.relative_to(target).as_posix(), "create", None, data, "team")
+            )
+        if not operations:
+            raise ValueError(f"No pinned {name} template. Run govkit pack verify.")
+
+        def recheck():
+            if destination.exists() or project_settings(target) != settings:
+                raise ValueError("The project changed. Review the destination and retry.")
+
+        write_operations(target, operations, recheck=recheck)
+    except (ValueError, OSError) as exc:
+        print(f"Error: {exc}")
+        sys.exit(1)
+    return name
+
+
 def cmd_init(args: argparse.Namespace) -> None:
     """Create a new feature folder from the appropriate starter template."""
     target = Path(args.target).resolve()
 
-    stored = read_govkit_marker(target) or {}
+    settings = command_settings(target, level=args.level)
     if args.level:
         warn_legacy_deprecation()
 
     # Determine level early so we can gate L3 before any other checks.
-    level = args.level or stored.get("level") or "3"
+    level = settings.legacy_level(args.level)
 
     if level == "3":
         print(
@@ -110,23 +149,36 @@ def cmd_init(args: argparse.Namespace) -> None:
 
     feature_name = args.feature
     feature_dir = features_dir / feature_name
-    if feature_dir.exists():
+    if (
+        features_dir.is_symlink()
+        or feature_dir.name != feature_name
+        or feature_name in (".", "..")
+        or (settings.delivery and feature_name.startswith((".", "starter_")))
+    ):
+        print("Error: choose a single user feature directory inside features/.")
+        sys.exit(1)
+    if feature_dir.exists() or feature_dir.is_symlink():
         print(f"Error: feature '{feature_name}' already exists at {feature_dir}")
         sys.exit(1)
 
-    marker_type = (stored.get("options") or {}).get("type")
-    starter_type = args.starter or _prompt_starter_type(_default_starter_type(marker_type))
-    starter_dir = _resolve_starter_dir(starter_type, level)
-
-    if not starter_dir.exists():
-        print(f"Error: starter template not found at {starter_dir}")
-        sys.exit(1)
-
-    if starter_type == "data":
-        validate_level_type(level, "data", context_flag="--starter")
-
-    copy_entry(starter_dir, feature_dir)
-    print(f"\nCreated feature '{feature_name}' from {starter_dir.name} (level {level})")
+    if settings.delivery:
+        starter_type = _default_starter_type(settings.facts.project_type)
+        if args.starter and args.starter != starter_type:
+            print(f"Error: the accepted project type requires --starter {starter_type}")
+            sys.exit(1)
+        name = _copy_pinned_starter(target, feature_dir, settings, starter_type)
+        print(f"Created feature '{feature_name}' from {name}")
+    else:
+        marker_type = settings.facts.project_type
+        starter_type = args.starter or _prompt_starter_type(_default_starter_type(marker_type))
+        starter_dir = _resolve_starter_dir(starter_type, level)
+        if not starter_dir.exists():
+            print(f"Error: starter template not found at {starter_dir}")
+            sys.exit(1)
+        if starter_type == "data":
+            validate_level_type(level, "data", context_flag="--starter")
+        copy_entry(starter_dir, feature_dir)
+        print(f"\nCreated feature '{feature_name}' from {starter_dir.name} (level {level})")
     print(f"  Location: {feature_dir}")
     print("\nNext steps:")
     print(f"  1. Edit {feature_dir / 'acceptance.feature'} — write your Gherkin scenarios")
@@ -135,12 +187,13 @@ def cmd_init(args: argparse.Namespace) -> None:
     if starter_type in ("ui-react", "ui-angular", "ui-nextjs"):
         print(f"  3. Edit {feature_dir / 'design.md'} — define screens, states, and brand use")
         next_step = 4
-    agent = stored.get("agent")
-    for offset, skill in enumerate(_next_skills(starter_type, level)):
+    agent = settings.agent
+    model = "genai-operations" in settings.capabilities if settings.delivery else level == "5"
+    for offset, skill in enumerate(_next_skills(starter_type, model)):
         print(f"  {next_step + offset}. Run {_skill_invocation(agent, skill, feature_name)}")
 
 
-def _next_skills(starter_type: str, level: str) -> tuple[str, str]:
+def _next_skills(starter_type: str, model: bool) -> tuple[str, str]:
     """The installed skills a new feature runs next, by area and level.
 
     UI installs have their own preflight and planning skills and no GenAI
@@ -148,7 +201,7 @@ def _next_skills(starter_type: str, level: str) -> tuple[str, str]:
     """
     if starter_type in ("ui-react", "ui-angular", "ui-nextjs"):
         return ("govkit-ui-architecture-preflight", "govkit-ui-spec-planning")
-    if level == "5":
+    if model:
         return ("govkit-architecture-preflight", "govkit-genai-preflight")
     return ("govkit-architecture-preflight", "govkit-spec-planning")
 
@@ -169,7 +222,7 @@ def register(subparsers) -> None:
     p.add_argument("--target", default=".",
                    help="Path to the target project root (default: current directory)")
     p.add_argument("--starter", choices=["backend", "cli", "ui-react", "ui-angular", "ui-nextjs", "data"], default=None,
-                   help="Starter template type (default: prompted)")
+                   help="Starter type (from the delivery profile, otherwise prompted)")
     p.add_argument("--level", choices=["3", "4", "5"], default=None,
-                   help="Maturity level (default: read from .govkit or 4)")
+                   help="Override the level for a legacy installation")
     p.set_defaults(func=cmd_init)

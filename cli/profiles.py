@@ -173,7 +173,7 @@ def _maintenance(data: dict) -> MaintenancePolicy:
     )
 
 
-def parse_profile(document: dict, *, preview_pdg: bool = False) -> ProjectProfile:
+def parse_profile(document: dict) -> ProjectProfile:
     """Validate the complete desired configuration before constructing typed inputs."""
     document = deepcopy(document)
     _validate(document, "profile")
@@ -185,9 +185,6 @@ def parse_profile(document: dict, *, preview_pdg: bool = False) -> ProjectProfil
             c["id"] == "pdg-integration" for c in document["capabilities"]
         ):
             raise ProfileError("PDG settings require integrations.ci and pdg-integration")
-        # Never let an older runtime silently ignore requested enforcement.
-        if not preview_pdg:
-            raise ProfileError("PDG settings are only supported in the in-memory preset preview")
     policy_data = document["policy"]
     maintenance_data = document.get("maintenance", {})
     _unique(document["capabilities"], "capabilities")
@@ -260,8 +257,8 @@ def parse_profile(document: dict, *, preview_pdg: bool = False) -> ProjectProfil
     )
 
 
-def load_profile(path: Path, *, preview_pdg: bool = False) -> ProjectProfile:
-    return parse_profile(_read_document(path), preview_pdg=preview_pdg)
+def load_profile(path: Path) -> ProjectProfile:
+    return parse_profile(_read_document(path))
 
 
 @dataclass(frozen=True)
@@ -363,7 +360,7 @@ def resolve_profile(
     return ProfileResolution(profile, plan, unknowns, version.GOVKIT_VERSION)
 
 
-def load_resolution(path: Path, *, preview_pdg: bool = False) -> ProfileResolution:
+def load_resolution(path: Path) -> ProfileResolution:
     """Validate and replay a record; serialized output cannot waive policy."""
     data = _read_document(path)
     _validate(data, "resolution")
@@ -376,7 +373,7 @@ def load_resolution(path: Path, *, preview_pdg: bool = False) -> ProfileResoluti
         for p in data["plan"]["proposals"]
     )
     replay = resolve_profile(
-        parse_profile(data["profile"], preview_pdg=preview_pdg),
+        parse_profile(data["profile"]),
         observations=observations,
         proposals=proposals,
     )

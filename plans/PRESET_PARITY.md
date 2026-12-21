@@ -41,7 +41,7 @@ Published wheel SHA-256 is `f01e31cf616efd802a274a94c4a419dd8be31ab388e51f34c348
 - `genai@1` starts with that selection. Add LLM evaluation and GenAI operations, plus LLM application contracts for API and CLI projects. Keep skill-oriented agent architecture opt-in on those projects. Data uses `spec-driven`. A standalone UI omits the stack and both architecture extensions.
 - The proposed policy requires behavior review, Gherkin, non-functional requirements, architecture preflight, tests, evidence and team approval. GenAI adds preflight and model evaluation where applicable. The [seven shared artifact checks and five additions](decisions/0029-feature-artifact-checks.md) are pinned by identifier. The forecast stays advisory. Only explicit executable check requirements belong in `policy.required_checks`.
 - Only complete, explicit, conflict-free choices qualify for unattended setup with the published defaults. Detection, prompts, migration or a changed profile need review. Preserve the team's source references, policy, custom capabilities, pins and checks. Compare prior required checks from the verified lock even when a pack was unpinned.
-- [PDG options](PACK_BASED_PRESETS_PLAN.md#optional-pdg-integration) are independent and additive. Publishing defaults to `false` and authority to `none`. A marker may carry authority forward without enabling publishing. An omitted option preserves an accepted value. Disabling one needs a reviewed profile change. Both options require a CI provider and one `pdg-integration` selection. Positive settings are preview-only until runtime support ships.
+- [PDG options](PACK_BASED_PRESETS_PLAN.md#optional-pdg-integration) are independent and additive. Publishing defaults to `false` and authority to `none`. A marker may carry authority forward without enabling publishing. An omitted option preserves an accepted value. Disabling one needs a reviewed profile change. Both options require a CI provider and one `pdg-integration` selection. The verified profile supplies authority at runtime. Public setup flags follow in Increment 4.
 
 ### Ownership
 
@@ -53,7 +53,7 @@ Published wheel SHA-256 is `f01e31cf616efd802a274a94c4a419dd8be31ab388e51f34c348
 | Project documents, policy, templates and `.govkit/skill_context.yaml` | Preserve team edits and surface collisions. CI templates stay inactive. |
 | `features/` and `GOVKIT_SETUP_REVIEW.md` | Create the feature directory without changing any existing package. Produce the review at the project root. |
 
-At the end of Increment 1, the resolver reported missing providers. Its tests used temporary manifests for `agent-governance`, `delivery-assurance`, `genai-operations` and `pdg-integration`, and a test-only optional evaluator revision. The released `llm-evaluation` still requires `llm-exact-match`. Increment 2 replaced the temporary providers and compared rendered bytes. Increment 3 must exercise the commands without a marker. Public flags and README cutover remain in Increment 4.
+At the end of Increment 1, the resolver reported missing providers. Its tests used temporary manifests for `agent-governance`, `delivery-assurance`, `genai-operations` and `pdg-integration`, and a test-only optional evaluator revision. The released `llm-evaluation` still requires `llm-exact-match`. Increment 2 replaced the temporary providers and compared rendered bytes. Increment 3 exercises the commands without a marker. Public flags and README cutover remain in Increment 4.
 
 ## Verification on the Increment 1 branch
 
@@ -71,11 +71,11 @@ The [catalog adapter](../cli/preset_assets.py) selects the shared assets for the
 | [Delivery assurance](../extensions/delivery-assurance/manifest.yaml) | Approval policy, pinned feature starter and the provider's applicable delivery, evidence and boundary templates. Architecture contracts continue to supply stack documents, templates and schemas. |
 | [GenAI operations](../extensions/genai-operations/manifest.yaml) | Model guidance, applicable operating rules, skills, starters and gates. GenAI retains the Next.js foundation gate and the four Copilot CLI rules. |
 | [LLM evaluation 1.1.0](../extensions/llm-evaluation/manifest-1.1.0.yaml) | GenAI uses the optional exact-match evaluator. Manual evaluation-only profiles retain the published default. Pins and explicit requirements survive. A retained provider cannot silently drop a required check. |
-| [PDG integration](../extensions/pdg-integration/manifest.yaml) | Reporting and authority templates are selected independently. Generated templates pin `govkit~=0.27.0` for the proposed release. Profile-based authority belongs to Increment 3. Keep these templates inactive until a compatible client ships. |
+| [PDG integration](../extensions/pdg-integration/manifest.yaml) | Reporting and authority templates are selected independently. Generated templates pin `govkit~=0.27.0` for the proposed release. Increment 3 adds profile-based authority. Keep these templates inactive until a compatible client ships. |
 
 The [setup service](../cli/preset_install.py) previews policy, profile, resolution, pack content, ownership, context, features directory and setup review together. On acceptance it stages files, repeats the preview, checks destinations before replacing them, writes the lock last and verifies resource integrity and the extension inventory. It makes no network calls and runs no templates or evaluators. The public `apply` path stays on the existing installer until Increment 4.
 
-The [consumer tests](../tests/test_preset_install.py) compare rule hashes and installed destinations to the 0.26.0 reference. One intentional difference applies to the Codex dbt staging rule on both CI providers. The new managed-block hash covers the final text after keyword expansion. The old installer hashed the unexpanded template. Only that hash line differs.
+The [consumer tests](../tests/test_preset_install.py) compare rule hashes and installed destinations to the 0.26.0 reference. At Increment 2 one intentional difference applied to the Codex dbt staging rule on both CI providers. The new managed-block hash covers the final text after keyword expansion. The old installer hashed the unexpanded template. Only that hash line differs.
 
 ### Recovery after a failed or interrupted setup
 
@@ -88,3 +88,37 @@ The [consumer tests](../tests/test_preset_install.py) compare rule hashes and in
 - In a temporary runtime-only environment, the built wheel installed all 90 spec-driven and 78 GenAI configurations. The second preview of each had no pending writes. The API and CLI GenAI inventory verifies the four LLM contracts. Standalone UIs omit both architecture extensions.
 - The candidate verified a lock created by the published 0.26.0 wheel. That older client rejected both new locks at the unknown renderer. The public preset still produced its Level 4 marker.
 - Both presets, both providers and all four PDG selections were exercised offline. Tests also cover existing documents, managed blocks, modified skills, unsafe paths, stale sources and destinations, and a failure just before lock publication.
+
+
+## Increment 3 marker-free delivery
+
+[Project settings](../cli/project_settings.py) read the verified profile, resolution and lock for a delivery installation. Legacy commands retain their existing marker path. A partial custom profile still gets lightweight calibration. Reconcile conflicting settings before changing a project. Restore missing or changed metadata and owned resources together, then run `govkit pack verify --target .`. A level override cannot reduce a delivery profile's checks.
+
+| Operation | What to verify |
+|---|---|
+| `init` and `fix init` | The project type selects the pinned starter without prompting. Validation and repository conformance each reject a broken fix when there are no features. |
+| `validate` and `conform` | Full and scoped validation share seven feature checks with conformance. LLM evaluation adds five checks. Conformance reports forecasts as advisory. Defects, approval policies, extensions and experiments retain separate checks. |
+| `calibrate` and `stack apply` | Non-interactive calibration produces the checklist. Interactive calibration records the team's decisions in `.govkit/calibration.json`. FastAPI has nine decisions. A stack change refreshes skill context and doctor reports stale decisions as D023. |
+| `upgrade` and `evidence` | The accepted selection, custom requirements, policy, tokens, reviewed criteria and evidence files survive refresh. A changed Git tree makes earlier evidence stale. Rerun the tests and record results for the new tree. |
+| PDG | The verified profile supplies the opt-in to both authority commands, doctor and agent guidance. D021 reports a stale authority copy. Reporting alone leaves authorization off. The trusted gate still needs `--require-authority --enforce`. |
+
+The [pinned handoff cases](../governance/fixtures/evaluation-v2/expected.json) run through both presets. A deterministic feature is valid on either. A model or mixed feature on a fresh `spec-driven` install reports the missing `llm-evaluation` capability and leaves the feature untouched. The GenAI tests withhold each required result or fail it independently. The [tests](../tests/test_preset_delivery.py) use local Git repositories and a graph double. They do not post results, issue approvals or run models.
+
+Two changes to agent guidance are intentional. The preset copies read `.govkit/profile.yaml` and stop on failed pack verification. The [resource tests](../tests/test_preset_install.py) account for those exact edits and the corresponding managed-block hashes before comparing the remaining rule text to the published release.
+
+### Reproduce the delivery comparison
+
+Use an isolated environment with only the candidate wheel and its runtime dependencies. Run these from the checkout, replacing `$wheel_python` with that environment's Python. The [comparison](../tests/wheel_preset_delivery_smoke.py) uses the internal preset installer and invokes the real commands on temporary targets. The public `apply` command and version number remain unchanged.
+
+```bash
+"$wheel_python" -I tests/wheel_preset_delivery_smoke.py
+"$wheel_python" -I tests/wheel_pack_smoke.py
+```
+
+For a narrower check, pass one or more quoted case keys after the first script name, for example `'claude-code|api|4|github|python-fastapi'`. The level in a key identifies a published reference case. The new installation has no marker.
+
+### Increment 3 verification
+
+- In the runtime-only wheel comparison, all 90 spec-driven and 78 GenAI installations matched the published starter selection, checklist headings, doctor finding codes and command exit statuses. Each upgraded with a verified lock and extension inventory. The empty fixtures retain D001 for unmatched rule globs and D008 where the project has no model SDK.
+- The pack smoke test covered all 13 providers, 37 supported installations and two unsupported agent selections. Wheel checks also passed for setup on new and existing projects, conformance controls, migration, evidence, authority and baselines.
+- The end-to-end suite passed 269 tests. It skipped 48 cases requiring unavailable Java, .NET or Go tooling and one agent-specific case. The public installer and guided migration tests for the new presets remain in Increment 4.

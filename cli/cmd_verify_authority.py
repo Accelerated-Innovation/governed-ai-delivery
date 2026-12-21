@@ -6,7 +6,7 @@
 """govkit verify-authority — is this contract currently authorized by the PDG?
 
 **Opt-in, and off by default.** GovKit is open source and most projects using
-it have no PDG. `.govkit/marker.json` records `authority.source`, absent
+it have no PDG. The verified profile or legacy marker records `authority.source`, absent
 meaning `none`, and a project in that state gets *not applicable* — not a
 failure, not a warning, not a degraded mode. The question does not arise, and
 everything local still works: `govkit validate-contract` answers whether the
@@ -74,17 +74,15 @@ def _authority(target: Path) -> dict:
     untouched and AIPOS enforcement stays an explicit adoption rather than a
     reinterpretation of what someone already had.
     """
-    marker = target / ".govkit" / "marker.json"
-    if not marker.is_file():
-        return {"source": "none"}
-    # Read directly rather than through the migrating marker reader, but the
-    # marker is still a deprecated legacy input (#149).
-    warn_legacy_deprecation()
+    from .project_settings import SettingsError, project_settings
+
     try:
-        data = json.loads(marker.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as unreadable:
-        raise MarkerUnreadable(f"{marker} could not be read: {unreadable}") from unreadable
-    return data.get("authority") or {"source": "none"}
+        settings = project_settings(target)
+    except SettingsError as exc:
+        raise MarkerUnreadable(str(exc)) from exc
+    if settings.marker is not None:
+        warn_legacy_deprecation()
+    return settings.facts.authority
 
 
 def cmd_verify_authority(args: argparse.Namespace) -> None:
@@ -107,14 +105,14 @@ def cmd_verify_authority(args: argparse.Namespace) -> None:
             # field.
             print(
                 "expected this project to verify against a PDG "
-                "(--require-authority), but .govkit/marker.json does not set "
+                "(--require-authority), but project settings do not set "
                 "authority.source = pdg",
                 file=sys.stderr,
             )
             sys.exit(1)
         print(
             "not applicable: this project does not verify against a PDG "
-            "(.govkit/marker.json has no authority.source = pdg).\n"
+            "(project settings have no authority.source = pdg).\n"
             "`govkit validate-contract` still checks the spec against its approved "
             "revision, which needs no PDG."
         )

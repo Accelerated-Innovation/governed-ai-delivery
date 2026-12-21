@@ -20,7 +20,9 @@ from cli.version import GOVKIT_VERSION
 
 assert Path(pack_loading.__file__).is_relative_to(sys.prefix)
 catalog = pack_loading.bundled_catalog()
-assert {p.id for p in catalog} == {
+projected = {"agent-governance", "delivery-assurance", "genai-operations", "pdg-integration"}
+assert {p.id for p in catalog if p.asset_set} == projected
+assert {p.id for p in catalog} == projected | {
     "application-governance",
     "architecture-contracts",
     "gherkin-delivery",
@@ -59,8 +61,16 @@ for agent, layout in AGENT_LAYOUTS.items():
                 {
                     "schema_version": 1,
                     "source": {"reference": "policy.md", "authority": "accepted"},
-                    "repository": {"id": "wheel-fixture", "project_type": "api"},
-                    "integrations": {"agent": agent},
+                    "repository": {
+                        "id": "wheel-fixture",
+                        "project_type": "api",
+                        **({"stack": "python-fastapi"} if pack.asset_set else {}),
+                    },
+                    "integrations": {
+                        "agent": agent,
+                        **({"ci": "github"} if pack.asset_set else {}),
+                        **({"pdg": {"publishing": True}} if pack.id == "pdg-integration" else {}),
+                    },
                     "capabilities": [{"id": pack.id}],
                     "policy": {"source": {"reference": "policy.md", "authority": "accepted"}},
                 }
@@ -91,8 +101,25 @@ for agent, layout in AGENT_LAYOUTS.items():
                 command + ["apply"] + options, check=True, capture_output=True, text=True
             )
             assert verify_lock(target).ready
+            if pack.asset_set:
+                # These providers bind files only once the project inputs are known.
+                lock = json.loads((target / ".govkit/pack-lock.json").read_text())
+                assert lock["asset_rendering"] == "preset-v1"
+                assert lock["execution"] == "not-run"
+                if pack.id == "pdg-integration":
+                    assert set(lock["project_files"]) == {
+                        "ci/github/baseline.yml",
+                        "ci/github/verification-run.yml",
+                    }
+                elif pack.id == "delivery-assurance":
+                    assert "governance/approval_policy.yaml" in lock["project_files"]
+                    assert any("/features/starter_backend/" in p for p in lock["files"])
+                else:
+                    assert any(not p.startswith(".govkit/") for p in lock["files"])
+                for path in lock.get("project_files", {}):
+                    assert (target / path).is_file()
             # Project files (#352): the wheel's own bytes at the stated destinations.
-            # This profile states no stack, so no stack file is written.
+            # Independent packs keep the original no-stack profile coverage.
             written = {f.install_to: f for f in pack.files if f.written_for("api", None)}
             assert bool(written) is (pack.id == "architecture-contracts"), pack.id
             for destination, resource in written.items():

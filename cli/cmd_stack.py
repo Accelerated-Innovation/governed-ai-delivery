@@ -19,7 +19,7 @@ from .install_common import (
     stop_on_unreadable_pack_lock,
 )
 from .manifest import load_manifest, resolve_variant_files
-from .marker import read_govkit_marker, write_govkit_marker
+from .marker import write_govkit_marker
 from .overlay import apply_overlay, apply_rule_overrides, list_overlays, load_overlay
 from .stack_select import STACK_ID_ASSUMPTION, build_stack_assumption, build_stack_meta
 
@@ -50,7 +50,7 @@ def cmd_stack_list(_args: argparse.Namespace) -> None:
 def cmd_stack_apply(args: argparse.Namespace) -> None:
     """Re-apply a stack overlay over an existing install.
 
-    Requires a .govkit/marker.json to exist (errors otherwise). Honors
+    Refresh verified delivery packs when present. The legacy path honors
     edit-protection — user-edited stack docs are not clobbered without
     --force. Updates the marker's `stack` and `options.stack` fields and
     rewrites GOVKIT_SETUP_REVIEW.md.
@@ -60,7 +60,20 @@ def cmd_stack_apply(args: argparse.Namespace) -> None:
         print(f"Error: target directory '{target}' does not exist.", file=sys.stderr)
         sys.exit(1)
 
-    stored = read_govkit_marker(target)
+    from .project_settings import command_settings
+
+    settings = command_settings(target)
+    if settings.delivery:
+        from .preset_install import refresh_delivery
+
+        try:
+            refresh_delivery(target, settings, stack=args.stack_id)
+        except (OSError, ValueError) as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            sys.exit(1)
+        return
+
+    stored = settings.marker
     if not stored:
         print(
             "Error: no .govkit marker found. Run 'govkit apply' first to "
@@ -157,7 +170,7 @@ def register(subparsers) -> None:
     )
     apply_parser.add_argument(
         "--target", required=True,
-        help="Path to the target project root (must contain a .govkit marker)",
+        help="Path to a project with verified delivery packs or a legacy marker",
     )
     apply_parser.add_argument(
         "--force", action="store_true",

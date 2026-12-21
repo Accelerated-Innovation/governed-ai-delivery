@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import yaml
@@ -14,8 +14,10 @@ from . import pack_store, skill_context, version
 from .extension_inventory import installed_extensions
 from .pack_loading import PackError, bundled_catalog
 from .pack_store import PackOperation, PackPreview, _destination, _existing
-from .preset_selection import PresetPreview
+from .preset_selection import PresetPreview, preview_selection
 from .profile_store import preview_materialization
+from .profiles import parse_profile
+from .project_settings import project_settings, stack_record
 from .schema_validation import DocumentError, canonical_json, parse_document
 
 _PROFILE = ".govkit/profile.yaml"
@@ -30,6 +32,7 @@ class SetupPreview:
     packs: PackPreview
     operations: tuple[PackOperation, ...]
     directories: tuple[str, ...]
+    refresh_digest: str | None = None
 
     @property
     def requires_review(self):
@@ -149,7 +152,9 @@ def _project_extensions(context, resolution):
         )
 
 
-def preview_setup(target: Path, selection: PresetPreview) -> SetupPreview:
+def preview_setup(
+    target: Path, selection: PresetPreview, *, refresh_digest: str | None = None
+) -> SetupPreview:
     """Compose the profile and pack previews without staging even a temporary profile."""
     target = target.absolute()
     if not selection.resolution.ready:
@@ -181,6 +186,17 @@ def preview_setup(target: Path, selection: PresetPreview) -> SetupPreview:
         PackOperation(op.path, op.action, op.before, op.content, "profile")
         for op in metadata.operations
     ]
+    if refresh_digest is not None:
+        prior = project_settings(target)
+        if not prior.delivery or prior.profile.digest != refresh_digest:
+            raise PackError("The installed profile changed. Review the project again.")
+        expected = prior.profile.document
+        if prior.facts.stack_id != profile.repository.integrations.stack:
+            expected["repository"]["stack"] = profile.repository.integrations.stack
+        if expected != profile.document:
+            raise PackError("Refreshing packs cannot change other approved settings")
+        if operations[0].action == "protected":
+            operations[0] = _stack_update(operations[0], profile)
     context = skill_context.build_skill_context_from_facts(
         target, skill_context.facts_from_profile(profile)
     )
@@ -203,21 +219,33 @@ def preview_setup(target: Path, selection: PresetPreview) -> SetupPreview:
         _destination(target, op.path)
     operations.extend(packs.operations[:-1])
     _project_extensions(context, packs.resolution)
-    operations.append(
-        _generated(target, _CONTEXT, yaml.safe_dump(context, sort_keys=False).encode())
-    )
+    generated = _generated(target, _CONTEXT, yaml.safe_dump(context, sort_keys=False).encode())
+    if refresh_digest is not None and generated.action == "left":
+        existing = parse_document(generated.before)
+        if not isinstance(existing, dict):
+            raise PackError("Reconcile skill_context.yaml before refreshing")
+        content = yaml.safe_dump({**existing, **context}, sort_keys=False).encode()
+        generated = replace(
+            generated,
+            action="update" if content != generated.before else "current",
+            content=content,
+        )
+    operations.append(generated)
     operations.append(_generated(target, _REVIEW, _review(selection, operations)))
     operations.append(packs.operations[-1])  # Commit the lock last.
     if len({op.path for op in operations}) != len(operations):
         raise PackError("Multiple outputs target the same preset destination")
-    return SetupPreview(target, selection, packs, tuple(operations), directories)
+    return SetupPreview(target, selection, packs, tuple(operations), directories, refresh_digest)
 
 
 def apply_setup(preview: SetupPreview) -> None:
     """Apply an explicitly reviewed proposal. No prompting or implicit migration."""
 
     def recheck():
-        if preview_setup(preview.target, preview.selection) != preview:
+        if (
+            preview_setup(preview.target, preview.selection, refresh_digest=preview.refresh_digest)
+            != preview
+        ):
             raise PackError("Stale setup preview. Review sources and destinations again.")
 
     def verify():
@@ -237,3 +265,55 @@ def apply_setup(preview: SetupPreview) -> None:
         )
     except (OSError, DocumentError) as exc:
         raise PackError(f"Setup failed. Review the target and preview again: {exc}") from exc
+
+
+def _stack_update(operation, profile):
+    """Replace just the approved scalar so profile comments and formatting survive."""
+    text = operation.before.decode()
+    document = yaml.compose(text, Loader=yaml.SafeLoader)
+    repo = next(value for key, value in document.value if key.value == "repository")
+    node = next((value for key, value in repo.value if key.value == "stack"), None)
+    if not isinstance(node, yaml.ScalarNode):
+        raise PackError("Review the missing repository.stack before changing stacks")
+    updated = (
+        text[: node.start_mark.index]
+        + json.dumps(profile.repository.integrations.stack)
+        + text[node.end_mark.index :]
+    ).encode()
+    if parse_profile(parse_document(updated)).digest != profile.digest:
+        raise PackError("Cannot safely update repository.stack")
+    return replace(operation, action="update", content=updated)
+
+
+def refresh_delivery(target, settings, *, stack=None):
+    """Refresh verified packs without reselecting a preset or dropping obligations."""
+    from .calibrate import stale_decisions
+    from .overlay import list_overlays
+
+    profile = settings.profile
+    if stack is not None:
+        if not any(
+            o.id == stack and settings.facts.project_type in o.supported_types
+            for o in list_overlays()
+        ):
+            raise PackError(f"Choose a compatible stack for {settings.facts.project_type}")
+        doc = profile.document
+        doc["repository"]["stack"] = stack
+        profile = parse_profile(doc)
+    selection = preview_selection(
+        profile,
+        "genai@1" if "genai-operations" in settings.capabilities else "spec-driven@1",
+        bundled_catalog(),
+        tuple(settings.lock["required_checks"]),
+        review=False,
+    )
+    preview = preview_setup(target, selection, refresh_digest=settings.profile.digest)
+    facts = skill_context.facts_from_profile(profile)
+    stale = stale_decisions(target, stack_record(facts))
+    apply_setup(preview)
+    print(f"Verified delivery packs for {facts.project_type} ({facts.stack_id or 'no stack'}).")
+    for op in preview.operations:
+        if op.action == "left":
+            print(f"Preserved {op.path} for review.")
+    if stale:
+        print("Run govkit calibrate to review stale decisions — " + ", ".join(stale))
