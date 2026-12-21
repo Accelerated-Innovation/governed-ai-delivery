@@ -1,0 +1,20 @@
+version: 2
+status: ready
+feature: cancel-order
+mode: deterministic
+multi_agent: false
+unit_tests: {enforce_FIRST: true, minimum_FIRST_average: 4}
+code_quality: {enforce_virtues: true, minimum_virtue_average: 4}
+criteria:
+  - name: shipped-order-protection
+    id: E1
+    kind: deterministic
+    rule_link: Shipped orders cannot be cancelled
+    scenario_link: reject-shipped-order
+    method: Count state changes after a rejected cancellation
+    data_source: Shipped orders regression suite
+    target: {metric: forbidden_changes, comparator: "==", value: 0, unit: count}
+    owner: Orders team
+    evidence: State assertion results
+    gate: blocking
+    execution_class: free

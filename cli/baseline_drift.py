@@ -91,8 +91,9 @@ def index(
     """One feature's requirements as its files state them.
 
     Each identifier maps to its kind and revision digest. None when a file is
-    present and cannot be identified, where the graph would not have indexed
-    the feature. A feature with neither file has no requirements.
+    present and cannot be identified or has not passed the version 2
+    handoff checks. A draft is never a verification baseline.
+    A feature with neither file has no requirements.
     """
     held: dict[str, tuple[str, str]] = {}
     if definition is not None:

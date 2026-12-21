@@ -24,7 +24,7 @@ The dictionary `build_report` returns is the canonical report. The text output
 is a rendering of it, and so is every later export. It is read-only and
 offline: it reads the feature file and the JUnit XML under the target and
 writes nothing, and starts no test run or evaluation. A `PASS` shows that every
-scenario has a passing test result and every criterion a passing score in the
+scenario has a passing test result and every blocking criterion a passing score in the
 files found, and that an evidence record ties those files to the current
 commit and working tree. It does not show that the tests ran when the record
 says, or that a test asserts what its scenario says. See docs/EVIDENCE_REPORT.md.
@@ -45,7 +45,7 @@ from . import (
 )
 from .evidence import SCENARIO_PROPERTY, CaseResult, Outcome, read_test_reports
 from .features import is_starter_feature, list_user_features
-from .schema_validation import DocumentError, parse_document
+from .schema_validation import DocumentError, parse_document, require_ready_criteria
 
 SCHEMA = "evidence-report"
 KIND = "govkit.evidence-report"
@@ -238,7 +238,8 @@ def _criteria_in(data: bytes, feature: str, described: dict) -> tuple:
     described["content_digest"] = digest
     listed = document.get("criteria")
     if (
-        isinstance(listed, list)
+        "status" not in document
+        and isinstance(listed, list)
         and listed
         and all(isinstance(item, dict) and "id" in item and "name" not in item for item in listed)
     ):
@@ -246,7 +247,10 @@ def _criteria_in(data: bytes, feature: str, described: dict) -> tuple:
         return ()
     described["form"] = "named"
     try:
+        require_ready_criteria(document)
         return criterion_identity.read_criteria(feature, document, digest)
+    except DocumentError as exc:
+        raise _Unusable(f"{CRITERIA}: {exc}") from None
     except scenario_identity.IdentityError as refused:
         raise _Unusable(f"{CRITERIA} cannot be identified: {refused.reason}") from None
     except criterion_identity.CriteriaError as exc:
@@ -317,6 +321,8 @@ def _judge(criterion, measurements) -> dict:
         "compared_with": compared_with,
         "measurements": listed,
     }
+    if criterion.gate is not None:
+        result["gate"] = criterion.gate
     if note:
         result["note"] = note
     return result
@@ -468,6 +474,21 @@ def _bind(scenarios, cases: list[CaseResult]) -> list[dict]:
 
 
 def _outcome(report: dict) -> tuple[Outcome, str]:
+    # Keep every result and the raw counts in the report. Only the blocking
+    # subset determines the delivery verdict.
+    advisory = [r for r in report["results"] if r.get("gate") == "advisory"]
+    if not advisory:
+        return _blocking_outcome(report)
+    summary = report["summary"].copy()
+    summary["criteria"] -= len(advisory)
+    for item in advisory:
+        summary[item["outcome"]] -= 1
+    required = [r for r in report["results"] if r.get("gate") != "advisory"]
+    outcome, detail = _blocking_outcome({**report, "summary": summary, "results": required})
+    return outcome, f"{detail}. {len(advisory)} advisory results reported separately"
+
+
+def _blocking_outcome(report: dict) -> tuple[Outcome, str]:
     summary = report["summary"]
     scenarios, criteria = summary["scenarios"], summary["criteria"]
     # A feature with no scenarios is never done, but a criterion that errored
@@ -570,6 +591,7 @@ def _line(result: dict) -> str:
         return (
             f"{_measured(result['measurements'])}, {_bound(result['compared_with'])}"
             f"  [{result['execution_class']}]"
+            + (f" [{result['gate']}]" if "gate" in result else "")
         )
     tests = len(result["tests"])
     how = _BOUND_BY[result["binding"]]

@@ -1,10 +1,10 @@
 # Pack-based presets and the AIPOS feature handoff
 
-**Implementation plan · Draft for review · No implementation started**
+**Implementation plan · Shared evaluation prerequisite in local verification · Preset increments pending**
 
 **Baseline** · GovKit 0.26.0, [PR #367](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/367)
 
-**Proposed release** · 0.27.0, subject to the [release criteria](#release-criteria). No version change in this draft.
+**Proposed release** · 0.27.0, subject to the [release criteria](#release-criteria). The GovKit release number remains unchanged.
 
 A product manager can create and refine a feature without installing GovKit. Developers can start in an empty repository or an established service with one command. **GenAI development is spec-driven.** The `genai` preset includes the complete `spec-driven` workflow and adds model evaluation and guardrails.
 
@@ -57,9 +57,23 @@ The [current AIPOS example](https://github.com/Accelerated-Innovation/aipos-plug
 ### Evidence required before increment 1
 
 - [ ] Agree on a version and publish a pinned fixture set with expected outcomes. Run the same revision in all three repositories. Record the schema version, fixture revision and test results in the plan. Link the agreed public contract and fixture revision from [#119](https://github.com/Accelerated-Innovation/aipos-plugins/issues/119).
-- [ ] Take deterministic-only, probabilistic-only and [mixed](#one-feature-can-require-both-kinds-of-evidence) examples from AIPOS refinement through GovKit validation and graph indexing. Compare the reviewed file bytes, identities, counts and target verdicts. Each expectation appears exactly once. Record any deliberately unsupported targets and confirm that consumers report them consistently.
-- [ ] Exercise duplicate identities, a draft with a missing threshold, boundary values, incompatible units, missing evidence and either blocking test failing independently. Verify advisory results stay visible. A known nonempty package that yields zero criteria fails the test.
+- [x] Take deterministic-only, probabilistic-only and [mixed](#one-feature-can-require-both-kinds-of-evidence) examples from AIPOS refinement through GovKit validation and graph indexing. Compare the reviewed file bytes, identities, counts and target verdicts. Each expectation appears exactly once. Record any deliberately unsupported targets and confirm that consumers report them consistently.
+- [x] Exercise duplicate identities, a draft with a missing threshold, boundary values, incompatible units, missing evidence and either blocking test failing independently. Verify advisory results stay visible. A known nonempty package that yields zero criteria fails the test.
 - [ ] Replay older GovKit and AIPOS examples. Show a reviewed conversion where needed. Never rewrite an approved package during installation or reuse approval for changed behavior. Verify readers before enabling new output by default.
+
+### Prerequisite implementation record
+
+The local candidate uses [version 2](../docs/SHARED_EVALUATION.md) of the [backend schema](../governance/backend/schemas/eval_criteria.schema.json) and [fixture revision `evaluation-v2.1`](../governance/fixtures/evaluation-v2/expected.json). The SHA-256 of `expected.json` is `9279b974372c5f0b7e409225f4f9f5857947559fd5e2fb4dc817fada3a0a2acb`. Each repository uses the same manifest and YAML bytes. AIPOS also pins the schema and semantic validator.
+
+| Repository | Local evidence |
+|---|---|
+| GovKit | [Contract tests](../tests/test_shared_evaluation.py) cover both lists in version 1, readiness, baseline changes, advisory results and both CI providers. The first phase of `./full_test` passed 8,541 tests and skipped two agent-specific checks. The final contract and apply selection passed all 55 tests, including cases added during that run. The end-to-end rerun with the local npm cache passed 101 and skipped 49 (48 missing Java, .NET or Go toolchain checks and one Codex exclusion). |
+| AIPOS `d2f8672` | The offline plugin suite passed 1,151 tests and skipped six checks for skills without fixture files. The plugin version guard passed for 1.18.0. The template, read-only validator, map and metrics use the same criteria. A legacy alias example is read once and compared with a separate reviewed proposal. |
+| Discovery engine `b375784e` | 310 targeted tests passed for indexing, revision digests, comparison and verification. The production YAML connector read the mixed file through a simulated GitHub transport. The service refused a stale digest, then recorded the passing assertion and failing score independently. No engine runtime changes. Source type checks and all 13 import boundaries passed. An additional check of the verification test module found the same 21 typing errors on the base branch. |
+
+A runtime-only wheel test passed the deterministic, probabilistic and mixed files through offline AIPOS validation, GovKit API and CLI conformance, baseline indexing and the GitHub and Azure checks. The graph IDs and original file hashes matched the manifest. Install and reapply preserved the original package bytes. The draft remained blocked. The strict comparison `< 3 seconds` is deliberately unsupported across readers. Keep it as an owned question, without changing its meaning. Tests use supplied measurements and do not run a paid model or grant product approval.
+
+**Remaining before increment 1** · Review and publish the agreed version and fixtures. Link the immutable revision from [AIPOS #119](https://github.com/Accelerated-Innovation/aipos-plugins/issues/119). Verify compatible released readers before enabling version 2 by default. Existing starters remain version 1. The product and engineering teams retain approval of any converted package.
 
 ## Installation contract
 

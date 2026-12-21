@@ -23,9 +23,10 @@ The reading is lenient where the engine's is. Unknown keys are ignored, and
 checking the file against its schema stays with `govkit validate`. The target
 is read strictly, because it is compared.
 
-Two things are GovKit's own and the graph ignores them:
+Three things are GovKit's own and the graph ignores them:
 
 - `execution_class` says who may run a criterion: `free`, `paid` or `human`.
+- Version 2 records a delivery gate independently of execution permissions.
 - A criterion without a target is compared with `threshold` and `fail_on`.
 
 It is pure: a parsed document in, criteria out.
@@ -69,6 +70,7 @@ class Criterion:
     execution_class: str
     tags: tuple[str, ...]
     revision_digest: str  # SHA-256 of the criteria file's bytes
+    gate: str | None = None
 
 
 def criterion_id(package: str, name: str) -> str:
@@ -90,7 +92,7 @@ def read_criteria(package: str, document: Mapping, digest: str) -> tuple[Criteri
         if not isinstance(source, list):
             raise IdentityError("parse_error")
         for item in source:
-            criterion = _criterion(package, item, digest)
+            criterion = _criterion(package, item, digest, shared=document.get("version") == 2)
             if criterion.id in seen:
                 raise IdentityError("slug_collision")
             seen.add(criterion.id)
@@ -125,7 +127,7 @@ def compare(criterion: Criterion, value: float) -> bool | None:
     return None
 
 
-def _criterion(package: str, item: object, digest: str) -> Criterion:
+def _criterion(package: str, item: object, digest: str, *, shared: bool) -> Criterion:
     if not isinstance(item, Mapping):
         raise IdentityError("parse_error")
     name = item.get("name")
@@ -150,6 +152,7 @@ def _criterion(package: str, item: object, digest: str) -> Criterion:
         execution_class=execution_class,
         tags=tuple(tag for tag in tags if isinstance(tag, str)) if isinstance(tags, list) else (),
         revision_digest=digest,
+        gate=item.get("gate") if shared else None,
     )
 
 

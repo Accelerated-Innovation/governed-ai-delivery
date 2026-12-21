@@ -2,154 +2,246 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:governed-ai-delivery:schemas:eval_criteria",
   "title": "Eval Criteria Schema",
-  "type": "object",
-  "additionalProperties": false,
-  "required": ["version", "mode"],
-  "properties": {
-    "version": {
-      "type": "integer",
-      "description": "Schema version for the eval_criteria.yaml instance.",
-      "minimum": 1
-    },
-    "mode": {
-      "type": "string",
-      "description": "Controls whether CI runs LLM evals, deterministic checks, or skips eval execution.",
-      "enum": ["llm", "deterministic", "none"]
-    },
-    "rationale": {
-      "type": "string",
-      "description": "Required when mode is none. Explains why evaluation execution is not applicable."
-    },
-    "feature": {
-      "type": "string",
-      "description": "Optional. The feature name this eval_criteria.yaml belongs to."
-    },
-    "owner": {
-      "type": "string",
-      "description": "Optional. Team or role responsible for keeping criteria accurate."
-    },
-
-    "unit_tests": {
+  "if": {"required": ["version"], "properties": {"version": {"const": 2}}},
+  "then": {"$ref": "#/$defs/shared"},
+  "else": {"$ref": "#/$defs/legacy"},
+  "$defs": {
+    "text": {"type": "string", "pattern": "\\S", "not": {"pattern": "^\\s*[Tt][Bb][Dd]\\s*$"}},
+    "shared": {
+      "description": "A single collection for deterministic checks and probabilistic evaluations. Only ready documents may be used for delivery.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["enforce_FIRST", "minimum_FIRST_average"],
+      "required": ["version", "status", "mode", "criteria"],
       "properties": {
-        "enforce_FIRST": { "type": "boolean" },
-        "minimum_FIRST_average": {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 5
-        }
-      }
-    },
-
-    "code_quality": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["enforce_virtues", "minimum_virtue_average"],
-      "properties": {
-        "enforce_virtues": { "type": "boolean" },
-        "minimum_virtue_average": {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 5
-        }
-      }
-    },
-
-    "llm_evaluation": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["criteria"],
-      "properties": {
+        "version": {"const": 2},
+        "status": {"enum": ["draft", "ready"]},
+        "feature": {"$ref": "#/$defs/text"},
+        "owner": {"$ref": "#/$defs/text"},
+        "mode": {"enum": ["llm", "deterministic"]},
+        "unit_tests": {"$ref": "#/$defs/legacy/properties/unit_tests"},
+        "code_quality": {"$ref": "#/$defs/legacy/properties/code_quality"},
+        "multi_agent": {"type": "boolean"},
+        "multi_agent_evaluation": {"$ref": "#/$defs/legacy/properties/multi_agent_evaluation"},
         "criteria": {
           "type": "array",
+          "uniqueItems": true,
+          "items": {"$ref": "#/$defs/sharedCriterion"}
+        },
+        "open_questions": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["owner", "question"],
+            "properties": {
+              "owner": {"$ref": "#/$defs/text"},
+              "question": {"$ref": "#/$defs/text"},
+              "name": {"$ref": "#/$defs/text"}
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"status": {"const": "draft"}}},
+          "then": {"required": ["open_questions"]},
+          "else": {
+            "required": ["unit_tests", "code_quality", "multi_agent"],
+            "properties": {
+              "open_questions": false,
+              "criteria": {
+                "minItems": 1,
+                "items": {"required": ["kind", "rule_link", "method", "data_source", "target", "evidence", "gate", "execution_class"]}
+              }
+            }
+          }
+        },
+        {
+          "if": {"properties": {"mode": {"const": "deterministic"}}},
+          "then": {"properties": {"criteria": {"items": {"properties": {"kind": {"const": "deterministic"}}}}}}
+        },
+        {
+          "if": {"required": ["multi_agent_evaluation"]},
+          "then": {"required": ["multi_agent"], "properties": {"multi_agent": {"const": true}}}
+        }
+      ]
+    },
+    "sharedCriterion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "owner"],
+      "properties": {
+        "name": {"$ref": "#/$defs/text", "maxLength": 200, "pattern": "^[^#\\r\\n]+$"},
+        "id": {"$ref": "#/$defs/text", "description": "Original product reference. Identity remains package plus name."},
+        "kind": {"enum": ["deterministic", "probabilistic"]},
+        "type": {"$ref": "#/$defs/text"},
+        "rule_link": {"$ref": "#/$defs/text"},
+        "scenario_link": {"$ref": "#/$defs/text"},
+        "method": {"$ref": "#/$defs/text"},
+        "data_source": {"$ref": "#/$defs/text"},
+        "owner": {"$ref": "#/$defs/text"},
+        "evidence": {"$ref": "#/$defs/text"},
+        "gate": {"enum": ["blocking", "advisory"]},
+        "execution_class": {"$ref": "#/$defs/criterion/properties/execution_class"},
+        "tool": {"$ref": "#/$defs/text"},
+        "eval_class": {"$ref": "#/$defs/criterion/properties/eval_class"},
+        "tags": {"$ref": "#/$defs/criterion/properties/tags"},
+        "target": {
+          "$ref": "#/$defs/criterion/properties/target",
+          "properties": {"metric": {"$ref": "#/$defs/text"}},
+          "if": {"properties": {"comparator": {"const": "between"}}},
+          "else": {"properties": {"value_high": false}}
+        }
+      }
+    },
+    "legacy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "mode"],
+      "properties": {
+        "version": {
+          "type": "integer",
+          "description": "Schema version for the eval_criteria.yaml instance.",
+          "const": 1
+        },
+        "mode": {
+          "type": "string",
+          "description": "Controls whether CI runs LLM evals, deterministic checks, or skips eval execution.",
+          "enum": ["llm", "deterministic", "none"]
+        },
+        "rationale": {
+          "type": "string",
+          "description": "Required when mode is none. Explains why evaluation execution is not applicable."
+        },
+        "feature": {
+          "type": "string",
+          "description": "Optional. The feature name this eval_criteria.yaml belongs to."
+        },
+        "owner": {
+          "type": "string",
+          "description": "Optional. Team or role responsible for keeping criteria accurate."
+        },
+
+        "unit_tests": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["enforce_FIRST", "minimum_FIRST_average"],
+          "properties": {
+            "enforce_FIRST": { "type": "boolean" },
+            "minimum_FIRST_average": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 5
+            }
+          }
+        },
+
+        "code_quality": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["enforce_virtues", "minimum_virtue_average"],
+          "properties": {
+            "enforce_virtues": { "type": "boolean" },
+            "minimum_virtue_average": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 5
+            }
+          }
+        },
+
+        "llm_evaluation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["criteria"],
+          "properties": {
+            "criteria": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/criterion" }
+            },
+            "dataset": {
+              "type": "string",
+              "description": "Path or identifier for the eval dataset/prompt set."
+            },
+            "fail_on_regression": {
+              "type": "boolean",
+              "default": true
+            }
+          }
+        },
+
+        "criteria": {
+          "type": "array",
+          "description": "Legacy: prefer llm_evaluation.criteria. Retained for compatibility.",
           "items": { "$ref": "#/$defs/criterion" }
         },
-        "dataset": {
-          "type": "string",
-          "description": "Path or identifier for the eval dataset/prompt set."
-        },
-        "fail_on_regression": {
+
+        "multi_agent": {
           "type": "boolean",
-          "default": true
+          "description": "Multi-agent topology trigger. When true, govkit validate and the multi-agent CI gate require agent_topology.md. Skill-oriented agent architecture applicability does not depend on this flag."
+        },
+
+        "multi_agent_evaluation": {
+          "type": "object",
+          "description": "Multi-agent governance criteria. Allowed only with multi_agent: true. Scores stay null until evaluated.",
+          "additionalProperties": false,
+          "required": ["topology_validated", "system_prompt_governed"],
+          "properties": {
+            "topology_validated": {
+              "type": "boolean",
+              "description": "agent_topology.md was reviewed and approved before implementation."
+            },
+            "system_prompt_governed": {
+              "type": "boolean",
+              "description": "All agent system prompts are file-based and declared in agent_topology.md."
+            },
+            "cross_agent_coherence": { "$ref": "#/$defs/multi_agent_score" },
+            "orchestrator_routing_accuracy": { "$ref": "#/$defs/multi_agent_score" }
+          }
         }
-      }
-    },
-
-    "criteria": {
-      "type": "array",
-      "description": "Legacy: prefer llm_evaluation.criteria. Retained for compatibility.",
-      "items": { "$ref": "#/$defs/criterion" }
-    },
-
-    "multi_agent": {
-      "type": "boolean",
-      "description": "Multi-agent topology trigger. When true, govkit validate and the multi-agent CI gate require agent_topology.md. Skill-oriented agent architecture applicability does not depend on this flag."
-    },
-
-    "multi_agent_evaluation": {
-      "type": "object",
-      "description": "Multi-agent governance criteria. Allowed only with multi_agent: true. Scores stay null until evaluated.",
-      "additionalProperties": false,
-      "required": ["topology_validated", "system_prompt_governed"],
-      "properties": {
-        "topology_validated": {
-          "type": "boolean",
-          "description": "agent_topology.md was reviewed and approved before implementation."
-        },
-        "system_prompt_governed": {
-          "type": "boolean",
-          "description": "All agent system prompts are file-based and declared in agent_topology.md."
-        },
-        "cross_agent_coherence": { "$ref": "#/$defs/multi_agent_score" },
-        "orchestrator_routing_accuracy": { "$ref": "#/$defs/multi_agent_score" }
-      }
-    }
-  },
-
-  "allOf": [
-    {
-      "if": { "required": ["multi_agent_evaluation"] },
-      "then": {
-        "required": ["multi_agent"],
-        "properties": { "multi_agent": { "const": true } }
-      }
-    },
-    {
-      "if": {
-        "properties": { "mode": { "const": "none" } },
-        "required": ["mode"]
       },
-      "then": {
-        "required": ["rationale"],
-        "properties": {
-          "criteria": { "maxItems": 0 },
-          "llm_evaluation": false
+
+      "allOf": [
+        {
+          "if": { "required": ["multi_agent_evaluation"] },
+          "then": {
+            "required": ["multi_agent"],
+            "properties": { "multi_agent": { "const": true } }
+          }
+        },
+        {
+          "if": {
+            "properties": { "mode": { "const": "none" } },
+            "required": ["mode"]
+          },
+          "then": {
+            "required": ["rationale"],
+            "properties": {
+              "criteria": { "maxItems": 0 },
+              "llm_evaluation": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "mode": { "const": "llm" } },
+            "required": ["mode"]
+          },
+          "then": {
+            "required": ["unit_tests", "code_quality"],
+            "anyOf": [{"required": ["llm_evaluation"]}, {"required": ["criteria"]}]
+          }
+        },
+        {
+          "if": {
+            "properties": { "mode": { "const": "deterministic" } },
+            "required": ["mode"]
+          },
+          "then": {
+            "required": ["unit_tests", "code_quality"]
+          }
         }
-      }
+      ]
     },
-    {
-      "if": {
-        "properties": { "mode": { "const": "llm" } },
-        "required": ["mode"]
-      },
-      "then": {
-        "required": ["unit_tests", "code_quality", "llm_evaluation"]
-      }
-    },
-    {
-      "if": {
-        "properties": { "mode": { "const": "deterministic" } },
-        "required": ["mode"]
-      },
-      "then": {
-        "required": ["unit_tests", "code_quality"]
-      }
-    }
-  ],
-
-  "$defs": {
     "multi_agent_score": {
       "type": "object",
       "additionalProperties": false,

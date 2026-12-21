@@ -2,7 +2,7 @@
 
 `govkit evidence --feature <name>` answers one question: did this feature's scenarios and criteria pass?
 
-It reads the scenarios in `features/<name>/acceptance.feature` and looks for a test result for each one in the JUnit XML under the target. It reads the criteria in `features/<name>/eval_criteria.yaml` and compares each with a measured score. It exits 0 only when every scenario and every criterion passed. It works in a working tree while you write code, and CI runs the same command.
+It reads the scenarios in `features/<name>/acceptance.feature` and looks for a test result for each one in the JUnit XML under the target. It reads the criteria in `features/<name>/eval_criteria.yaml` and compares each with a measured score. It exits 0 only when every scenario and every blocking criterion passed. It works in a working tree while you write code, and CI runs the same command.
 
 ```bash
 pytest --junitxml=junit.xml
@@ -44,11 +44,11 @@ The command needs no GovKit installation in the project, no level and no marker.
 
 A scenario with several tests, such as a Scenario Outline, takes the worst of them: error, then failed, then skipped, then passed.
 
-The feature's "Working" outcome follows from the scenarios:
+Version 2 separates the delivery gate from who runs the check. The result list and summary count every criterion, including advisory failures and missing scores. Only scenarios and blocking criteria determine the working outcome below. All legacy criteria remain blocking. A draft or a missing required target fails validation before measurements are compared. See the [shared evaluation contract](SHARED_EVALUATION.md).
 
 | Outcome | When | Exit |
 |---|---|---|
-| `PASS` | Every scenario and every criterion passed | 0 |
+| `PASS` | Every scenario and every blocking criterion passed | 0 |
 | `ERROR` | A scenario or criterion errored, or a definition or result file could not be used | 1 |
 | `FAIL` | A scenario or criterion failed and none errored | 1 |
 | `INCONCLUSIVE` | A scenario is skipped or missing, a criterion is missing or owed, the results are not recorded or are stale, or there is nothing to judge | 1 |

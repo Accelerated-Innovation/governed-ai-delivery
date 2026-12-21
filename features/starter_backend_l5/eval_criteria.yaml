@@ -1,3 +1,9 @@
+# A reviewed version 2 file replaces this entire version 1 starter.
+# Keep one top-level criteria list and the existing names and product IDs.
+# Preserve each exact target, evidence requirement, execution_class and gate.
+# A draft with owned open_questions needs review before execution.
+# See docs/backend/evaluation/eval_criteria.md for the shared handoff.
+#
 # INSTRUCTIONS
 # Set mode to: llm | deterministic | none
 #   llm           — feature involves LLM generation or retrieval (includes llm_evaluation section)

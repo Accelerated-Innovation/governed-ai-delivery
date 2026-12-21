@@ -188,3 +188,17 @@ def test_cancelling_confirmation_leaves_edited_files_alone(apply, tmp_path):
     assert "--force" in out
     assert list(tmp_path.iterdir()) == [policy]
     assert policy.read_text() == "Team policy."
+
+
+def test_install_and_reapply_leave_reviewed_evaluations_untouched(apply, tmp_path):
+    from cli import paths, validate
+
+    directory = tmp_path / "features/cancel-order"
+    directory.mkdir(parents=True)
+    original = (paths.GOVERNANCE_DIR / "fixtures/evaluation-v2/mixed.yaml").read_bytes()
+    path = directory / "eval_criteria.yaml"
+    path.write_bytes(original)
+    for _ in range(2):
+        apply("--type", "api", "--stack", "python-fastapi", "--ci", "github")
+        assert path.read_bytes() == original
+        assert validate.check_eval_criteria(directory)[0] == validate.CheckStatus.PASS

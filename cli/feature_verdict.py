@@ -165,7 +165,10 @@ def decide(evidence: dict, checks, *, evidence_check: str = EVIDENCE_CHECK) -> d
 
     outcome, results = evidence["outcome"], evidence["results"]
     for state, code in _BY_OUTCOME.items():
-        named = [r["requirement_id"] for r in results if r["outcome"] == state]
+        named = [
+            r["requirement_id"] for r in results
+            if r["outcome"] == state and r.get("gate") != "advisory"
+        ]
         if named:
             add(code, requirements=named)
     # Criteria that are declared and have no result line were never judged:

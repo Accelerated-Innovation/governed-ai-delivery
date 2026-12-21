@@ -1,6 +1,6 @@
 id: architecture-contracts
 name: Architecture Contracts
-version: 1.0.0
+version: 1.1.0
 govkit_min_version: 0.25.0
 extension_type: architecture
 contract_sets: []

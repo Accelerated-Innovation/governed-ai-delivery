@@ -32,8 +32,6 @@ ADDS_LLM = "llm-evaluation"
 # The agent's own forecast. It is reported and can never count for or against.
 FORECAST = "eval-prediction"
 CRITERIA = "eval-criteria"
-# Stands for "the schema bundled with GovKit"; `_instance_check` resolves the real file.
-_BUNDLED = Path("eval_criteria.schema.json")
 _LIMITATION = (
     "Artifact consistency only. It does not run tests or evaluations, and a "
     "forecast in plan.md is the producer's own assertion."
@@ -85,7 +83,7 @@ def _instance_check(project_type: str | None):
     """Validate against the schema bundled with GovKit, never a copy in the inspected tree."""
     area = TYPE_AREA.get(project_type)
 
-    def check(_schema: Path, instance: Path):
+    def check(schema: Path, instance: Path):
         if project_type is None:
             return validate.CheckStatus.WARN, _NO_TYPE
         if area is None:
@@ -94,7 +92,6 @@ def _instance_check(project_type: str | None):
                 f"eval_criteria.yaml structure OK; project type {project_type!r} has no "
                 "eval_criteria schema, so instance validation is unknown",
             )
-        schema = paths.GOVERNANCE_DIR / area / "schemas" / "eval_criteria.schema.json"
         try:
             contract = read_document(schema)
         except (OSError, DocumentError):
@@ -128,9 +125,11 @@ def checks(target: Path, feature: str, capabilities, project_type: str | None) -
     instance_check = _instance_check(project_type)
 
     def criteria(directory: Path):
-        # No marker is consulted: the profile's project type decides the schema.
+        # The profile selects the area even when both projects use version 2.
+        area = TYPE_AREA.get(project_type, "unknown")
+        schema = paths.GOVERNANCE_DIR / area / "schemas" / "eval_criteria.schema.json"
         return validate.check_eval_criteria(
-            directory, schema=_BUNDLED, validate_instance=instance_check
+            directory, schema=schema, validate_instance=instance_check
         )
 
     directory = target / "features" / feature

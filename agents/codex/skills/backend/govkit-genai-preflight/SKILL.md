@@ -33,7 +33,7 @@ Feature specs:
 
 - `features/<feature_name>/nfrs.md`
 - `features/<feature_name>/acceptance.feature`
-- `features/<feature_name>/eval_criteria.yaml`
+- `features/<feature_name>/eval_criteria.yaml` (read version 2 `criteria` once, retaining deterministic checks alongside model scores). Flag draft questions, missing evidence requirements or unsupported comparisons for review. Preserve `multi_agent` and the approved file.
 - `features/<feature_name>/architecture_preflight.md`
 
 Extension contracts:

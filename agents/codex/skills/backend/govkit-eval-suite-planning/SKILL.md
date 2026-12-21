@@ -39,10 +39,14 @@ If the LLM application extension is missing, stop and request its installation. 
 5. Version datasets and declare provenance, development/acceptance separation, sensitive-data controls, synthetic-data labels, and required negative and boundary cases.
 6. Set thresholds before the gated run. Safety-critical or required-slice failures block regardless of aggregate score.
 7. Plan missing, stale, malformed, ambiguous, and insufficient-evidence tests.
-8. Map the configured evaluator to a supported `eval_class`; use `custom` plus `tool: custom` when the selected adapter has no built-in profile.
+8. For version 1, map the configured evaluator to a supported `eval_class`; use `custom` plus `tool: custom` when the selected adapter has no built-in profile.
 9. Treat the bundled product-specific guides and CI gates as optional implementation profiles, not architecture requirements.
 
 ## Output
+
+Preserve a reviewed version 2 file unchanged. Plan deterministic and probabilistic entries from `criteria` by stable name. Match the target's metric, unit and exact comparator. Map the declared method to a runner only with agreement. Observe `execution_class` and report each `gate` separately. Missing required evidence stays open. Resolve draft questions with their owners before proceeding. Changes to reviewed behavior need fresh approval.
+
+For a new version 1 file only, follow the legacy instructions below.
 
 Update `features/<feature_name>/eval_criteria.yaml` with versioned criteria, dataset paths, tools, thresholds, slices or tags, and regression policy. Recommend a test/evidence structure appropriate to the configured adapters, for example:
 

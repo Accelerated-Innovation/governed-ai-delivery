@@ -183,6 +183,10 @@ Write `features/<feature_name>/plan.md` with:
 
 ## Output B: Feature Eval Criteria
 
+<!-- govkit:docs-area backend -->
+For a reviewed version 2 handoff, preserve the original file bytes, names, product IDs and links. Plan each deterministic assertion and probabilistic score in the single `criteria` list separately. Carry forward the exact target, owner, evidence, method, data source, execution class and gate. Stop on draft questions, missing targets or unsupported comparisons. Return any proposed change to the owner for review and a new baseline. Skip the starter instructions below when the reviewed criteria already exist.
+<!-- /govkit:docs-area -->
+
 Write or update `features/<feature_name>/eval_criteria.yaml` conforming to `docs/{{docs_area}}/evaluation/eval_criteria.md`. Include at minimum:
 - FIRST enforcement settings
 - 7 Virtues enforcement settings
