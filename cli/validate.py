@@ -21,11 +21,11 @@ artifacts and that those artifacts meet minimum quality thresholds.
 Level-aware: Level 3 checks fewer artifacts and skips evaluation scoring.
 Level 4 checks all 5 artifacts with full evaluation enforcement.
 
-Depends only on the standard library plus pyyaml, a declared runtime dependency
-(see `pyproject.toml`). Full JSON Schema validation of eval_criteria.yaml is
-deferred to CI or `check-jsonschema` if installed.
+Version 2 evaluation criteria must pass the bundled schema and readiness checks.
+Legacy installations may additionally validate against their installed schema.
 """
 
+import filecmp
 import re
 import subprocess
 from datetime import datetime, timezone
@@ -34,10 +34,12 @@ from pathlib import Path
 
 import yaml
 
+from . import paths
 from .experiment_store import assess_feature
 from .experiments import ERROR
 from .features import list_user_features
 from .marker import TYPE_AREA, read_govkit_marker
+from .schema_validation import DocumentError, read_document, require_ready_criteria
 
 # ---------------------------------------------------------------------------
 # Artifact file name constants
@@ -49,8 +51,6 @@ _PLAN_MD = "plan.md"
 _EVAL_CRITERIA_YAML = "eval_criteria.yaml"
 _ARCH_PREFLIGHT_MD = "architecture_preflight.md"
 
-_RE_MODE_LLM = r"^\s*mode:\s*llm\b"
-_RE_MULTI_AGENT = r"^\s*multi_agent:\s*true\b"
 _AGENT_TOPOLOGY_MD = "agent_topology.md"
 
 # nfrs.md section contract — see docs/{backend,ui}/architecture/NFRS_CONVENTIONS.md.
@@ -278,32 +278,41 @@ def _resolve_eval_schema(feature_dir: Path, *, marker_reader=None) -> tuple[Path
 def check_eval_criteria(
     feature_dir: Path, *, marker_reader=None, validate_instance=None, schema: Path | None = None
 ) -> tuple[CheckStatus, str]:
-    """Check eval_criteria.yaml required keys, then validate the instance
-    against the installed schema via check-jsonschema.
+    """Check structure and readiness, respecting the project's own schema.
 
-    WARN when no schema is installed for this project type or the binary is
-    unavailable — visible gaps, not silent green.
+    A matching installed v2 schema has already been checked in-process.
+    Legacy or customized schemas still use the configured instance checker.
     """
     path = feature_dir / _EVAL_CRITERIA_YAML
     if not path.exists():
         return CheckStatus.FAIL, f"{_EVAL_CRITERIA_YAML} not found"
-    text = path.read_text(encoding="utf-8")
-    issues = []
-    if not re.search(r"^version:", text, re.MULTILINE):
-        issues.append("missing 'version' key")
-    if not re.search(r"^mode:", text, re.MULTILINE):
-        issues.append("missing 'mode' key")
+    skip_reason = ""
+    if schema is None:
+        schema, skip_reason = _resolve_eval_schema(feature_dir, marker_reader=marker_reader)
+    area = schema.parent.parent.name if schema is not None else None
+    try:
+        document = read_document(path)
+        if not isinstance(document, dict):
+            raise DocumentError("expected an evaluation criteria mapping")
+        if area not in ("data", "ui"):
+            require_ready_criteria(document)
+    except DocumentError as exc:
+        return CheckStatus.FAIL, f"{_EVAL_CRITERIA_YAML}: {exc}"
+    issues = [f"missing '{key}' key" for key in ("version", "mode") if key not in document]
     if issues:
         return CheckStatus.FAIL, f"{_EVAL_CRITERIA_YAML}: {'; '.join(issues)}"
 
-    skip_reason = ""
-    if schema is None:
-        # A caller that chose the schema itself (no marker to read) passes it in.
-        schema, skip_reason = _resolve_eval_schema(feature_dir, marker_reader=marker_reader)
     if schema is None:
         return CheckStatus.WARN, f"{_EVAL_CRITERIA_YAML} structure OK — {skip_reason}; instance validation skipped"
     if validate_instance is not None:
         return validate_instance(schema, path)
+    if document["version"] == 2 and area == "backend":
+        bundled = paths.GOVERNANCE_DIR / "backend/schemas/eval_criteria.schema.json"
+        try:
+            if filecmp.cmp(schema, bundled, shallow=False):
+                return CheckStatus.PASS, f"{_EVAL_CRITERIA_YAML} valid against {schema.name}"
+        except OSError:
+            return CheckStatus.WARN, f"cannot read {schema.name}"
     try:
         result = subprocess.run(
             ["check-jsonschema", "--schemafile", str(schema), str(path)],
@@ -538,12 +547,16 @@ def check_gherkin_nfr_coverage(feature_dir: Path) -> tuple[CheckStatus, str]:
 LLM_NFR_CATEGORIES = {"llm latency", "llm cost", "llm fallback", "llm safety"}
 
 
+def _evaluation_flag(feature_dir: Path, key: str, expected: object) -> bool | None:
+    try:
+        document = read_document(feature_dir / _EVAL_CRITERIA_YAML)
+    except DocumentError:
+        return None  # The criteria check reports the underlying error.
+    return isinstance(document, dict) and document.get(key) == expected
+
+
 def _is_multi_agent(feature_dir: Path) -> bool | None:
-    """Returns True if eval_criteria.yaml declares multi_agent: true, None if file missing."""
-    eval_path = feature_dir / _EVAL_CRITERIA_YAML
-    if not eval_path.exists():
-        return None
-    return bool(re.search(_RE_MULTI_AGENT, eval_path.read_text(encoding="utf-8"), re.MULTILINE))
+    return _evaluation_flag(feature_dir, "multi_agent", True)
 
 
 def check_agent_topology_exists(feature_dir: Path) -> tuple[CheckStatus, str]:
@@ -582,12 +595,7 @@ def check_agent_topology_sections(feature_dir: Path) -> tuple[CheckStatus, str]:
 
 
 def _is_mode_llm(feature_dir: Path) -> bool | None:
-    """Check if eval_criteria.yaml exists and has mode: llm. Returns None if file missing."""
-    eval_path = feature_dir / _EVAL_CRITERIA_YAML
-    if not eval_path.exists():
-        return None
-    text = eval_path.read_text(encoding="utf-8")
-    return bool(re.search(_RE_MODE_LLM, text, re.MULTILINE))
+    return _evaluation_flag(feature_dir, "mode", "llm")
 
 
 def check_llm_nfrs(feature_dir: Path) -> tuple[CheckStatus, str]:
@@ -627,19 +635,29 @@ def check_l5_eval_criteria(feature_dir: Path) -> tuple[CheckStatus, str]:
     Evaluator products are selected by an implementation profile or ADR, so
     validation intentionally does not require a product-specific eval_class.
     """
-    mode_llm = _is_mode_llm(feature_dir)
-    if mode_llm is None:
+    path = feature_dir / _EVAL_CRITERIA_YAML
+    if not path.exists():
         return CheckStatus.FAIL, f"{_EVAL_CRITERIA_YAML} not found"
-    if not mode_llm:
+    try:
+        document = read_document(path)
+        require_ready_criteria(document)
+    except DocumentError as exc:
+        return CheckStatus.FAIL, f"{_EVAL_CRITERIA_YAML}: {exc}"
+    if document.get("mode") != "llm":
         return CheckStatus.PASS, "mode is not llm — L5 eval criteria check not applicable"
 
-    text = (feature_dir / _EVAL_CRITERIA_YAML).read_text(encoding="utf-8")
-    has_llm_section = bool(re.search(r"^\s*llm_evaluation:\s*$", text, re.MULTILINE))
-    criterion_count = len(re.findall(r"^\s*eval_class:\s*\S+", text, re.MULTILINE))
-    if not has_llm_section or criterion_count == 0:
-        return CheckStatus.FAIL, (
-            f"{_EVAL_CRITERIA_YAML} mode is llm but llm_evaluation has no criteria"
-        )
+    nested = document.get("llm_evaluation", {})
+    if not isinstance(nested, dict):
+        return CheckStatus.FAIL, "invalid llm_evaluation"
+    sources = [nested.get("criteria", []), document.get("criteria", [])]
+    if not all(isinstance(items, list) for items in sources):
+        return CheckStatus.FAIL, "expected lists of criteria"
+    items = [item for source in sources for item in source]
+    criterion_count = len(items)
+    if not items or any(not isinstance(item, dict) or not item.get("name") for item in items):
+        return CheckStatus.FAIL, f"{_EVAL_CRITERIA_YAML} mode is llm but has no valid named criteria"
+    if document.get("version") != 2 and not all(item.get("eval_class") for item in items):
+        return CheckStatus.FAIL, "missing eval_class on legacy criterion"
     return CheckStatus.PASS, f"L5 eval criteria present ({criterion_count} declared)"
 
 

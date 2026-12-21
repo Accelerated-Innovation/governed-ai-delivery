@@ -444,6 +444,7 @@
             "owed"
           ]
         },
+        "gate": {"enum": ["blocking", "advisory"]},
         "execution_class": {
           "description": "Who may run the criterion. GovKit starts none of them.",
           "enum": [

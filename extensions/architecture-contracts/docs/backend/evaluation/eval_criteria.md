@@ -179,6 +179,52 @@ Avoid:
 
 Each feature must include `features/<feature>/eval_criteria.yaml` conforming to `governance/backend/schemas/eval_criteria.schema.json`.
 
+## Shared backend and CLI handoff (version 2)
+
+Use one top-level `criteria` list. Keep `name` stable for the graph ID `<package>#evaluation:<name>`. Keep the original product `id`, `rule_link` and applicable `scenario_link`. Never duplicate a list or use a YAML alias. A document with `status: draft` names each unresolved question and its owner in `open_questions`. Resolve all questions before marking the document ready. Supply the team's quality controls and explicit `multi_agent` answer.
+
+In `mode: llm`, deterministic and probabilistic criteria can coexist. Use `mode: deterministic` for deterministic criteria alone. Each ready criterion needs an owner, method, data source, evidence, kind, target, gate and execution class. Record a distribution's scoring method, sample count and dataset revision. Keep exact numeric units. The supported comparisons are `==`, `>=`, `<=` and inclusive `between` with `value_high`. Leave strict inequalities unresolved for review.
+
+A blocking failure prevents delivery. An advisory failure remains visible. Missing required evidence stays open, even if the rest pass. `free`, `paid` and `human` identify execution conditions separately. This example illustrates a reviewed definition and supplies no defaults.
+
+```yaml
+version: 2
+status: ready
+feature: cancel-order
+mode: llm
+multi_agent: false
+unit_tests: {enforce_FIRST: true, minimum_FIRST_average: 4}
+code_quality: {enforce_virtues: true, minimum_virtue_average: 4}
+criteria:
+  - name: shipped-order-protection
+    id: E1
+    kind: deterministic
+    rule_link: Shipped orders cannot be cancelled
+    scenario_link: reject-shipped-order
+    method: Count state changes after a rejected cancellation
+    data_source: Shipped orders regression suite
+    target: {metric: forbidden_changes, comparator: "==", value: 0, unit: count}
+    owner: Orders team
+    evidence: State assertion results
+    gate: blocking
+    execution_class: free
+  - name: explanation-grounding
+    id: E2
+    kind: probabilistic
+    rule_link: Explain the refusal using only the order record
+    method: Score factual support across 200 reviewed explanations
+    data_source: cancellation-explanations-v1
+    target: {metric: groundedness, comparator: ">=", value: 0.95, unit: ratio}
+    owner: QA
+    evidence: Evaluation report with dataset revision and sample count
+    gate: blocking
+    execution_class: paid
+```
+
+## Legacy files (version 1)
+
+Continue reading both `llm_evaluation.criteria` and `criteria`. Review changes separately. Keep existing approvals tied to the original file.
+
 **mode: llm** (use when feature involves LLM generation or retrieval):
 
 ```yaml

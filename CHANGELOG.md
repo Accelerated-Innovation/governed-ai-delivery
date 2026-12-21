@@ -8,6 +8,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- [Version 2 evaluation handoff](docs/SHARED_EVALUATION.md) for API and CLI features.
+  Deterministic checks and probabilistic evaluations share one list. Readiness,
+  graph bindings and CI preserve exact targets. Evidence reports show advisory
+  results separately from blocking failures.
+- The `architecture-contracts` pack 1.1.0 includes the shared schema and
+  examples. The `gherkin-delivery` pack 1.1.1 preserves reviewed criteria
+  during planning. Existing version 1 files remain supported.
+
 ## [0.26.0] — 2026-12-20
 
 ### Spec-Driven Installation Presets

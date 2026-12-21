@@ -1,0 +1,19 @@
+version: 2
+status: ready
+feature: cancel-order
+mode: llm
+multi_agent: false
+unit_tests: {enforce_FIRST: true, minimum_FIRST_average: 4}
+code_quality: {enforce_virtues: true, minimum_virtue_average: 4}
+criteria:
+  - name: explanation-grounding
+    id: E2
+    kind: probabilistic
+    rule_link: Explain the refusal using only the order record
+    method: Score factual support across 200 reviewed explanations
+    data_source: cancellation-explanations-v1
+    target: {metric: groundedness, comparator: ">=", value: 0.95, unit: ratio}
+    owner: QA
+    evidence: Evaluation report with dataset revision and sample count
+    gate: blocking
+    execution_class: paid

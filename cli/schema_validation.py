@@ -12,6 +12,7 @@ import yaml
 from jsonschema import Draft202012Validator, FormatChecker
 
 from . import paths
+from .evaluation_contract import validate_shared
 
 
 class DocumentError(ValueError):
@@ -88,3 +89,20 @@ def validate_document(document: dict, schema_name: str) -> None:
             location = "/" + "/".join(str(part) for part in error.absolute_path)
             details.append(f"{location}: {error.message}")
         raise DocumentError(f"Invalid {schema_name}: " + "; ".join(details))
+
+
+def require_ready_criteria(document: dict) -> None:
+    """Enforce v2 before indexing, evaluating or comparing a feature definition."""
+    if not isinstance(document, dict):
+        raise DocumentError("expected an evaluation criteria mapping")
+    if document.get("version") != 2:
+        if "status" in document or "open_questions" in document:
+            raise DocumentError("shared evaluation criteria require version 2")
+        if "evaluation_criteria" in document or "evals" in document:
+            raise DocumentError("review the legacy product criteria before handoff")
+        return
+    try:
+        schema = paths.GOVERNANCE_DIR / "backend/schemas/eval_criteria.schema.json"
+        validate_shared(document, json.loads(schema.read_text(encoding="utf-8")))
+    except (OSError, ValueError, RecursionError) as exc:
+        raise DocumentError(str(exc)) from exc

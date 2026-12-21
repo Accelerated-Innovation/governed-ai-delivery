@@ -1,0 +1,52 @@
+{
+  "revision": "evaluation-v2.1",
+  "package": "cancel-order",
+  "cases": {
+    "deterministic": {
+      "ready": true,
+      "sha256": "a888534715c325cfd9cdac4b81c451a42dd113bfb5d87bc219796cdc44084509",
+      "ids": [
+        "cancel-order#evaluation:shipped-order-protection"
+      ]
+    },
+    "probabilistic": {
+      "ready": true,
+      "sha256": "f3deda90cef9ae5f90d72210ae97152e839a406d2995e736492872a667fda82d",
+      "ids": [
+        "cancel-order#evaluation:explanation-grounding"
+      ]
+    },
+    "mixed": {
+      "ready": true,
+      "sha256": "6458fc1c7e1ac2ad121bdf0364cf9006f3be3f67aa9b046a6f5467f5b7015d31",
+      "ids": [
+        "cancel-order#evaluation:shipped-order-protection",
+        "cancel-order#evaluation:explanation-grounding"
+      ]
+    },
+    "draft": {
+      "ready": false,
+      "sha256": "e1c1774d26a07cef2b9da28c16e4f6ea1b09bf6bc3e54b8c452d17448023ec33",
+      "ids": [
+        "cancel-order#evaluation:explanation-grounding"
+      ]
+    }
+  },
+  "measurements": {
+    "shipped-order-protection": {
+      "metric": "forbidden_changes",
+      "unit": "count",
+      "pass": 0,
+      "fail": 1
+    },
+    "explanation-grounding": {
+      "metric": "groundedness",
+      "unit": "ratio",
+      "pass": 0.95,
+      "fail": 0.94
+    }
+  },
+  "schema_version": 2,
+  "schema_sha256": "68b4338b150fa72ad1c885e49b165435f5d632a241b6b305411c2758c8a0ccf7",
+  "validator_sha256": "91ddc3490f115c4fadc7bacd4c9b9f708dccec1558ce30b7706c54ba699b9d5e"
+}
