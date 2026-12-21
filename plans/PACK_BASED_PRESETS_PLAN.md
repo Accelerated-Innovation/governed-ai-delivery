@@ -1,0 +1,227 @@
+# Pack-based presets and the AIPOS feature handoff
+
+**Implementation plan · Draft for review · No implementation started**
+
+**Baseline** · GovKit 0.26.0, [PR #367](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/367)
+
+**Proposed release** · 0.27.0, subject to the [release criteria](#release-criteria). No version change in this draft.
+
+A product manager can create and refine a feature without installing GovKit. Developers can start in an empty repository or an established service with one command. **GenAI development is spec-driven.** The `genai` preset includes the complete `spec-driven` workflow and adds model evaluation and guardrails.
+
+[Decisions](#decisions-for-review) · [Prerequisite](#prerequisite-for-both-presets) · [Installation](#installation-contract) · [Handoff](#aipos-handoff) · [README](#readme-draft) · [Four increments](#four-implementation-increments) · [Verification](#release-criteria)
+
+## Decisions for review
+
+Review the [shared evaluation contract](#contract-decisions-to-review) first. It applies to both presets. The other decisions are [what an automated install accepts](#installation-contract) and [which evaluator is optional](#what-gets-installed).
+
+| Decision | Recommendation |
+|---|---|
+| What does a preset mean? | A versioned starting selection of capabilities. Teams can customize the resulting profile. Updating GovKit never resets a customized profile to today's preset. |
+| How does a developer start? | Keep `govkit apply --agent codex --preset spec-driven`. Add `--preset genai`. The optional setup skill explains the choices and calls the same CLI. |
+| What must each deliver? | Preserve Level 4 behavior in `spec-driven`. Build `genai` from that same selection plus the Level 5 additions. Both work without a level or marker. |
+| What does a product manager install? | The separate [AIPOS plugin](https://github.com/Accelerated-Innovation/aipos-plugins#install). Keep feature authoring outside GovKit. Engineers can also bring an existing specification. |
+| What does a feature measure? | Preserve deterministic tests and probabilistic evaluations together in `eval_criteria.yaml`. Select evidence per criterion. The preset alone cannot decide how to test a feature. |
+| How do teams adopt the change? | New installs use packs. Existing installations keep working. Teams choose when to preview and approve migration. Level retirement remains a separate decision. |
+
+### Why the installer needs to change
+
+In 0.26.0 [the preset maps to level 4](../cli/apply_preset.py). A successful install writes a marker. If we simply remove it, [validation](../cli/validate.py) can default to Level 3, skip feature, fix and approval checks, and return success. [Feature creation](../cli/cmd_init.py) can also refuse to run.
+
+We already have a foundation. [Feature conformance](../cli/feature_artifacts.py) selects seven checks for `gherkin-delivery` and five more when `llm-evaluation` is also selected. [Migration](../docs/LEGACY_MIGRATION.md) preserves legacy assets, which can hide omissions in a fresh install. Test both paths independently.
+
+## Prerequisite for both presets
+
+**Agree on and verify a shared `eval_criteria.yaml` contract before starting any of the four preset increments.** GovKit owns the schema. AIPOS creates and reviews the feature. The Product Definition Graph (PDG) indexes criteria and compares measured results against targets. A product manager can draft and refine a feature with AIPOS alone. Engineering can then use the same reviewed `eval_criteria.yaml` without converting it.
+
+**Coordination** · [AIPOS #103](https://github.com/Accelerated-Innovation/aipos-plugins/issues/103) tracks the choice of format and identity. [AIPOS #119](https://github.com/Accelerated-Innovation/aipos-plugins/issues/119) requests adoption across the skills and shared tests. Coordinate per-increment thresholds with [#74](https://github.com/Accelerated-Innovation/aipos-plugins/issues/74).
+
+### Why this comes first
+
+The [current AIPOS example](https://github.com/Accelerated-Innovation/aipos-plugins/blob/main/plugins/aipos/skills/aipos-feature-create/references/feature-template.md#eval_criteriayaml) omits `version` and mirrors `evaluation_criteria` into `llm_evaluation.criteria` with a YAML alias. GovKit 0.26.0 checks for `version`, its [strict reader](../cli/schema_validation.py) rejects aliases and its [backend schema](../governance/backend/schemas/eval_criteria.schema.json) expects different criterion fields. The graph can index zero criteria when it sees only the AIPOS list. A successful file read alone cannot establish interoperability.
+
+### Contract decisions to review
+
+- **One collection and one identity.** Propose `criteria[]` in a new schema version, since both GovKit and the graph already read this path. Use a stable `name` for `<package>#evaluation:<name>` as in [criterion identity](../cli/criterion_identity.py). Keep existing graph names stable and preserve AIPOS IDs as references alongside rule and scenario links. Review any ambiguous mapping. No duplicate lists, YAML aliases or permanent AIPOS-specific parser in GovKit.
+- **One entry per expectation.** Record the evaluation method per criterion so deterministic assertions and probabilistic evaluations can coexist. Preserve rule and scenario links, owner, data source, expected evidence, blocking or advisory status and applicable execution settings. Keep the method separate from who can run it and whether it blocks delivery.
+- **Exact targets.** Preserve metric, comparator, value and unit. A latency target of `< 3 seconds` fails at exactly 3 seconds. Never translate it to `<= 3` or a score from zero to one. Agree on support across readers or report the comparison as unsupported and block readiness for a required target.
+- **Draft and readiness.** Allow a draft to name a missing decision and its owner. Require the applicable fields before declaring execution readiness. Keep a missing target, a missing measurement and a failed measurement distinct. Never invent a threshold, evaluator or approval.
+
+### Work by repository
+
+1. **`governed-ai-delivery` owns the versioned contract.** Publish the schema, examples, compatibility rules and expected results together. Update the bundled schemas and starters, planning skills, [validation](../cli/validate.py), [feature conformance](../cli/feature_artifacts.py), [criterion identity](../cli/criterion_identity.py), evidence, baseline comparisons and both CI providers. Replace checks that count `eval_class` lines with checks on parsed criteria. Keep existing backend, UI and data documents valid and preserve their distinct requirements. Retain both existing GovKit list paths for older versions.
+2. **`aipos-plugins` owns authoring and review.** Pin the agreed schema and examples in the plugin. Check for drift in CI. Update `aipos-feature-create`, its template, `aipos-feature-refine` and `aipos-feature-readiness`. Make `aipos-map-render` and `aipos-metrics-emit` consume the same collection. Test offline without GovKit installed. Keep older packages readable and offer a reviewed upgrade that preserves product intent. Switch new output on only after downstream readers handle it.
+3. **`discovery-engine` owns indexing and comparison.** Exercise `criteria_from`, package indexing, target comparison and verification-run checks against the same fixtures. Assert exact IDs, counts, revision bindings, units and verdicts. Extend the reader or comparators only where the agreed contract needs it. Confirm existing indexed features keep their identities. A test-only change is sufficient where behavior already agrees.
+
+### Evidence required before increment 1
+
+- [ ] Agree on a version and publish a pinned fixture set with expected outcomes. Run the same revision in all three repositories. Record the schema version, fixture revision and test results in the plan. Link the agreed public contract and fixture revision from [#119](https://github.com/Accelerated-Innovation/aipos-plugins/issues/119).
+- [ ] Take deterministic-only, probabilistic-only and [mixed](#one-feature-can-require-both-kinds-of-evidence) examples from AIPOS refinement through GovKit validation and graph indexing. Compare the reviewed file bytes, identities, counts and target verdicts. Each expectation appears exactly once. Record any deliberately unsupported targets and confirm that consumers report them consistently.
+- [ ] Exercise duplicate identities, a draft with a missing threshold, boundary values, incompatible units, missing evidence and either blocking test failing independently. Verify advisory results stay visible. A known nonempty package that yields zero criteria fails the test.
+- [ ] Replay older GovKit and AIPOS examples. Show a reviewed conversion where needed. Never rewrite an approved package during installation or reuse approval for changed behavior. Verify readers before enabling new output by default.
+
+## Installation contract
+
+These are proposed examples for the next release. Run one command per target. Choosing `genai` includes `spec-driven` automatically.
+
+```bash
+govkit apply --agent codex --preset spec-driven
+```
+
+```bash
+govkit apply --agent codex --preset genai
+```
+
+1. **Identify the target.** Default to the current project. Honor `--target apps/api` for a component. Inspect metadata before proposing any writes. Keep `--detect` read-only, even for a flat legacy marker.
+2. **Resolve technical choices.** In an empty project ask for type, applicable stack and CI. In an existing project show detected values and their sources. Explicit flags win. Ask about conflicts or missing choices. Omit the stack for standalone UIs. Reject unsupported combinations before writing.
+3. **Agree on policy.** Show a short, versioned starter policy and the checks it includes. Let a team identify its existing approved sources. Never treat detected files, an architecture template or a feature draft as accepted policy. Record the project and policy references required by the [profile schema](../governance/schemas/profile.schema.json).
+4. **Preview and install.** Expand the preset into a candidate profile, run the existing profile and pack previews, and show the selected versions, file changes, preserved edits and outstanding decisions. Confirm before writing when choices were prompted or detected. Recheck inputs before applying. Use the same operations for direct and guided setup. A changed preview requires fresh review.
+5. **Verify and explain.** Run `govkit pack verify`, check the project outputs and print the setup review, open decisions and next command. Report resource integrity, repository validation and active CI separately.
+
+**Automation decision** · Retain the existing non-interactive invocation for fully specified, conflict-free installs.
+
+```bash
+govkit apply --agent claude-code --preset spec-driven --type api --stack python-fastapi --ci github
+```
+
+A fully specified command would accept only the published defaults for that preset revision. Document those defaults and the changed output layout before cutover. Keep team-specific policy, new external checks, publication and credentials outside these defaults. If additional approval is needed, exit before writing and show the reviewed profile route. An unattended run never answers a prompt on the user's behalf.
+
+### What gets installed
+
+**Composition rule** · Resolve the same versioned `spec-driven` selection for both presets. For `genai`, add `llm-evaluation` and the proposed `genai-operations` pack in the same resolution. Never run two installs. Fail resolution if an addition removes or weakens a base requirement.
+
+Both presets require reviewed behavior, Gherkin scenarios, non-functional requirements, architecture preflight, planning, tests and evidence. Add GenAI preflight and model checks where applicable. A deterministic feature in a GenAI repository still follows the full spec-driven workflow. Manual profiles may continue to select individual capabilities independently.
+
+| Scope | Pack or owner | Obligations |
+|---|---|---|
+| Both | `application-governance`, `architecture-contracts`, `gherkin-delivery` | Existing governance and engineering planning, stack documents, templates, schemas and project-specific planning skills. |
+| Both | `agent-governance` (proposed) | Agent instructions, scoped rules, ADR authoring, PR authoring and fix-record skills for each supported layout. |
+| Both | `delivery-assurance` (proposed) | Approval policy starter, feature and defect support, applicable CI templates, evidence and boundary checks. Reuse the existing gate catalog and starters. |
+| GenAI additions | `llm-evaluation` and `genai-operations` (proposed addition) | LLM feature checks, GenAI instructions and starters. For API and CLI add gateway, guardrail, evaluation, observability and multi-agent rules plus GenAI preflight, evaluation-suite planning and multi-agent design. Include applicable DeepEval, Promptfoo, guardrail and multi-agent CI templates. |
+| As needed | `llm-application`, `skill-oriented-agent-architecture` | Keep both independently selectable. Explain their applicability before setup finishes. When preflight requires a contract, locate its verified root or stop with instructions to add it. |
+
+**Evaluator decision** · The [current evaluation pack](../extensions/llm-evaluation/manifest.yaml) requires `llm-exact-match`. Make that evaluator optional in a new pack revision selected by `genai`. Exact matching is one deterministic check. It cannot satisfy a probabilistic criterion. Keep LLM artifact checks mandatory where applicable. Preserve existing locks and explicit requirements. Block any upgrade that would silently remove a required check, including for unpinned profiles. Test both with and without an explicit evaluator. Running executable checks remains opt-in.
+
+**Ownership** · Write `.govkit/profile.yaml` as team-owned input. Generate `resolution.json`, `pack-lock.json`, pinned resources under `packs/` and `skill_context.yaml` in the same directory. Create `features/` and `GOVKIT_SETUP_REVIEW.md` at the target root. Never synthesize `marker.json` or run a legacy install followed by migration.
+
+Protect pinned resources and installed skills against drift. Preserve edits to project documents, policy, templates and skill context. Update only GovKit-owned blocks in shared instructions such as `AGENTS.md`. Report conflicts and refuse unsafe paths. CI templates stay inactive until the team connects them. PDG authority and publishing remain separate opt-ins.
+
+## AIPOS handoff
+
+Use the [AIPOS feature package template](https://github.com/Accelerated-Innovation/aipos-plugins/blob/main/plugins/aipos/skills/aipos-feature-create/references/feature-template.md) with the [shared evaluation contract](#contract-decisions-to-review). Product owns the reviewed behavior. Engineering supplies any missing execution details through review.
+
+| Stage | Who and how | Result |
+|---|---|---|
+| Draft | Product uses [`aipos-feature-create`](https://github.com/Accelerated-Innovation/aipos-plugins/blob/main/plugins/aipos/skills/aipos-feature-create/SKILL.md) with an opportunity or brief. | Draft rules, examples, acceptance scenarios and constraints. No GovKit CLI or project setup required. |
+| Refine | Product, QA and Engineering use [`aipos-feature-refine`](https://github.com/Accelerated-Innovation/aipos-plugins/blob/main/plugins/aipos/skills/aipos-feature-refine/SKILL.md) on the existing draft. | Reviewed behavior, unresolved questions and a readiness recommendation. Product approval stays with the accountable owner. |
+| Hand over | Engineering brings the reviewed package into `features/<key>/`. In the AIPOS workflow, [`aipos-feature-readiness`](https://github.com/Accelerated-Innovation/aipos-plugins/blob/main/plugins/aipos/skills/aipos-feature-readiness/SKILL.md) checks the repository and records the Development Token decision. | Honor blockers. A recommendation cannot authorize coding. Preflight and implementation planning follow readiness. |
+| Deliver | Engineering uses GovKit for architecture preflight, applicable GenAI preflight, specification planning, implementation planning and verification. | Preserve product intent, source references, scenario IDs, approved evaluation criteria and baseline bindings. Return behavior changes for review. |
+
+**Existing package** · Skip `govkit init`, which refuses an existing directory. Reserve it for starting an empty feature folder. Show what is present and what Engineering must complete. Never replace reviewed files with starter content.
+
+| At handoff | Engineering responsibility |
+|---|---|
+| `feature_source.md`, `acceptance.feature`, `nfrs.md` | Preserve the source, rules, scenarios and measurable constraints. A stub containing only the source stays incomplete. |
+| `eval_criteria.yaml` | Preserve each reviewed criterion. If a draft omits the file, complete the applicable criteria before full validation. Return missing product decisions to their owner. Resolve required gaps before readiness. |
+| `architecture_preflight.md`, `plan.md` | Produce during delivery. Do not ask the PM for them at refinement. Add UI design artifacts where applicable and `agent_topology.md` when `multi_agent: true`. |
+
+Keep `govkit-request-planning` available for engineering scope, impact and check selection. Explain it in [request workflows](../docs/REQUEST_WORKFLOWS.md). Remove it from the README's feature authoring examples and the setup skill's first-feature recommendation.
+
+### One feature can require both kinds of evidence
+
+For example, an order cancellation service may generate a customer explanation. Keep two distinct criteria in the same `eval_criteria.yaml`. These thresholds illustrate the distinction and are never installed as defaults.
+
+| Criterion | How to test it | Evidence to require |
+|---|---|---|
+| Deterministic | A shipped order stays shipped and the API rejects cancellation. Assert the exact state and response for each case. | Linked automated test results for the relevant scenarios. |
+| Probabilistic | At least 95% of generated explanations correctly describe the reason for refusal across a reviewed set of 200 cases. | Dataset revision, scoring method, sample count, measured score, threshold, report and owner. |
+
+Keep per-case assertions separate from aggregate scoring. A passing average cannot excuse a forbidden state change. Passing unit tests cannot establish model quality. Report each result and its blocking or advisory status. Missing required evidence stays unresolved. A valid criteria file defines expectations. It cannot prove that any test ran. Preserve the existing rules for paid or human evaluation.
+
+Respect the project type's schema. A backend feature with `mode: llm` can also have deterministic tests. Do not infer the mode from the preset. If a required capability is missing, name it and offer a reviewed change to the profile.
+
+## README draft
+
+Put a short role-based choice **above** Python and pip prerequisites. Replace “Try your first request” with the following entry points.
+
+> **Creating or refining a feature?** Product managers can use the [AIPOS plugin](https://github.com/Accelerated-Innovation/aipos-plugins#install) without installing GovKit.
+>
+> - **Create** — “Use aipos-feature-create to draft the rules and examples for cancelling an order before it ships.”
+> - **Refine** — “Use aipos-feature-refine to review our draft with Product, QA and Engineering. What happens if the order ships while cancellation is pending?”
+>
+> Share the reviewed feature package with Engineering. A single `eval_criteria.yaml` can describe both deterministic tests and probabilistic evaluations. [Follow the handoff into delivery](../docs/DELIVERY_WORKFLOWS.md).
+>
+> **Setting up a repository?** Choose `spec-driven` for delivery from reviewed specifications. Choose `genai` for the same workflow plus model evaluation and guardrails. One command installs everything in the selected preset.
+
+Follow with a compact engineering quickstart.
+
+1. Include `python -m pip install govkit`, the minimum release, both [preset commands](#installation-contract) and the agent choices `codex`, `claude-code` and `copilot`. Show a GenAI feature progressing from a Gherkin scenario to a model evaluation.
+2. Give one example each for a new repository and an existing component. Show the expected files, `govkit pack verify`, `govkit calibrate --target .` and the separate CI connection step. Link to guided setup and custom profiles.
+3. Offer “I already have a feature package” before “Start an empty feature folder.” Keep the actual handoff walkthrough in the delivery guide. Link to AIPOS's own supported hosts and installation instructions. GovKit agent support does not imply AIPOS plugin support on the same hosts.
+4. Move level references to “Existing installations.” Explain the 0.26.0 marker behavior, `upgrade` versus explicit migration and the published support window. Keep full tables and troubleshooting in linked guides.
+
+## Four implementation increments
+
+Start only after the [shared contract checks](#evidence-required-before-increment-1) pass. Each increment begins with a failing regression test for the behavior it changes. Keep the released installer available until the last increment. Use isolated consumer fixtures throughout. Leave this source repository's own profile and the developer's sandbox untouched.
+
+### 1. Capture parity and agree on the inputs
+
+- [ ] Record the 0.26.0 wheel's Level 4 and 5 selections and observable outcomes. Extend [legacy resolution tests](../tests/test_legacy_resolution.py) with independent expectations for files, rule content, starters, skills, CI templates, checks and command results. Identify intentional differences such as replacing the marker.
+- [ ] Define versioned preset selections, starter policy text, explicit automation semantics, allowed combinations and file ownership. Exercise resolution in memory through [preset selection](../cli/apply_preset.py) and [pack resolution](../cli/pack_resolution.py). Preserve custom profiles and capability independence.
+- [ ] Compare both presets on every shared project type, stack, agent and CI provider. Assert that `genai` retains every `spec-driven` capability, required check, skill and applicable gate. Verify the [seven shared checks and five additional checks](decisions/0029-feature-artifact-checks.md) by identifier.
+
+**Exit** · Each current gap is reproducible. The comparison distinguishes missing behavior from differences in how files are stored. Existing commands still behave as released.
+
+### 2. Deliver the missing pack resources
+
+- [ ] Extend the manifests, catalog, [pack store](../cli/pack_store.py) and agent renderers. Reuse [typed skills](decisions/0046-planning-skills-in-gherkin-delivery.md), [project file protection](decisions/0047-project-file-resources.md) and stack overlays. Version the renderer if it changes how a lock reproduces installed bytes. Test reading old locks and refusal by unsupported clients.
+- [ ] Implement the pack responsibilities above, including the additional GenAI rules, skills and CI templates. Keep UI variants distinct from backend variants. Include project-specific templates and schemas in the built wheel.
+- [ ] Compose a single preview across policy, profile, resolution, lock, resources and generated files. Recheck all sources and destinations before writing. On failure roll back only changes from this operation. Provide recovery steps for interruption and never overwrite intervening edits.
+
+**Exit** · Fresh installations through the pack services produce the expected assets for both presets. An immediate repeat changes no files. Deliberately edited skills, managed blocks and team documents exercise their respective protection rules.
+
+### 3. Make delivery work without a marker
+
+- [ ] Build shared project settings from a verified profile and lock or a legacy marker. Select behavior by capability. Reuse the [skill context adapters](decisions/0050-skill-context-from-the-profile.md). Cover `init`, `fix init`, `validate`, `doctor`, `calibrate`, stack changes, extension inventory, evidence, authority and `upgrade`. Never fall back to fewer checks on invalid or incomplete state.
+- [ ] Share [feature check selection](decisions/0029-feature-artifact-checks.md) between validation and conformance. Preserve repository-wide defect, approval, extension and experiment checks, existing exit semantics and conformance's advisory treatment of forecasts. Prove failure on a broken feature and on a broken fix in a repository with no features.
+- [ ] Restore the full calibration checklist for preset installs, including all nine decisions for the FastAPI example. Store decisions separately from pack-owned content. Rebuild context and flag stale choices after stack changes. Keep the existing lightweight calibration path for partial custom profiles.
+- [ ] Run the pinned evaluation fixtures through both preset installations. Trace criterion IDs and evidence through upgrades. Preserve token, baseline, policy and PDG boundaries. Never issue approval or start model calls during installation.
+
+**Exit** · Both presets support delivery from a fresh, marker-free installation. Missing evidence and broken artifacts are caught. Existing level installs and manually selected profiles retain their behavior.
+
+### 4. Switch entry points and publish guidance
+
+- [ ] Route [`apply`](../cli/cmd_apply.py) through the verified pack path. Update [`govkit-setup`](../cli/bootstrap/govkit-setup/SKILL.md) to explain that GenAI includes the full spec-driven workflow, review the same preview, obtain approval and verify the result. `govkit setup` still installs only that skill. Retain manual profile selection.
+- [ ] Implement the [transition rules](#existing-projects-and-rollback). Prove rollback, retained customizations and enforcement before retiring any marker dependency for a migrated project.
+- [ ] Revise the [README](../README.md), [guided setup](../docs/GUIDED_SETUP.md), [delivery workflows](../docs/DELIVERY_WORKFLOWS.md), request guide, command reference, pack and migration guides, and changelog together. Keep relative links correct when moving the draft into the README. Replace marker-only assertions in [README tests](../tests/test_guided_readme.py) and [wheel setup smoke tests](../tests/wheel_setup_smoke.py) while retaining separate legacy coverage.
+
+**Exit** · Direct and guided paths produce equivalent accepted profiles and effective installations. The published examples run against an isolated wheel. No user needs a level, setup skill or handwritten YAML to start a new preset installation.
+
+## Existing projects and rollback
+
+| State | Expected action |
+|---|---|
+| Code exists, no GovKit metadata | Offer normal setup, surface collisions and keep existing rules, contracts, tests and workflows. |
+| Marker only, including 0.26.0 `spec-driven` | `govkit upgrade` continues on the legacy path. A preset request offers `govkit migrate preview` without migrating. |
+| Accepted profile and verified packs | Reapplying the same selection is idempotent. Show a reviewed profile change for new capabilities or preset changes. Preserve custom selections, pins and required checks. Use the pack upgrade path. |
+| Both marker and profile | Respect the migration receipt and retained obligations. Report disagreement. Never silently choose a weaker configuration. |
+| Incomplete, conflicting or unsafe metadata | Stop before mutation and name the recovery action. Never bootstrap over unresolved state. |
+
+Extend [reviewed migration and rollback](../docs/LEGACY_MIGRATION.md#idempotence-and-rollback) with the complete preset selections. Compare proposed controls with installed controls. Carry forward calibration, custom extensions, active CI, approval policy and any PDG authority requirements. Keep the marker and legacy checks until explicit reconciliation establishes equivalent behavior. A successful pack verification alone cannot establish this.
+
+Recheck the approved migration digest, record ownership and test a failed write plus rollback after a user edit. Restore owned changes only when safe. Leave project-owned files intact. Keep `--level` available under the [published retirement policy](../docs/LEGACY_MIGRATION.md#deprecation-and-retirement-policy) and track remaining dependencies in [#220](https://github.com/Accelerated-Innovation/governed-ai-delivery/issues/220).
+
+## Release criteria
+
+| Test | Required evidence |
+|---|---|
+| Shared contract | Attach the [prerequisite results](#evidence-required-before-increment-1) from all three repositories for the same schema and fixture versions. |
+| GenAI inheritance | Remove `acceptance.feature` from an otherwise valid GenAI feature. Passing model scores must leave delivery blocked. Restore the file and fail a required model check. Both failures must be visible independently. |
+| Supported combinations | Compare Codex, Claude Code and Copilot across GitHub and Azure, all compatible API and CLI stacks and all three UI variants. Include both data stacks for `spec-driven`. Reject `genai` with data and standalone UI with a stack. |
+| First install | Reproduce the `test003-gksetup` configuration in a clean fixture with Claude Code, FastAPI and GitHub. Repeat in an edited service and under a monorepo target. Check all ten rule files, six original skills, eight GitHub templates, all nine calibration decisions, idempotence and untouched siblings. |
+| Setup and recovery | Compare guided and direct installs. Snapshot before detection, cancelled prompts, missing inputs, stale previews, protected edits, unsafe links and interrupted writes. Prove recovery and both legacy migration paths. |
+| Delivery | Create a feature and a fix. Run doctor, validation, conformance and upgrade. Break an approval, a required artifact, LLM preflight and multi-agent topology independently. Confirm the correct check fails each time. |
+| AIPOS | Hand over a deterministic feature to both presets. Test probabilistic criteria alone and alongside deterministic tests in one `genai` feature. Verify `spec-driven` preserves an unsupported criterion and reports the missing capability. Cover an incomplete draft, blocked readiness, a missing contract required by the feature, duplicate criteria and unsupported comparisons. Compare reviewed file bytes before and after. |
+| Evidence | Test each kind of failure with the other kind passing, both passing, missing required results and advisory findings. Exercise an existing required exact-match check. No duplicate credit for a criterion, no implied CI activation and no external calls. |
+| Documentation and wheel | Run focused regressions and `./full_test` (including `./run_tests`). Run setup, pack, migration and evidence smoke tests in a runtime-only environment. Execute README commands from the wheel, verify links and walk through the PM path without GovKit installed. |
+
+**Release decision** · Attach the comparison results, remaining differences and two handoff examples to the implementation review. Hold the switch if any required workflow is missing, a control silently loses coverage or the documented handoff cannot be reproduced.
