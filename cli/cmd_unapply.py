@@ -1,19 +1,22 @@
 # Copyright 2026 Accelerated Innovation
 # Licensed under the Apache License, Version 2.0.
-"""Command-line rendering for read-only repository removal previews."""
+"""Review repository removal. Only an explicitly approved execution may write."""
 
 from __future__ import annotations
 
 import argparse
+import sys
 from pathlib import Path
 
 from . import paths
+from .schema_validation import canonical_json
 from .unapply import preview_unapply
+from .unapply_execute import execute_unapply, result
 
 
 def _display(report):
     print(f"GovKit removal preview ({report['mode']}) for {report['target']}")
-    print("Preview only. No files written. This version cannot execute removal.")
+    print("Preview only. No files written.")
     print(f"State: {report['state']}    Receipt: {report['receipt_transition']}")
     if report["component"]:
         print(f"Component: {report['component']}")
@@ -34,21 +37,70 @@ def _display(report):
     print(f"Preview digest: {report['digest']}")
 
 
+def _execute(args, plan):
+    digest = args.expected_digest
+    if not args.execute:
+        return result(plan, "invalid", "--expected-digest requires --execute.")
+    interactive = not args.json and sys.stdin.isatty() and sys.stdout.isatty()
+    if not interactive and digest is None:
+        return result(
+            plan,
+            "invalid",
+            "Supply --expected-digest from a reviewed preview for unattended or JSON execution.",
+        )
+    if not plan.document["ready"]:
+        return result(plan, "blocked", *plan.document["diagnostics"])
+    if interactive:
+        _display(plan.document)
+        if digest is not None and digest != plan.document["digest"]:
+            return result(plan, "stale", "Digest mismatch. Review the new preview.")
+        digest = plan.document["digest"]
+        try:
+            answer = input("Apply these repository changes? [y/N] ")
+        except (EOFError, KeyboardInterrupt):
+            answer = ""
+        if answer.strip().lower() not in ("yes", "y"):
+            return result(plan, "declined", "Cancelled. No files written.")
+    return execute_unapply(Path(args.target), mode=args.mode, expected_digest=digest)
+
+
 def cmd_unapply(args: argparse.Namespace) -> None:
     plan = preview_unapply(Path(args.target), mode=args.mode)
+    if not args.execute and args.expected_digest is None:
+        if args.json:
+            print(plan.to_json())
+        else:
+            _display(plan.document)
+        if not plan.document["ready"]:
+            raise SystemExit(1)
+        return
+
+    outcome = _execute(args, plan)
     if args.json:
-        print(plan.to_json())
+        print(canonical_json(outcome))
     else:
-        _display(plan.document)
-    if not plan.document["ready"]:
+        print(f"GovKit removal {outcome['status']} for {outcome['target']}")
+        if outcome["committed"]:
+            print(
+                f"Applied {len(outcome['applied'])} changes. Receipt: {outcome['receipt_transition']}"
+            )
+        for message in outcome["diagnostics"]:
+            print(message)
+        if outcome["recovery"]:
+            print(f"Private recovery journal: {outcome['recovery']['journal']}")
+            for path in outcome["recovery"]["paths"]:
+                print(f"  Reconcile {path}")
+    if outcome["status"] == "invalid":
+        raise SystemExit(2)
+    if outcome["status"] not in ("completed", "no-op", "declined"):
         raise SystemExit(1)
 
 
 def register(subparsers) -> None:
     parser = subparsers.add_parser(
         "unapply",
-        help="Preview safe removal of a pack-based installation",
-        description="Read-only removal preview. Keeps project templates by default. Execution is unavailable.",
+        help="Preview or remove a pack-based installation",
+        description="Preview by default. Use --execute after review. Project templates are kept by default.",
         allow_abbrev=False,
     )
     parser.add_argument("--target", default=".", help=paths.TARGET_HELP)
@@ -58,14 +110,25 @@ def register(subparsers) -> None:
         dest="mode",
         action="store_const",
         const="include-templates",
-        help="Also preview removal of verified, untouched templates",
+        help="Include verified, untouched templates in removal",
     )
     modes.add_argument(
         "--forget-templates",
         dest="mode",
         action="store_const",
         const="forget-templates",
-        help="Keep templates and preview giving up future automatic cleanup",
+        help="Keep templates and give up future automatic cleanup",
     )
-    parser.add_argument("--json", action="store_true", help="Print the versioned JSON preview")
+    parser.add_argument(
+        "--execute", action="store_true", help="Execute the fresh plan after approval"
+    )
+    parser.add_argument(
+        "--expected-digest",
+        help="Approve this exact preview with --execute. Required for JSON or unattended execution.",
+    )
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        help="Print the versioned preview or result without prompting",
+    )
     parser.set_defaults(func=cmd_unapply, mode="default")

@@ -169,6 +169,13 @@ def _refresh(preview):
 
 
 def apply_pipeline(preview, approved_digest):
+    from .project_writer import project_writer
+
+    with project_writer(preview.target):
+        _apply_locked(preview, approved_digest)
+
+
+def _apply_locked(preview, approved_digest):
     if approved_digest != preview.digest:
         raise DocumentError("Generate requires the exact preview digest")
     current = _refresh(preview)

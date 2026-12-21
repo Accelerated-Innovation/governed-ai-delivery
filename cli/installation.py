@@ -95,6 +95,9 @@ def _file(path):
 
 def _tracked(target: Path) -> bool:
     """Legacy and migration writes stay separate."""
+    from .project_writer import check_recovery
+
+    check_recovery(target)
     root = target / ".govkit"
     mode = _mode(root)
     if mode is not None and not stat.S_ISDIR(mode):
@@ -105,7 +108,10 @@ def _tracked(target: Path) -> bool:
     ):
         return False
     if _mode(target / RETAINED) is not None:
-        raise PackError("Resolve retained templates before starting another installation")
+        raise PackError(
+            "Resolve retained templates before starting another installation. Preview "
+            "govkit unapply --include-templates or govkit unapply --forget-templates on this target."
+        )
     return True
 
 

@@ -167,7 +167,8 @@ def test_retained_only_modes_do_not_reactivate_a_project(retained):
     assert actions(inc)[RETAINED] == "remove" and inc.document["summary"]["remove"] > 1
     assert actions(inc)["docs/backend/architecture/BOUNDARIES.md"] == "remove"
     forget = preview(retained, "forget-templates")
-    assert [p for p, a in actions(forget).items() if a == "remove"] == [RETAINED]
+    # Discarding history can also prune its now-empty installer-created parent.
+    assert [p for p, a in actions(forget).items() if a == "remove"] == [RETAINED, ".govkit"]
     assert "features/something/new.feature" not in actions(inc)
 
 
@@ -453,7 +454,7 @@ def test_json_and_human_preview_agree_without_writes(project, monkeypatch, capsy
         ["--include-templates", "--forget-templates"],
     ],
 )
-def test_execution_and_ambiguous_flags_are_rejected(installed, monkeypatch, options):
+def test_unapproved_execution_and_ambiguous_flags_are_rejected(installed, monkeypatch, options):
     before = snapshot(installed)
     monkeypatch.setattr(sys, "argv", ["govkit", "unapply", "--target", str(installed), *options])
     with pytest.raises(SystemExit) as exit:
@@ -483,7 +484,7 @@ def test_missing_preset_resolution_is_not_a_clean_install(project):
     assert actions(preview(project, ready=False))[name] == "blocked"
 
 
-def test_manual_profile_then_local_pack_with_untouched_project_file(tmp_path):
+def manual_install(tmp_path):
     from cli.pack_loading import load_pack
     from cli.pack_store import apply_install, preview_install
     from cli.profile_store import apply_profile, preview_materialization
@@ -503,6 +504,11 @@ def test_manual_profile_then_local_pack_with_untouched_project_file(tmp_path):
             source, target, (load_pack(tmp_path / "pack"),), govkit_version=GOVKIT_VERSION
         )
     )
+    return target
+
+
+def test_manual_profile_then_local_pack_with_untouched_project_file(tmp_path):
+    target = manual_install(tmp_path)
     ops = actions(preview(target, "include-templates"))
     assert ops[LOCK] == ops[".agents/skills/sample-help/SKILL.md"] == "remove"
     assert ops["docs/guide.md"] == "preserve"

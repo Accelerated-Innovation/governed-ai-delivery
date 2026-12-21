@@ -52,6 +52,15 @@ def _info(path: Path, name: str):
     return info
 
 
+def fingerprint(info):
+    if info is None:
+        return {"mode": None}
+    result = {"mode": info.st_mode, "device": info.st_dev, "inode": info.st_ino}
+    if stat.S_ISREG(info.st_mode):
+        result["modified_ns"] = info.st_mtime_ns
+    return result
+
+
 class Snapshot:
     """Collect only evidence used by the planner, including absences and permission bits."""
 
@@ -97,7 +106,7 @@ class Snapshot:
                     path, "Separate component detected. Preview that component independently."
                 )
         self._stats[path] = info
-        self.state[path] = {"mode": info.st_mode if info else None}
+        self.state[path] = fingerprint(info)
         return info
 
     def _listing(self, folder):

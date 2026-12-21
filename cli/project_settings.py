@@ -23,15 +23,27 @@ def declares_delivery(profile: ProjectProfile) -> bool:
     )
 
 
+def has_pack_state(root: Path) -> bool:
+    """An empty, pre-existing packs directory may outlive a removed installation."""
+    path = root / "packs"
+    try:
+        return path.is_symlink() or (path.exists() and (not path.is_dir() or any(path.iterdir())))
+    except OSError:
+        return True
+
+
 def has_profile_state(target: Path) -> bool:
     root = target / ".govkit"
-    return root.is_symlink() or any(
-        path.exists() or path.is_symlink()
-        for path in (
-            root / "profile.yaml",
-            root / "pack-lock.json",
-            root / "resolution.json",
-            root / "packs",
+    return (
+        root.is_symlink()
+        or has_pack_state(root)
+        or any(
+            path.exists() or path.is_symlink()
+            for path in (
+                root / "profile.yaml",
+                root / "pack-lock.json",
+                root / "resolution.json",
+            )
         )
     )
 
@@ -122,6 +134,12 @@ def _check_migration(target, marker, profile):
 
 
 def _read(target: Path) -> ProjectSettings:
+    from .project_writer import check_recovery
+
+    try:
+        check_recovery(target)
+    except DocumentError as exc:
+        raise SettingsError(str(exc)) from exc
     root = target / ".govkit"
     if root.is_symlink():
         raise SettingsError("unsafe .govkit link")
@@ -157,7 +175,7 @@ def _read(target: Path) -> ProjectSettings:
     if not profile_path.exists():
         if (root / "migration.json").exists() or (root / "migration-source.json").exists():
             raise SettingsError("restore the migrated profile and receipt before use")
-        if resolution_path.exists() or (root / "packs").exists():
+        if resolution_path.exists() or has_pack_state(root):
             raise SettingsError("missing .govkit/profile.yaml")
         if lock_path.exists():
             # ADR 0048 also permits a legacy marker beside a list of protected
@@ -196,7 +214,7 @@ def _read(target: Path) -> ProjectSettings:
         "publishing"
     )
     lock = None
-    if delivery or pdg or lock_path.exists() or (root / "packs").exists():
+    if delivery or pdg or lock_path.exists() or has_pack_state(root):
         from .pack_store import verified_lock_document
 
         lock = verified_lock_document(target)

@@ -13,6 +13,7 @@ from .installation import LOCK, RECEIPT, RETAINED, read_receipt
 from .pack_loading import load_pack
 from .pack_store import replay_lock
 from .profiles import ProjectProfile, parse_profile, parse_resolution
+from .project_writer import RECOVERY, RECOVERY_HELP
 from .schema_validation import canonical_json, content_digest, parse_document
 from .unapply_state import Unsafe, checked
 
@@ -146,6 +147,8 @@ def _profile(view):
 
 def inventory(view) -> Inventory:
     view.validate_root()
+    if view.info(RECOVERY):
+        raise Unsafe(RECOVERY, RECOVERY_HELP)
     root = view.info(".govkit")
     if root and not stat.S_ISDIR(root.st_mode):
         raise Unsafe(".govkit", MIGRATION)
@@ -180,6 +183,14 @@ def inventory(view) -> Inventory:
                 RESOLUTION, "Recover the resolution matching the accepted profile."
             ) from exc
     if active:
+        if not profile and (
+            active["capabilities"] or any(path not in SETUP for path in active["files"])
+        ):
+            raise Unsafe(
+                RECEIPT, "Standalone setup cannot claim project files or profile metadata."
+            )
+        if not lock and any(entry["kind"] == "project" for entry in active["files"].values()):
+            raise Unsafe(LOCK, "Restore the pack lock before claiming project templates.")
         if active["lock_digest"] != (content_digest(view.read(LOCK)) if lock else None):
             raise Unsafe(
                 LOCK, "Receipt and lock disagree. Restore the matching installation records."

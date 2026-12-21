@@ -82,6 +82,19 @@ def _local_yaml(caller, key, value):
     return ()
 
 
+def removal_dependencies(view, operations, *, active):
+    """Use the same set of at-risk gates for review and verification."""
+    gates = {
+        op["path"]
+        for op in operations
+        if op["path"].startswith(("ci/github/", "ci/azure/"))
+        and op["path"].endswith(".yml")
+        and (active or op["kind"] == "template" and op["action"] == "remove")
+    }
+    if active or gates:
+        yield from dependencies(view, gates, active=active)
+
+
 def dependencies(view, gates, *, active):
     """Identify the caller and the relevant gate without printing source lines."""
     pending = sorted(_callers(view), reverse=True)

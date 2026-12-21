@@ -10,8 +10,8 @@ emits ValidationFindings, and exits non-zero on errors. Designed
 to run in CI alongside `govkit validate` (which covers per-feature
 compliance; doctor covers governance fit).
 
-Per A9: when --target is omitted, doctor auto-discovers all .govkit/
-directories under cwd so monorepos get checked per-app.
+Per A9: when --target is omitted, doctor auto-discovers installations
+under cwd so monorepos get checked per-app.
 """
 
 from __future__ import annotations
@@ -32,7 +32,8 @@ from .agent_layout import AGENT_LAYOUTS
 from .fs import read_text_or_none
 from .headers import GOVKIT_BLOCK_BEGIN, GOVKIT_BLOCK_END
 from .marker import MARKER_DIRNAME, MARKER_FILENAME
-from .project_settings import SettingsError, project_settings
+from .project_settings import SettingsError, has_profile_state, project_settings
+from .project_writer import RECOVERY
 
 Severity = Literal["error", "warning", "info"]
 
@@ -1258,10 +1259,20 @@ def discover_install_targets(cwd: Path) -> list[Path]:
             dirnames[:] = [d for d in dirnames if d not in _DISCOVERY_SKIP_DIRS]
             # `.govkit` is normally a directory; tolerate a file for the
             # marker-as-file shape read_govkit_marker also accepts.
-            if MARKER_DIRNAME in dirnames or MARKER_DIRNAME in filenames:
+            if MARKER_DIRNAME in filenames or RECOVERY in filenames:
                 targets.append(Path(dirpath))
                 if MARKER_DIRNAME in dirnames:
                     dirnames.remove(MARKER_DIRNAME)
+            elif MARKER_DIRNAME in dirnames:
+                dirnames.remove(MARKER_DIRNAME)
+                root = Path(dirpath) / MARKER_DIRNAME
+                # Cleanup history, standalone setup and team records do not
+                # activate governance. Still surface broken active records.
+                if has_profile_state(Path(dirpath)) or any(
+                    (root / name).exists() or (root / name).is_symlink()
+                    for name in (MARKER_FILENAME, "migration.json", "migration-source.json")
+                ):
+                    targets.append(Path(dirpath))
     except OSError:
         return sorted(set(targets))
     return sorted(set(targets))

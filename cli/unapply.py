@@ -13,7 +13,7 @@ from .agent_layout import AGENT_LAYOUTS
 from .headers import GOVKIT_BLOCK_BEGIN, GOVKIT_BLOCK_END
 from .installation import LOCK, RECEIPT, RETAINED, encode_receipt, read_receipt
 from .schema_validation import canonical_json, content_digest
-from .unapply_dependencies import dependencies
+from .unapply_dependencies import removal_dependencies
 from .unapply_inventory import (
     CALIBRATION,
     CONTEXT,
@@ -36,6 +36,7 @@ class RemovalPlan:
 
     document: dict
     replacements: dict[str, bytes] = field(repr=False)
+    observations: dict = field(repr=False)
 
     def to_json(self):
         return canonical_json(self.document)
@@ -234,6 +235,7 @@ class _Planner:
                 self.decide(path, "skip", "Metadata is absent.", "metadata")
             elif (
                 entry
+                and (path != REVIEW or (inv.lock and inv.lock.get("asset_rendering")))
                 and entry["kind"] == "metadata"
                 and entry["owner"] == owner
                 and entry["origin"] == "created"
@@ -382,7 +384,13 @@ class _Planner:
             children = {name + "/" + leaf for leaf in self.view.children(name)}
             if self.transition == "retain-templates" and name == ".govkit":
                 children.add(RETAINED)
-            if (inv.retained and self.mode != "include-templates") or any(
+            if (
+                inv.retained
+                and (
+                    self.mode == "default"
+                    or (self.mode == "forget-templates" and name != ".govkit")
+                )
+            ) or any(
                 self.operations.get(child, {}).get("action") != "remove" for child in children
             ):
                 self.decide(name, "preserve", "Keep directory and remaining contents.", "directory")
@@ -391,16 +399,7 @@ class _Planner:
 
     def callers(self, inv):
         active = bool(inv.profile or inv.lock)
-        gates = {
-            p
-            for p in self.operations
-            if p.startswith(("ci/github/", "ci/azure/"))
-            and p.endswith(".yml")
-            and (active or p in self.candidates)
-        }
-        if not active and (self.mode != "include-templates" or not gates):
-            return
-        for dependency in dependencies(self.view, gates, active=active):
+        for dependency in removal_dependencies(self.view, self.operations.values(), active=active):
             self.dependencies.append(dependency)
             self.decide(
                 dependency["path"],
@@ -491,7 +490,7 @@ class _Planner:
         report["digest"] = content_digest(
             canonical_json({"preview": report, "observations": self.view.state}).encode()
         )
-        return RemovalPlan(report, self.replacements if report["ready"] else {})
+        return RemovalPlan(report, self.replacements if report["ready"] else {}, self.view.state)
 
 
 def preview_unapply(target: Path, *, mode: str = "default") -> RemovalPlan:

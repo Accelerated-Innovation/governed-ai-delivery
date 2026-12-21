@@ -1,6 +1,6 @@
 # GovKit unapply
 
-**Implementation plan · Increments 1–2 implemented · Increments 3–4 pending**
+**Implementation plan · Increments 1–3 implemented · Increment 4 pending**
 
 **Baseline** · [GovKit 0.27.0](https://github.com/Accelerated-Innovation/governed-ai-delivery/releases/tag/v0.27.0) · **Proposed release** · 0.28.0, subject to review
 
@@ -28,7 +28,7 @@ A team should be able to try GovKit, remove its coding agent integrations, and k
 1. Run `govkit unapply --execute`. Remove verified integrations and keep project files. When eligible templates remain, leave `.govkit/retained-templates.json` as the only GovKit cleanup metadata. Independent team records may also remain.
 2. The team edits `TECH_STACK.md`, deletes an unused guide and creates a feature. The receipt remains available without any active packs.
 3. Run `govkit unapply --include-templates`. Show the edited document as preserved and the missing guide as skipped. List only the remaining eligible templates for removal. The feature stays outside cleanup.
-4. Run `govkit unapply --include-templates --execute` after review. Recheck the files and retire the receipt when every entry is accounted for. Alternatively, `--forget-templates --execute` discards only the retained receipt at this point. Both routes leave the edited document and the feature intact.
+4. Run `govkit unapply --include-templates --execute` after review. Recheck the files and retire the receipt when every entry is accounted for. Alternatively, `--forget-templates --execute` discards the retained receipt and may prune its empty installer-created parent. Both routes leave the edited document and the feature intact.
 
 | Starting state | Default | Include templates | Forget templates |
 |---|---|---|---|
@@ -127,15 +127,31 @@ Windows verification, removal round trips and the full release suite remain pend
 
 ### Increment 2 implementation record
 
-The [CLI](../cli/cmd_unapply.py) now previews all three modes, including retained-only cleanup. The [planner](../cli/unapply.py) produces the human report and [versioned JSON](../governance/schemas/unapply-preview.schema.json) from the same path decisions. Preview exits nonzero when blocked. Execution, approval digests on the command line and force flags are unavailable.
+The [CLI](../cli/cmd_unapply.py) now previews all three modes, including retained-only cleanup. The [planner](../cli/unapply.py) produces the human report and [versioned JSON](../governance/schemas/unapply-preview.schema.json) from the same path decisions. Preview exits nonzero when blocked. At this stage the CLI offered preview only. Increment 3 adds approved execution. There is no force flag.
 
-- The [template catalog](../cli/unapply_templates.py) verifies eligible architecture and schema copies against bundled resources and CI templates against a provider and version allowlist. The default preview calculates the retained receipt in memory. It never writes it. On inactive projects, forgetting proposes retiring only the receipt.
+- The [template catalog](../cli/unapply_templates.py) verifies eligible architecture and schema copies against bundled resources and CI templates against a provider and version allowlist. The default preview calculates the retained receipt in memory. It never writes it. Increment 3 extends forgetting to prune the receipt's empty installer-created parent when eligible.
 - [Dependency inspection](../cli/unapply_dependencies.py) checks local workflow and pipeline files, generated integrations, literal local action and template references, selected gates and PDG calls. Dynamic expressions, external repositories, provider settings and required checks need separate review.
 - The focused suites passed 1,299 tests, including 74 [preview tests](../tests/test_unapply.py). Snapshots check file bytes, permission bits, empty directories and modification times. They exercise all three agents, both presets, manual profiles and packs, setup alone, delayed cleanup, shared instructions, stale or invalid evidence, links and component boundaries.
 - The [manual pack fixture](../tests/fixtures/unapply-0.27.0.json) captures files from the published 0.27.0 wheel. Offline wheel checks also covered standalone setup and both published presets before and after upgrade. Unverified active metadata blocks cleanup. Upgrading does not grant ownership of existing templates.
 - On a disposable Toolcrib copy, the proposed Codex restoration matched the original CRLF bytes. The edited stack document and the identical pre-existing architecture template stayed protected in all modes.
 
-The digest binds the target, local observations and decisions. It cannot authenticate a copied receipt. Execution must rebuild the plan from disk and independently recheck the destinations. Windows, recovery tests and full release verification remain pending.
+The digest binds the target, local observations and decisions. It cannot authenticate a copied receipt. Execution must rebuild the plan from disk and independently recheck the destinations.
+
+### Increment 3 implementation record
+
+[Confirmed removal](../cli/unapply_execute.py) uses the same decisions as preview. Interactive execution shows a fresh plan and defaults to declining. Automation and JSON execution require the exact reviewed digest. The [result schema](../governance/schemas/unapply-result.schema.json) distinguishes a completed change, a no-op, a refusal, a clean rollback and a run that requires manual recovery.
+
+- The [project writer lock](../cli/project_writer.py) serializes installation, refresh, calibration, generated pipeline writes and removal for the component. Approval covers file identity, mode, modification time and content. Execution rebuilds the plan under the lock, rechecks it after staging, verifies each destination and checks for new CI callers before retiring active records and committing.
+- Default removal retains only eligible template history. Immediate and delayed inclusion produce the same tree on unchanged projects, as do immediate and delayed forgetting. Either cleanup can prune an empty installer-created `.govkit` directory. A retained receipt stays inactive and blocks a new installation until the team explicitly includes or forgets the templates. Reinstallation treats forgotten copies as pre-existing.
+- The [recovery journal](../cli/unapply_journal.py) stores staged replacements, moved originals and an index in a private temporary directory outside version control on the project volume. If that location is unavailable, choose a suitable temporary directory before retrying. The [filesystem operations](../cli/unapply_files.py) refuse to overwrite an intervening file. Caught failures roll back the run's own changes in reverse order, including receipts and pruned directories.
+
+**After an interruption**, stop writers and keep the temporary journal safe from cleanup. The project marker `.govkit-unapply-recovery.json` blocks further installation and removal. Verify its journal location, target and digest before inspecting `index.json`. Without `COMMITTED`, compare each affected path with its original and staged version, preserve concurrent work and reconcile the interrupted changes. With `COMMITTED`, verify the completed result and finish journal cleanup. Move the marker aside only after reconciliation, then preview again. GovKit never executes a saved journal or JSON plan. These steps cover process interruptions and cannot guarantee atomic recovery after storage loss.
+
+**Verification.** The focused suites passed 1,815 distinct tests, including 127 [preview](../tests/test_unapply.py) and [execution](../tests/test_unapply_execute.py) tests. The removal cases cover both presets, all three agents, manual packs, standalone setup, delayed cleanup, inactive discovery, refusal of stale approval, concurrent edits, missing backups, interrupted publication, rollback through final pruning and a forced process exit.
+
+An isolated wheel restored every original file in a disposable Toolcrib copy at `2aea2d1` after install, upgrade, default removal and delayed cleanup. It preserved the modified stack document, pre-existing identical template and CRLF instructions. The published 0.27.0 manual and preset fixtures blocked removal without writes. Unverified standalone setup stayed intact. GenAI with Azure Pipelines and both PDG options passed removal, forgetting, reinstall and inclusion for each agent. The forgotten gate template survived reinstallation and cleanup. Separate CLI processes refused setup and removal while another writer held the lock, then the approved removal succeeded after release.
+
+Windows, the full repository suite, the portable wheel job and user documentation remain for increment 4.
 
 ## Release criteria
 

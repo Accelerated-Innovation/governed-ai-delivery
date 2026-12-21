@@ -650,6 +650,13 @@ def write_operations(
     verify=None,
     tracking=None,
 ):
+    from .project_writer import project_writer
+
+    with project_writer(target):
+        _write_locked(target, operations, recheck, directories, verify, tracking)
+
+
+def _write_locked(target, operations, recheck, directories, verify, tracking):
     """Stage as one unit, recheck before committing and restore only our writes."""
     pending = [op for op in operations if op.action not in _UNWRITTEN]
     if any(op.action == "protected" for op in pending):
