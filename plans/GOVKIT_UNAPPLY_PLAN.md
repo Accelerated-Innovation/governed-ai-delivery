@@ -1,0 +1,126 @@
+# GovKit unapply
+
+**Implementation plan · Draft for review · No implementation started**
+
+**Baseline** · [GovKit 0.27.0](https://github.com/Accelerated-Innovation/governed-ai-delivery/releases/tag/v0.27.0) · **Proposed release** · 0.28.0, subject to review
+
+A team should be able to try GovKit, remove its coding agent integrations, and keep working. Weeks later, the team can remove the untouched templates it no longer wants. **Standard removal preserves that choice.**
+
+[Commands](#commands) · [What survives](#what-survives) · [Agent restoration](#coding-agent-restoration) · [Receipts](#installation-and-cleanup-receipts) · [Safety](#execution-safety) · [Increments](#four-implementation-increments) · [Acceptance](#release-criteria)
+
+## Commands
+
+`govkit unapply` operates on one repository or component. `python -m pip uninstall govkit` removes the CLI from a Python environment. Neither command invokes the other. Keep the CLI available until cleanup is complete, or reinstall a compatible CLI to finish later.
+
+| Intent | Read-only preview | Confirmed execution |
+|---|---|---|
+| A · Remove GovKit and keep project templates | `govkit unapply` | `govkit unapply --execute` |
+| B · Also remove eligible templates, now or later | `govkit unapply --include-templates` | `govkit unapply --include-templates --execute` |
+| Keep templates and discard cleanup history | `govkit unapply --forget-templates` | `govkit unapply --forget-templates --execute` |
+
+- Accept `--target PATH`, defaulting to the current directory. Never walk up to a parent install or remove neighboring components. Infer the installed selection and agents from local evidence. No preset, agent, Git repository, network access or setup skill is required to run the command.
+- Reject combining the two template flags. Every mode previews unless `--execute` is present. Interactive execution displays the fresh plan and asks for confirmation. Declining changes nothing. Explain that forgetting ends GovKit's ability to clean up those retained copies automatically.
+- Support `--json` for preview and results. For automation, require `--execute --expected-digest <digest>` with the exact preview options and target. No prompt in JSON or non-interactive mode. Reject an execution without approval, a digest on preview, or a stale digest. No `--force`.
+- Cover greenfield and brownfield `spec-driven` and `genai` presets, manual profile and pack installs, guided setup and `govkit setup` alone. Removing a single capability remains a [profile change](../docs/DECLARATIVE_PROFILES.md). Refuse marker-based, migrated or mixed installations without writes and point to [existing migration guidance](../docs/LEGACY_MIGRATION.md). This plan adds no level removal behavior.
+
+### A delayed cleanup
+
+1. Run `govkit unapply --execute`. Remove verified integrations and keep project files. When eligible templates remain, leave `.govkit/retained-templates.json` as the only GovKit cleanup metadata. Independent team records may also remain.
+2. The team edits `TECH_STACK.md`, deletes an unused guide and creates a feature. The receipt remains available without any active packs.
+3. Run `govkit unapply --include-templates`. Show the edited document as preserved and the missing guide as skipped. List only the remaining eligible templates for removal. The feature stays outside cleanup.
+4. Run `govkit unapply --include-templates --execute` after review. Recheck the files and retire the receipt when every entry is accounted for. Alternatively, `--forget-templates --execute` discards only the retained receipt at this point. Both routes leave the edited document and the feature intact.
+
+| Starting state | Default | Include templates | Forget templates |
+|---|---|---|---|
+| Active installation | Remove managed resources and save eligible paths | Remove managed resources and eligible templates in one reviewed operation | Remove managed resources, keep templates and discard eligibility |
+| Retained receipt only | Report inactive, show both follow-up commands and keep receipt | Recompute eligibility and finish cleanup | Keep all templates and retire receipt |
+| No installation or receipt | Successful no-op | Report no verified candidates and delete nothing | Successful no-op |
+| Conflicting or invalid evidence | Stop and explain how to reconcile | Same | Same |
+
+A repeat run must be safe. Never recreate missing files, rewrite an unchanged receipt or infer ownership from a familiar filename. `--forget-templates` never bypasses a blocker or erases independent records, backups or Git history. Distinguish an empty target from a damaged active installation.
+
+### Automation example
+
+Review the first command's JSON. Set `DIGEST` to the reviewed digest before running the second command. Both use the same component and cleanup mode.
+
+```bash
+govkit unapply --target apps/api --include-templates --json
+govkit unapply --target apps/api --include-templates --execute --expected-digest "$DIGEST" --json
+```
+
+## What survives
+
+| Resource | Policy |
+|---|---|
+| Pinned pack files, generated rules and native skills | Remove only with verified ownership and matching content. Report missing resources. Stop on modified managed content or unverifiable ownership. |
+| Profile, resolution, pack lock, skill context and `GOVKIT_SETUP_REVIEW.md` | Remove verified generated copies. Preserve pre-existing or team-authored inputs. Block if keeping a file would leave an active or misleading installation. Explain how to save or move it and preview again. |
+| Architecture documents, project schemas, planning templates and inactive CI templates | Preserve by default. Only explicitly eligible, untouched, installer-created copies qualify for `--include-templates`. |
+| Team policy and work products | Always keep application code, tests, team approval policy, calibration decisions, authored ADRs, AIPOS packages, specifications, Gherkin, evaluation criteria, plans, fixes, evidence and history. This includes files created by `govkit init`. |
+| Active CI, PDG and external state | Preserve workflows, pipeline entry points, credentials, branch rules, tags, baselines and published graph data. Report dependencies for the team to disconnect. |
+| Directories | Prune only recorded installer-created directories that are now empty, deepest first. Preserve pre-existing directories, unrelated neighbors and unknown files, including under `.govkit/`. |
+
+[ADR 0047](decisions/0047-project-file-resources.md) keeps project files outside pack ownership. A template hash in `project_files` proves what the pack supplied. An identical copy that existed before installation also has state `current`. **A matching hash alone cannot authorize deletion.**
+
+Propose a narrow follow-up ADR before enabling template removal. Only `unapply --include-templates` may remove files from a reviewed list of template destinations. Ordinary pack changes, upgrades and verification keep their existing behavior. Exclude arbitrary local pack destinations unless independently classified as eligible. Start with bundled architecture templates (including blank ADR templates), schema copies and inactive CI templates. Treat an actual decision, an adopted policy or a connected workflow as team-owned. A starter inside a pinned pack is managed. A feature copied from it belongs to the team.
+
+## Coding agent restoration
+
+Use the [agent layouts](../cli/agent_layout.py) and actual installation records. Never scan for a `govkit-` prefix and delete matches.
+
+| Agent | Inspect when recorded |
+|---|---|
+| Claude Code | `CLAUDE.md`, `.claude/rules/` and `.claude/skills/` |
+| GitHub Copilot | `.github/copilot-instructions.md`, `.github/instructions/` and `.github/skills/` |
+| Codex | Root and nested `AGENTS.md` files and `.agents/skills/` |
+
+- Delete a whole managed file only if GovKit created it and it remains unchanged. Preserve an identical skill that was already present, skipped skills and user-added files in skill folders. Include the standalone `govkit-setup` skill, even before a profile exists.
+- For a shared file, reverse only the exact managed edit. The [current Codex implementation](../cli/pack_store.py) appends a fenced section. Record the inserted separator and whether the file originally existed, including an empty file. Preserve line endings, permissions and later team text on either side. If the team added content to a file GovKit created, keep that content and remove only the verified section.
+- Stop before writing on edited, missing, malformed or duplicated managed boundaries in an existing shared file. Show the path and a reconciliation step. Never overwrite later edits with a whole-file backup. Avoid any new shared-file transformation without a precise inverse. If original bytes are indispensable, require protected recovery storage outside version control before the edit. Never embed original team content in a committed receipt.
+
+## Installation and cleanup receipts
+
+Keep the pack lock authoritative for its managed inventory. Add two versioned records with distinct lifetimes.
+
+| Record | Contents and lifetime |
+|---|---|
+| `.govkit/installation.json` | Record the install identity, version, component, selected capabilities and agents. For each affected path record origin, owner, kind, initial existence, first action, latest installed digest and mode, observed edits, restoration instructions and created directories. Bind the current record to the relevant profile and lock when present. |
+| `.govkit/retained-templates.json` | Inactive, minimal subset for later cleanup. Keep the originating install identity, template source and destination, eligibility evidence, last installed digest, mode and directory provenance, including any installer-created parents needed for later pruning. No active selection, executable instructions, secrets or original file contents. Omit when nothing qualifies. |
+
+**Capture origin at the first write.** Track actual outcomes across [preset setup](../cli/preset_install.py), [standalone setup](../cli/setup_skill.py), [profile materialization](../cli/profile_store.py), [pack installation](../cli/pack_store.py), upgrades, capability changes and [calibration](../cli/calibrate.py). Keep the original ownership across refreshes, including when a template leaves the selection. Update the receipt in the same operation as the files it describes. Unchanged reapplication must leave its bytes and modification time intact. Separate user decisions from generated context. Never infer ownership just because a path passed through the shared writer. [Feature creation](../cli/cmd_init.py) uses that writer too.
+
+**Eligibility is conservative.** Require a recorded creation at a previously absent path, approved template type and destination, no observed customization or replacement, and current bytes and mode matching the last verified installation. Carry forward observed edits even if a later comparison matches. GovKit cannot observe edits made and reverted between runs. Preserve uncertain cases. For completed cleanup, classify missing files as skipped and edited files as team-owned. Unresolved safety errors retain the receipt and block execution.
+
+**Keep removal inactive.** Check [project settings](../cli/project_settings.py), discovery, setup, upgrade, doctor and calibration against a retained-only target. A leftover directory, historical record or cleanup receipt must not trigger installation behavior. A fresh install must surface pending cleanup before writing. Resolve it with a separate include or forget decision before overlapping paths can be reused. Never attach old deletion rights to a new install. Existing files after forgetting are pre-existing on reinstall.
+
+**Support 0.27.0 without inventing history.** Use the validated lock, pinned resources and exact intact agent sections where ownership can be established. Preserve ambiguous templates, pre-existing files and unproven setup skills. Report any lack of exact restoration evidence. If a separator or original empty-file state is unknown, preserve ambiguous whitespace and the file. If ownership of active metadata cannot be established, give manual reconciliation steps before proceeding. `--include-templates` and `--forget-templates` cannot extend the authority of an earlier lock. An upgrade can record future creations but cannot retroactively establish earlier origin. Never offer broader cleanup merely because the CLI was upgraded.
+
+## Execution safety
+
+1. **Inventory locally.** Validate the target, lock, receipt schemas, scope, destinations and cross-references. Treat repository metadata as untrusted. Derive permitted paths independently from the agent layout, validated pack contents and supported template mappings. For retained entries, record the original pack ID, version, resource, destination and template digest. Recheck those against a reviewed, versioned catalog of eligible resources that ships with the CLI, even after the packs are gone. A catalog match establishes eligibility, never original creation. If provenance or catalog support is missing, preserve the file and explain why. Never allow a receipt to supply an arbitrary deletion path or a shell command. Reject unsafe paths, duplicates, path aliases, links, reparse points and escapes into other components. Never traverse a link or recursively delete a tree.
+2. **Find dependencies.** Inspect GitHub Actions and Azure Pipelines, including [generated entry points](../cli/pipeline_store.py), for references to GovKit, selected gates, PDG reporting or authority checks. Block operations that break a known active dependency and identify the reference to reconcile. Distinguish inactive templates from callers. Report unverified provider settings and required checks separately. Never disable enforcement or call a provider to make changes.
+3. **Show the exact plan.** Give a summary and path-level `remove`, `restore`, `preserve`, `skip` or `blocked` decisions with reasons. Include the receipt transition and directories. JSON includes a schema version, target, mode, readiness, dependencies, operations, diagnostics and digest. Redact original content. Bind the digest to canonical inputs, including the target, installation identity, cleanup mode, relevant current state, dependencies and proposed changes. Preview writes nothing.
+4. **Recheck and execute.** Rebuild from disk after approval. Reject drift or blockers before any deletion. Reuse [staging and rollback](../cli/pack_store.py), revalidating each destination immediately before changing it. Serialize conflicting writers, stage replacements, verify results and retire active records last. Publish retained state as part of the same operation. Never execute a saved JSON action list.
+5. **Recover safely.** Roll back only this run's changes on caught failures. Preserve concurrent edits and identify manual recovery paths. Specify a protected, temporary recovery journal for interruptions, with detection on restart and explicit reconciliation before further writes. Include pruning and receipt transitions in recovery. Do not promise multi-file atomicity. A successful repeat changes nothing. Return nonzero on blocked, stale, invalid or failed requests and report the actual outcome.
+
+## Four implementation increments
+
+| Increment | Work | Acceptance gate |
+|---|---|---|
+| 1. Track installation history | Review the ADR exception, eligible template list, receipt schemas and restoration rules. Integrate first-write recording into all supported installers and refreshes. Keep ordinary pack semantics and protect team data. | Prove absent, identical pre-existing, edited and skipped files remain distinguishable across setup, reapply, upgrade and capability changes. Failed installs leave no misleading receipt. |
+| 2. Build read-only removal | Register `cli/cmd_unapply.py` in the [CLI](../cli/govkit.py) and keep planning independent of prompts and output formatting. Share one planner for all three modes, retained-only cases, dependency inspection, human output, versioned JSON and digests. | Snapshot tests show zero writes, deterministic plans and useful blockers. Include real 0.27.0 fixtures and a setup-only project. Execution stays unavailable until the next increment. |
+| 3. Execute and recover | Add confirmation, digest validation, agent restoration, template cleanup, forgetting, receipt handoff, transaction recovery and reinstall safeguards. | Match every previewed operation. Inject failures before and after writes, receipt changes and cleanup. Prove drift, ambiguous ownership and concurrent edits cannot cause silent loss. |
+| 4. Validate and document | Exercise packaged wheels and supported installation routes. Add a concise README removal section, a detailed guide, setup skill guidance and CLI help. Cover delayed cleanup, limitations, examples, CI disconnection and when to uninstall the CLI. | Run the release matrix below and the full repository suite. Record evidence, skips and unresolved risks in the plan before recommending release. |
+
+### Verification during implementation
+
+Extend [preset installation tests](../tests/test_preset_install.py), [project file tests](../tests/test_pack_project_files.py) and [setup skill tests](../tests/test_setup_skill.py) in increment 1. Review [guided installation comparisons](../tests/wheel_setup_smoke.py) for the new receipt, keeping the existing assertions about delivered resources. Add separate preview and execution tests in increments 2 and 3. In increment 4, add `tests/wheel_unapply_smoke.py` to the [wheel job](../.github/workflows/test.yml). Use original filesystem snapshots as the comparison baseline so the test can catch a mistaken ownership decision even when the receipt and preview agree.
+
+## Release criteria
+
+- **Both presets and all three agents.** Exercise direct and guided installs on empty and established projects, GitHub Actions and Azure Pipelines, independent PDG flags and both together. Include manual packs, standalone setup, optional agent architecture, a monorepo component, a directory without Git and Windows path behavior.
+- **Brownfield round trip.** Build a portable layered FastAPI and SQLite fixture with existing CI, architecture decisions, agent instructions and a template identical to the distribution. Snapshot its starting tree, including empty directories, permissions and mixed line endings. Install, upgrade and remove. Prove every original survives exactly and list any intentionally retained project assets. Use an additional run with later team edits, new features, nested instructions and custom skills. Repeat locally in a disposable copy of the Toolcrib sandbox at `2aea2d1`. CI must run independently of that local checkout.
+- **Lifecycle equivalence.** With no intervening changes, immediate inclusion and default removal followed by inclusion produce identical trees. Verify default followed by forget matches direct forget. Exercise a delayed edit, deletion, rename, re-creation, repeat removal and reinstallation. Verify receipt-only state is inactive. A forgotten or missing receipt can never authorize template deletion.
+- **Adversarial and recovery cases.** Cover invalid or copied receipts, manipulated locks, unknown destinations, unsafe links, duplicate blocks, edited owned skills, missing backups, a changed digest, interrupted writes and active CI references. Protect unrelated files even when their names resemble GovKit output. Verify no remote changes.
+- **Backward compatibility.** Build fixtures with the published 0.27.0 wheel, then run the candidate wheel offline in a clean environment. Demonstrate conservative behavior with and without an upgrade. Refuse legacy and migrated installations without changing their existing commands.
+
+**Proposals for review** · Review the initial list of eligible templates, the versioned catalog for retained entries and the recovery journal for interrupted writes. The default, delayed cleanup and forget behavior above are agreed. This plan does not change the package version or authorize publication.
