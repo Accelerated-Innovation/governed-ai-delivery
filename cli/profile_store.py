@@ -14,6 +14,7 @@ from .fs import stage_bytes as _stage
 from .profiles import (
     ProfileError,
     ProfileResolution,
+    ProjectProfile,
     canonical_json,
     content_digest,
     load_profile,
@@ -87,13 +88,20 @@ def preview_materialization(
     target: Path,
     *,
     overrides: dict[str, str | None] | None = None,
+    candidate: ProjectProfile | None = None,
 ) -> ProfilePreview:
     """Read inputs and both destinations. Never mkdir, install, fetch or write."""
     source, target = source.absolute(), target.absolute()
     try:
         _check_paths(target)
-        source_content = source.read_bytes()
-        profile = load_profile(source)
+        if candidate is None:
+            source_content = source.read_bytes()
+            profile = load_profile(source)
+        else:
+            import yaml
+
+            profile = candidate
+            source_content = yaml.safe_dump(profile.document, sort_keys=False).encode()
         resolution = resolve_profile(profile, overrides=overrides)
         operations = []
         for relative, proposed in (
@@ -107,10 +115,13 @@ def preview_materialization(
                 action = "protected"
                 try:
                     if relative == _PROFILE:
-                        if load_profile(path).digest == profile.digest:
+                        if (
+                            load_profile(path, preview_pdg=candidate is not None).digest
+                            == profile.digest
+                        ):
                             action, proposed = "preserve", before
                     else:
-                        existing = load_resolution(path)
+                        existing = load_resolution(path, preview_pdg=candidate is not None)
                         if before == (existing.to_json() + "\n").encode("utf-8"):
                             action = "preserve" if before == proposed else "update"
                 except ProfileError:

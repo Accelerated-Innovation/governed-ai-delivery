@@ -363,8 +363,8 @@ def facts_from_profile(profile: ProjectProfile) -> ContextFacts:
 
     The stack's version and display name are the bundled overlay's, when
     GovKit bundles that stack; another stack is recorded by identifier only.
-    `llm` is whether the profile selects `llm-evaluation`. A profile has no
-    authority field yet (item 1 of #220), so the source is `none`.
+    LLM checks follow the selected capability. Only explicit authority
+    enables enforcement. Publishing never implies authority.
     """
     integrations = profile.repository.integrations
     version = display_name = None
@@ -382,6 +382,7 @@ def facts_from_profile(profile: ProjectProfile) -> ContextFacts:
         stack_version=version,
         stack_display_name=display_name,
         llm="llm-evaluation" in selected,
+        authority={"source": profile.document.get("authority", {}).get("source", "none")},
     )
 
 

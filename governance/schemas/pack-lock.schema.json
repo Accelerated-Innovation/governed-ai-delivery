@@ -10,6 +10,7 @@
     "kind": {
       "const": "pack-lock"
     },
+    "asset_rendering": { "const": "preset-v1" },
     "skill_rendering": {
       "enum": ["install-as-v1", "install-as-v2", "install-as-v3"],
       "description": "Native skill rendering contract. V3 maps explicit invocation policy and aliases native default prompts. V2 preserves reference-style link destinations; v1 replays original aliases. Absent locks replay byte-copy identities."

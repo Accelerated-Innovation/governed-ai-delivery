@@ -19,7 +19,7 @@ from .schema_validation import (
     DocumentError,
     canonical_json,
     content_digest,
-    read_document,
+    parse_document,
     validate_document,
 )
 
@@ -136,13 +136,22 @@ def _project_file(resource: dict) -> tuple[str | None, tuple[str, ...], tuple[st
     return destination, tuple(types), tuple(stacks)
 
 
-def load_pack(root: Path, *, source_kind: str = "local") -> PackSnapshot:
+def load_pack(
+    root: Path, *, source_kind: str = "local", _payload: dict[str, bytes] | None = None
+) -> PackSnapshot:
+    """Read a pack or validate a bundled projection using the same manifest rules."""
+
+    def read(relative: str) -> bytes:
+        if _payload is not None:
+            return _payload[safe_relative(relative)]
+        return contained_file(root, relative).read_bytes()
+
     root = root.absolute()
     try:
         if source_kind not in ("bundled", "local"):
             raise PackError("Pack source must be bundled or local")
-        manifest_path = contained_file(root, "manifest.yaml")
-        manifest = read_document(manifest_path)
+        manifest_bytes = read("manifest.yaml")
+        manifest = parse_document(manifest_bytes)
         validate_document(manifest, "extension-manifest")
         block = (
             manifest["capability_pack"]
@@ -151,6 +160,13 @@ def load_pack(root: Path, *, source_kind: str = "local") -> PackSnapshot:
         )
         validate_document(block, "capability-pack")
         identifier = manifest["id"]
+        if "asset_set" in block and (
+            source_kind != "bundled"
+            or root != paths.EXTENSION_PACKS_DIR / identifier
+            or block["asset_set"] != f"{identifier}-v1"
+            or "renderer" in block
+        ):
+            raise PackError("Only a bundled provider may reference its own asset set")
         package_version = str(Version(manifest["version"]))
         minimum = str(Version(manifest.get("govkit_min_version", "0.0.0")))
         requires = tuple(
@@ -175,10 +191,9 @@ def load_pack(root: Path, *, source_kind: str = "local") -> PackSnapshot:
         project_files = {}
 
         def include(relative: str, kind: str) -> None:
-            path = contained_file(root, relative)
-            files[relative] = PackFile(relative, path.read_bytes(), kind)
+            files[relative] = PackFile(relative, read(relative), kind)
 
-        include("manifest.yaml", "manifest")
+        files["manifest.yaml"] = PackFile("manifest.yaml", manifest_bytes, "manifest")
         for resource in block.get("resources", []):
             include(resource["path"], resource["kind"])
             destination, types, stacks = _project_file(resource)
@@ -200,6 +215,11 @@ def load_pack(root: Path, *, source_kind: str = "local") -> PackSnapshot:
         for skill in skills:
             skill_path = safe_relative(skill.path)
             include(f"{skill_path}/SKILL.md", "skill")
+            if _payload is not None:
+                for name in _payload:
+                    if name.startswith(skill_path + "/"):
+                        include(name, "skill")
+                continue
             for path in sorted((root / skill_path).rglob("*")):
                 if path.is_symlink():
                     raise PackError(f"Refusing symlink skill resource: {path.relative_to(root)}")
@@ -246,6 +266,8 @@ def load_pack(root: Path, *, source_kind: str = "local") -> PackSnapshot:
             source_kind,
             root,
             legacy,
+            block.get("asset_set"),
+            block.get("renderer"),
         )
     except (DocumentError, OSError, InvalidVersion, InvalidSpecifier, TypeError, KeyError) as exc:
         raise PackError(f"Invalid pack {root.name}: {exc}") from exc

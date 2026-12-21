@@ -14,6 +14,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -22,11 +23,13 @@ from packaging.version import InvalidVersion, Version
 from . import version
 from .agent_layout import AGENT_LAYOUTS
 from .fs import stage_bytes
+from .headers import GOVKIT_BLOCK_BEGIN, GOVKIT_BLOCK_END
 from .marker import TYPE_AREA
 from .native_skills import SKILL_RENDERING, render_native_skill, skill_aliases
 from .pack_loading import PackError, load_pack, safe_relative
 from .pack_models import PackDecision, PackResolution, PackSnapshot
 from .pack_resolution import resolve_packs
+from .preset_assets import RENDERER, bind_catalog, rendered_rules
 from .profiles import ProjectProfile, load_profile, parse_profile
 from .schema_validation import (
     DocumentError,
@@ -240,6 +243,10 @@ def _resources(
                 relative = f"{AGENT_LAYOUTS[agent].skills_dir}/{skill.install_as}/{suffix}"
                 files[relative] = content.replace(b"{{pack_root}}", prefix.encode())
                 owners[relative] = pack.id
+        for path, content in rendered_rules(pack, agent):
+            if path in files:
+                raise PackError(f"Duplicate rule destination: {path}")
+            files[path], owners[path] = content, pack.id
         for check in pack.checks:
             checks[check.id] = {
                 "pack": pack.id,
@@ -261,6 +268,8 @@ def _resources(
         "owners": dict(sorted(owners.items())),
         "execution": "not-run",
     }
+    if any(p.renderer for p in resolution.packs):
+        lock["asset_rendering"] = RENDERER
     if native_skills and skill_rendering:
         lock["skill_rendering"] = skill_rendering
     if left:
@@ -358,7 +367,7 @@ def _read_lock(target: Path):
         Version(document["govkit_version"])
     except InvalidVersion as exc:
         raise PackError("Invalid GovKit version in pack lock") from exc
-    profile = parse_profile(document["profile"])
+    profile = parse_profile(document["profile"], preview_pdg=True)
     catalog = []
     for entry in document["packs"]:
         root = f".govkit/packs/{entry['id']}/{entry['digest']}"
@@ -389,28 +398,93 @@ def _read_lock(target: Path):
     return document, files, owners
 
 
+_BEGIN = GOVKIT_BLOCK_BEGIN.encode()
+_END = GOVKIT_BLOCK_END.encode()
+
+
+def _is_block(path, content):
+    return (
+        Path(path).name == "AGENTS.md"
+        and not path.startswith(".govkit/")
+        and content is not None
+        and content.startswith(_BEGIN)
+    )
+
+
+def _matches(path, actual, owned):
+    if not _is_block(path, owned):
+        return actual == owned
+    return (
+        actual is not None
+        and actual.count(_BEGIN) == actual.count(_END) == 1
+        and owned.rstrip(b"\n") in actual
+    )
+
+
+def _block_change(before, old, proposed):
+    """Compare and replace only the fenced bytes, preserving team text verbatim."""
+    if old is None:
+        if _BEGIN in before or _END in before:
+            return "protected", proposed
+        separator = b"" if not before else b"\n" if before.endswith(b"\n") else b"\n\n"
+        return "update", before + separator + proposed
+    if not _matches("AGENTS.md", before, old):
+        return "protected", proposed
+    if proposed is None and before == old:
+        return "remove", None
+    after = before.replace(old.rstrip(b"\n"), (proposed or b"").rstrip(b"\n"), 1)
+    return ("preserve" if after == before else "update"), after
+
+
 def preview_install(
-    source: Path, target: Path, catalog: tuple[PackSnapshot, ...], *, govkit_version: str
+    source: Path,
+    target: Path,
+    catalog: tuple[PackSnapshot, ...],
+    *,
+    govkit_version: str,
+    candidate: ProjectProfile | None = None,
+    rule_context: dict | None = None,
 ) -> PackPreview:
     source, target = source.absolute(), target.absolute()
     try:
         _destination(target, _PROFILE)
-        source_content = source.read_bytes()
-        profile = load_profile(source)
-        resolution = resolve_packs(profile, catalog, govkit_version=govkit_version)
-        old, old_owners, recorded = {}, {}, {}
+        if candidate is None:
+            source_content = source.read_bytes()
+            profile = load_profile(source)
+        else:
+            profile = candidate
+            source_content = canonical_json(candidate.document).encode()
+        selected = {c.id for c in profile.repository.capabilities}
+        if any(pack.asset_set and pack.id in selected for pack in catalog):
+            _destination(target, ".govkit/skill_context.yaml")
+        bound = bind_catalog(profile, catalog, target=target, rule_context=rule_context)
+        resolution = resolve_packs(profile, bound, govkit_version=govkit_version)
+        old, old_owners, recorded, old_lock = {}, {}, {}, {}
         previous_lock = _existing(target, _LOCK)
         if previous_lock is not None:
             old_lock, old, old_owners = _read_lock(target)
             recorded = old_lock.get("project_files", {})
+            lost = set(old_lock["required_checks"]).difference(resolution.required_checks)
+            # Removing a provider and its policy in a reviewed profile is an
+            # explicit action. An upgrade of a retained provider must not
+            # silently weaken existing requirements, even without a pin.
+            selected_ids = {p.id for p in resolution.packs}
+            if profile.digest != old_lock["profile_digest"]:
+                lost = {key for key in lost if old_lock["checks"][key]["pack"] in selected_ids}
+            if lost and resolution.ready:
+                raise PackError(f"Review removal of required checks: {', '.join(sorted(lost))}")
         left = _left(target, profile, resolution, old)
         proposed, owners, lock = _resources(profile, resolution, left=left)
         operations = []
         for relative in sorted(old.keys() | proposed.keys()):
             before = _existing(target, relative)
             content = proposed.get(relative)
-            if before is None:
+            if before is None and relative in old and old_lock.get("asset_rendering"):
+                action = "protected"
+            elif before is None:
                 action = "create" if content is not None else "preserve"
+            elif _is_block(relative, old.get(relative)) or _is_block(relative, content):
+                action, content = _block_change(before, old.get(relative), content)
             elif relative not in old or before != old[relative]:
                 action = "protected"
             elif content is None:
@@ -508,41 +582,78 @@ def apply_install(preview: PackPreview) -> None:
         if any(op.action == "protected" for op in current.operations):
             raise PackError("Pack resources are protected; reconcile user edits explicitly")
         _accepted(current)
-        pending = [op for op in current.operations if op.action not in _UNWRITTEN]
-        staged, completed, created_dirs, stats = {}, [], set(), {}
-        try:
-            for op in pending:
-                destination = _destination(preview.target, op.path)
-                if destination.exists():
-                    stats[op.path] = destination.stat()
-                if op.content is None:
-                    continue
-                parent = destination.parent
-                while not parent.exists():
-                    created_dirs.add(parent)
-                    parent = parent.parent
-                destination.parent.mkdir(parents=True, exist_ok=True)
-                staged[op.path] = stage_bytes(destination, op.content)
+
+        def recheck():
             if preview.source.read_bytes() != preview.source_content:
                 raise PackError("Stale profile source; preview again")
             _accepted(current)
-            for op in current.operations:
-                if op.action == "left":
-                    continue  # Nothing is written there, and it may not be readable.
-                if _existing(preview.target, op.path) != op.before:
-                    raise PackError("Stale pack destination; preview again")
+
+        write_operations(current.target, current.operations, recheck=recheck)
+    except (OSError, DocumentError) as exc:
+        raise PackError(f"Packs were not applied: {exc}") from exc
+
+
+def write_operations(target, operations, *, recheck, directories=(), verify=None):
+    """Stage as one unit, recheck before committing and restore only our writes."""
+    pending = [op for op in operations if op.action not in _UNWRITTEN]
+    if any(op.action == "protected" for op in pending):
+        raise PackError("Protected resources require reconciliation before setup")
+    if not pending and not directories:
+        return
+    completed, created, stats = [], [], {}
+
+    def ensure(folder):
+        if folder == target:
+            return
+        if folder.is_symlink():
+            raise PackError(f"Refusing symlink directory: {folder}")
+        if not folder.exists():
+            ensure(folder.parent)
+            folder.mkdir()
+            created.append(folder)
+
+    def unchanged(op):
+        if _existing(target, op.path) != op.before:
+            raise PackError(f"Stale destination {op.path}; preview again")
+
+    try:
+        with tempfile.TemporaryDirectory(dir=target, prefix=".govkit-stage-") as staging:
+            staged = {}
             for op in pending:
-                destination = _destination(preview.target, op.path)
+                path = _destination(target, op.path)
+                if path.exists():
+                    stats[op.path] = path.stat()
+                if op.content is not None:
+                    staged[op.path] = stage_bytes(Path(staging) / "payload", op.content)
+                    if op.path in stats:
+                        staged[op.path].chmod(stats[op.path].st_mode & 0o777)
+            recheck()
+            for op in operations:
+                if op.action != "left":
+                    unchanged(op)
+            for folder in directories:
+                ensure(target / safe_relative(folder))
+            for op in pending:
+                destination = _destination(target, op.path)
+                ensure(destination.parent)
+                unchanged(op)
                 if op.content is None:
                     destination.unlink()
                 else:
                     os.replace(staged[op.path], destination)
                 completed.append(op)
-        except (OSError, PackError, DocumentError):
-            for op in reversed(completed):
-                destination = _destination(preview.target, op.path)
+            if verify:
+                verify()
+    except BaseException as exc:
+        kept = []
+        for op in reversed(completed):
+            try:
+                destination = _destination(target, op.path)
+                if _existing(target, op.path) != op.content:
+                    kept.append(op.path)
+                    continue
                 if op.before is None:
-                    destination.unlink(missing_ok=True)
+                    destination.unlink()
                 else:
                     restore = stage_bytes(destination, op.before)
                     try:
@@ -552,15 +663,18 @@ def apply_install(preview: PackPreview) -> None:
                         os.utime(destination, ns=(stat.st_atime_ns, stat.st_mtime_ns))
                     finally:
                         restore.unlink(missing_ok=True)
-            raise
-        finally:
-            for temporary in staged.values():
-                temporary.unlink(missing_ok=True)
-            for directory in sorted(created_dirs, key=lambda p: len(p.parts), reverse=True):
-                if directory.is_dir() and not any(directory.iterdir()):
-                    directory.rmdir()
-    except (OSError, DocumentError) as exc:
-        raise PackError(f"Packs were not applied: {exc}") from exc
+            except (OSError, PackError):
+                kept.append(op.path)
+        for directory in reversed(created):
+            try:
+                directory.rmdir()
+            except OSError:
+                pass  # An intervening writer may have added its own files.
+        if kept:
+            raise PackError(
+                f"Rollback left changed paths for manual recovery: {', '.join(kept)}"
+            ) from exc
+        raise
 
 
 def _verify_lock_snapshot(
@@ -570,14 +684,14 @@ def _verify_lock_snapshot(
     target = target.absolute()
     try:
         lock, files, _ = _read_lock(target)
-        profile = load_profile(_destination(target, _PROFILE))
+        profile = load_profile(_destination(target, _PROFILE), preview_pdg=True)
         if profile.digest != lock["profile_digest"]:
             raise PackError("Accepted profile changed; preview and apply its pack plan")
         decisions = []
         for relative, expected in files.items():
             if not include_skills and not relative.startswith(".govkit/packs/"):
                 continue
-            if _existing(target, relative) != expected:
+            if not _matches(relative, _existing(target, relative), expected):
                 decisions.append(
                     PackDecision(
                         "resource-drift", (relative,), "Missing or modified installed resource"

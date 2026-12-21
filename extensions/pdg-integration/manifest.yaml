@@ -1,0 +1,10 @@
+id: pdg-integration
+name: PDG Integration
+version: 1.0.0
+govkit_min_version: 0.26.0
+extension_type: skills
+contract_sets: []
+capability_pack:
+  schema_version: 1
+  provides: [pdg-integration]
+  asset_set: pdg-integration-v1
