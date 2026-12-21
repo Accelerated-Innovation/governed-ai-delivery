@@ -8,7 +8,7 @@
 
 A product manager can create and refine a feature without installing GovKit. Developers can start in an empty repository or an established service with one command. **GenAI development is spec-driven.** The `genai` preset includes the complete `spec-driven` workflow and adds model evaluation and guardrails.
 
-[Decisions](#decisions-for-review) · [Prerequisite](#prerequisite-for-both-presets) · [Installation](#installation-contract) · [Handoff](#aipos-handoff) · [README](#readme-draft) · [Four increments](#four-implementation-increments) · [Verification](#release-criteria)
+[Decisions](#decisions-for-review) · [Prerequisite](#prerequisite-for-both-presets) · [Installation](#installation-contract) · [PDG](#optional-pdg-integration) · [Handoff](#aipos-handoff) · [README](#readme-draft) · [Four increments](#four-implementation-increments) · [Verification](#release-criteria)
 
 ## Decisions for review
 
@@ -22,6 +22,7 @@ Review the [shared evaluation contract](#contract-decisions-to-review) first. It
 | Which architecture packs come with `genai`? | Include `llm-application` by default for API and CLI projects so model preflight can run after setup. Keep `skill-oriented-agent-architecture` optional. |
 | What does a product manager install? | The separate [AIPOS plugin](https://github.com/Accelerated-Innovation/aipos-plugins#install). Keep feature authoring outside GovKit. Engineers can also bring an existing specification. |
 | What does a feature measure? | Preserve deterministic tests and probabilistic evaluations together in `eval_criteria.yaml`. Select evidence per criterion. The preset alone cannot decide how to test a feature. |
+| Does either preset require a graph? | No. Both support [independent PDG options](#optional-pdg-integration). Use `--pdg` for reporting, `--pdg-authority` for enforcement or both together. |
 | How do teams adopt the change? | New installs use packs. Existing installations keep working. Teams choose when to preview and approve migration. Level retirement remains a separate decision. |
 
 ### Why the installer needs to change
@@ -100,6 +101,7 @@ Both presets require reviewed behavior, Gherkin scenarios, non-functional requir
 | GenAI additions | `llm-evaluation` and `genai-operations` (proposed addition) | LLM feature checks, GenAI instructions and starters. For API and CLI add gateway, guardrail, evaluation, observability and multi-agent rules plus GenAI preflight, evaluation-suite planning and multi-agent design. Include applicable DeepEval, Promptfoo, guardrail and multi-agent CI templates. |
 | GenAI default for API and CLI | [`llm-application`](../extensions/llm-application/manifest.yaml) | Supply provider-neutral contracts for model access, guardrails, evaluation and observability. GenAI preflight for `mode: llm` reads them from the verified pack without a second install. |
 | Optional for API and CLI | [`skill-oriented-agent-architecture`](../extensions/skill-oriented-agent-architecture/manifest.yaml) | Offer this pack when the application uses governed runtime skills or agent control boundaries, including a single agent. Add it only after explicit selection. |
+| Optional for both presets | `pdg-integration` (proposed) | Prepare only the requested reporting and authority templates for the chosen CI provider. |
 
 Both architecture packs support API and CLI targets. Omit them on standalone UIs and retain the UI-specific GenAI workflow. In a monorepo, install the model contracts in the service that calls the model.
 
@@ -109,7 +111,28 @@ Both architecture packs support API and CLI targets. Omit them on standalone UIs
 
 **Ownership** · Write `.govkit/profile.yaml` as team-owned input. Generate `resolution.json`, `pack-lock.json`, pinned resources under `packs/` and `skill_context.yaml` in the same directory. Create `features/` and `GOVKIT_SETUP_REVIEW.md` at the target root. Never synthesize `marker.json` or run a legacy install followed by migration.
 
-Protect pinned resources and installed skills against drift. Preserve edits to project documents, policy, templates and skill context. Update only GovKit-owned blocks in shared instructions such as `AGENTS.md`. Report conflicts and refuse unsafe paths. CI templates stay inactive until the team connects them. PDG authority and publishing remain separate opt-ins.
+Protect pinned resources and installed skills against drift. Preserve edits to project documents, policy, templates and skill context. Update only GovKit-owned blocks in shared instructions such as `AGENTS.md`. Report conflicts and refuse unsafe paths. CI templates stay inactive until the team connects them.
+
+## Optional PDG integration
+
+Offer two independent flags on `govkit apply` for both `spec-driven` and `genai`. On a fresh install, either flag selects the proposed `pdg-integration` pack. With both flags, resolve it once. The selected options determine which templates appear in `ci/github/` or `ci/azure/`.
+
+| Flags on a new project | Templates to install | Behavior after the team connects CI |
+|---|---|---|
+| Neither | None for the PDG | Work locally without a graph. |
+| `--pdg` | `baseline.yml` and `verification-run.yml` | Publish accepted baseline references and report verification results. Leave authority checks off. |
+| `--pdg-authority` | `pdg-authority-gate.yml` | Require current PDG authorization for commitments. Publish nothing. |
+| `--pdg --pdg-authority` | All three | Report results and enforce authority independently. |
+
+**Profile and setup** · Extend the [profile schema](../governance/schemas/profile.schema.json) with separate settings for publishing and authority. Proposed fields are `integrations.pdg.publishing` (default `false`) and `authority.source` (default `none`, selected value `pdg`). Keep older profiles valid. Preview the candidate settings, then derive the installed selection, lock and skill context from the accepted profile. Neither a detected workflow nor an AIPOS feature implies consent.
+
+Show both choices in `--detect` and the setup review. Installation stays offline. It creates no tags, sends no results, activates no workflows and requests no credentials. List the installed templates and any existing files preserved. Never treat pack verification as proof that CI is active. Keep credentials out of profiles, locks, logs and generated files.
+
+**CI configuration** · In `GOVKIT_SETUP_REVIEW.md`, list only the steps for the selected provider and options. Identify the repository (`GOVKIT_GRAPH_REPOSITORY`) and endpoint (`GOVKIT_PDG_URL`). For publishing, confirm the default branch, test command and result paths. Use GitHub job identity where configured or a service client on GitHub or Azure. For authority, document the separate read-only `GOVKIT_PDG_TOKEN` and how to require the protected gate. Show setting names only.
+
+**Publishing** · Follow the existing [baseline](../docs/BASELINE_PUBLISH.md#in-ci) and [verification run](../docs/VERIFICATION_RUN.md#in-ci) workflows. A person pushes an accepted `baseline/*` tag. CI asks the graph to index it. On default-branch pushes, record test and evaluation evidence, build the run, verify that the graph holds the matching baseline and only then post the results. Skip reporting on pull requests. Report skipped, unconfirmed and failed deliveries distinctly. Call out unsupported evidence, including data-form criteria.
+
+**Authority** · Use the existing [authority gate](../ci/README.md#the-pdg-authority-gate-holds-a-credential-so-who-can-edit-it-matters). Retain `govkit verify-contract` with `--base-ref`, `--repository`, `--require-authority` and `--enforce` in the trusted CI definition. Fail the required check on drift, withdrawn authority or an unverifiable response. A proposed change cannot turn off its own gate by removing the profile setting. An authority-only project can use baselines published elsewhere.
 
 ## AIPOS handoff
 
@@ -165,6 +188,25 @@ Follow with a compact engineering quickstart.
 3. Offer “I already have a feature package” before “Start an empty feature folder.” Keep the actual handoff walkthrough in the delivery guide. Link to AIPOS's own supported hosts and installation instructions. GovKit agent support does not imply AIPOS plugin support on the same hosts.
 4. Move level references to “Existing installations.” Explain the 0.26.0 marker behavior, `upgrade` versus explicit migration and the published support window. Keep full tables and troubleshooting in linked guides.
 
+### Optional README section for teams using the PDG
+
+Place this after the basic preset commands. Keep provider configuration in the linked guides.
+
+> **Connect the Product Definition Graph (optional)**
+>
+> Both presets work without a graph. Add `--pdg` to prepare baseline publishing and verification reporting. Add `--pdg-authority` to check that work is still authorized. Use either flag alone or combine them. Choose one example for your project.
+>
+> | Goal | Example command |
+> |---|---|
+> | Report results | `govkit apply --agent codex --preset spec-driven --pdg` |
+> | Check authority | `govkit apply --agent codex --preset genai --pdg-authority` |
+> | Prepare both for spec-driven delivery | `govkit apply --agent codex --preset spec-driven --pdg --pdg-authority` |
+> | Prepare both for GenAI delivery | `govkit apply --agent codex --preset genai --pdg --pdg-authority` |
+>
+> Setup installs CI templates. Review `GOVKIT_SETUP_REVIEW.md`, connect the selected jobs to GitHub Actions or Azure Pipelines and configure the repository identity and PDG endpoint in CI. For reporting, supply your test command and publishing identity. For authority checks, use a separate read-only token and make the gate required. Keep credentials in CI. For publishing, push an accepted `baseline/*` tag after CI is configured.
+>
+> [Publish a baseline](../docs/BASELINE_PUBLISH.md#in-ci) · [Report verification results](../docs/VERIFICATION_RUN.md#in-ci) · [Configure the authority gate](../ci/README.md#the-pdg-authority-gate-holds-a-credential-so-who-can-edit-it-matters)
+
 ## Four implementation increments
 
 Start only after the [shared contract checks](#evidence-required-before-increment-1) pass. Each increment begins with a failing regression test for the behavior it changes. Keep the released installer available until the last increment. Use isolated consumer fixtures throughout. Leave this source repository's own profile and the developer's sandbox untouched.
@@ -174,6 +216,7 @@ Start only after the [shared contract checks](#evidence-required-before-incremen
 - [ ] Record the 0.26.0 wheel's Level 4 and 5 selections and observable outcomes. Extend [legacy resolution tests](../tests/test_legacy_resolution.py) with independent expectations for files, rule content, starters, skills, CI templates, checks and command results. Identify intentional differences such as replacing the marker.
 - [ ] Define versioned preset selections, starter policy text, explicit automation semantics, allowed combinations and file ownership. Exercise resolution in memory through [preset selection](../cli/apply_preset.py) and [pack resolution](../cli/pack_resolution.py). Preserve custom profiles and capability independence.
 - [ ] Compare both presets on every shared project type, stack, agent and CI provider. Assert that `genai` retains every `spec-driven` capability, required check, skill and applicable gate. Verify the [seven shared checks and five additional checks](decisions/0029-feature-artifact-checks.md) by identifier.
+- [ ] Specify the two PDG flags, profile defaults and compatibility rules. Cover all four [flag combinations](#optional-pdg-integration) on each preset. Fail incompatible inputs before writing. Prove `--detect` is read-only and makes no network requests.
 
 **Exit** · Each current gap is reproducible. The comparison distinguishes missing behavior from differences in how files are stored. Existing commands still behave as released.
 
@@ -182,6 +225,7 @@ Start only after the [shared contract checks](#evidence-required-before-incremen
 - [ ] Extend the manifests, catalog, [pack store](../cli/pack_store.py) and agent renderers. Reuse [typed skills](decisions/0046-planning-skills-in-gherkin-delivery.md), [project file protection](decisions/0047-project-file-resources.md) and stack overlays. Version the renderer if it changes how a lock reproduces installed bytes. Test reading old locks and refusal by unsupported clients.
 - [ ] Implement the pack responsibilities above, including the additional GenAI rules, skills and CI templates. Keep UI variants distinct from backend variants. Include project-specific templates and schemas in the built wheel.
 - [ ] Select `llm-application` in the GenAI preset for API and CLI targets. Keep it independent of `llm-evaluation` so custom profiles can still select evaluation alone. Verify the four model contracts through the installed pack inventory.
+- [ ] Add `pdg-integration` to the bundled catalog and wheel. Reuse the GitHub Actions and Azure Pipelines templates. Select files by provider and requested function. Update template version pins to a release that can read profile-based authority. Verify the selected files without executing them.
 - [ ] Compose a single preview across policy, profile, resolution, lock, resources and generated files. Recheck all sources and destinations before writing. On failure roll back only changes from this operation. Provide recovery steps for interruption and never overwrite intervening edits.
 
 **Exit** · Fresh installations through the pack services produce the expected assets for both presets. An immediate repeat changes no files. Deliberately edited skills, managed blocks and team documents exercise their respective protection rules.
@@ -192,12 +236,14 @@ Start only after the [shared contract checks](#evidence-required-before-incremen
 - [ ] Share [feature check selection](decisions/0029-feature-artifact-checks.md) between validation and conformance. Preserve repository-wide defect, approval, extension and experiment checks, existing exit semantics and conformance's advisory treatment of forecasts. Prove failure on a broken feature and on a broken fix in a repository with no features.
 - [ ] Restore the full calibration checklist for preset installs, including all nine decisions for the FastAPI example. Store decisions separately from pack-owned content. Rebuild context and flag stale choices after stack changes. Keep the existing lightweight calibration path for partial custom profiles.
 - [ ] Run the pinned evaluation fixtures through both preset installations. Trace criterion IDs and evidence through upgrades. Preserve token, baseline, policy and PDG boundaries. Never issue approval or start model calls during installation.
+- [ ] Make [`verify-authority`](../cli/cmd_verify_authority.py), [`verify-contract`](../cli/cmd_verify_contract.py), doctor and skill context agree on authority from profiles and legacy markers. Keep publication independent. Test an unreachable graph, missing credentials and conflicting settings without reducing enforcement.
 
 **Exit** · Both presets support delivery from a fresh, marker-free installation. Missing evidence and broken artifacts are caught. Existing level installs and manually selected profiles retain their behavior.
 
 ### 4. Switch entry points and publish guidance
 
 - [ ] Route [`apply`](../cli/cmd_apply.py) through the verified pack path. Have [`govkit-setup`](../cli/bootstrap/govkit-setup/SKILL.md) show the same preview and explain how GenAI extends the full spec-driven workflow. Identify the included model contracts and offer the optional agent architecture pack when applicable. Obtain approval and verify the result. `govkit setup` still installs only that skill. Retain manual profile selection.
+- [ ] Expose both flags in `apply --help` for both presets. Have the setup skill ask separately about reporting and authority, pass only the approved flags and show the remaining CI steps. Include the [README examples](#optional-readme-section-for-teams-using-the-pdg) and update the command and CI guides.
 - [ ] Implement the [transition rules](#existing-projects-and-rollback). Prove rollback, retained customizations and enforcement before retiring any marker dependency for a migrated project.
 - [ ] Revise the [README](../README.md), [guided setup](../docs/GUIDED_SETUP.md), [delivery workflows](../docs/DELIVERY_WORKFLOWS.md), request guide, command reference, pack and migration guides, and changelog together. Keep relative links correct when moving the draft into the README. Replace marker-only assertions in [README tests](../tests/test_guided_readme.py) and [wheel setup smoke tests](../tests/wheel_setup_smoke.py) while retaining separate legacy coverage.
 
@@ -217,6 +263,8 @@ Extend [reviewed migration and rollback](../docs/LEGACY_MIGRATION.md#idempotence
 
 For a Level 5 API or CLI migration, preview the new `llm-application` default. Reconcile any existing copy before adding a pack to avoid conflicting roots. Preserve prior selections of `skill-oriented-agent-architecture`. Never enable or remove it as a side effect of migration.
 
+**Existing PDG settings** · Omitted flags preserve the accepted selection on reapply and upgrade. Adding one option must leave the other intact. Require an explicit, reviewed profile change to disable an option. Carry existing marker authority into the migration preview without inferring publishing. Preserve edited templates and active workflows. Report conflicts before changing files.
+
 Recheck the approved migration digest, record ownership and test a failed write plus rollback after a user edit. Restore owned changes only when safe. Leave project-owned files intact. Keep `--level` available under the [published retirement policy](../docs/LEGACY_MIGRATION.md#deprecation-and-retirement-policy) and track remaining dependencies in [#220](https://github.com/Accelerated-Innovation/governed-ai-delivery/issues/220).
 
 ## Release criteria
@@ -233,6 +281,9 @@ Recheck the approved migration digest, record ownership and test a failed write 
 | Delivery | Create a feature and a fix. Run doctor, validation, conformance and upgrade. Break an approval, a required artifact, LLM preflight and multi-agent topology independently. Confirm the correct check fails each time. |
 | AIPOS | Hand over a deterministic feature to both presets. Test probabilistic criteria alone and alongside deterministic tests in one `genai` feature. Verify `spec-driven` preserves an unsupported criterion and reports the missing capability. Cover an incomplete draft, blocked readiness, a missing contract required by the feature, duplicate criteria and unsupported comparisons. Compare reviewed file bytes before and after. |
 | Evidence | Test each kind of failure with the other kind passing, both passing, missing required results and advisory findings. Exercise an existing required exact-match check. No duplicate credit for a criterion, no implied CI activation and no external calls. |
+| PDG selection | Test both presets × both CI providers × all four flag combinations. Compare CLI and guided setup, the accepted settings, the exact template set and the verified lock. Check repeated runs, adding the second option, rollback and migration from an authority-enabled marker. |
+| PDG authority | With enforcement selected, test authorization, withdrawal, drift, missing configuration and an unavailable graph. Verify the trusted gate rejects removing the authority setting. Reporting alone must never require authority. Authority alone must never post results. |
+| AIPOS to PDG | In an isolated integration test, hand off a reviewed mixed feature, index a human-approved baseline, record deterministic and probabilistic results, then verify the graph shows both under the correct revisions. Assert that a mismatched baseline, a pull request or missing publishing credentials cannot post a run. Use a local test graph or test double in CI. |
 | Documentation and wheel | Run focused regressions and `./full_test` (including `./run_tests`). Run setup, pack, migration and evidence smoke tests in a runtime-only environment. Execute README commands from the wheel, verify links and walk through the PM path without GovKit installed. |
 
 **Release decision** · Attach the comparison results, remaining differences and two handoff examples to the implementation review. Hold the switch if any required workflow is missing, a control silently loses coverage or the documented handoff cannot be reproduced.
