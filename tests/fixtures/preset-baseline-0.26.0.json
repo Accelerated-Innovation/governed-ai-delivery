@@ -1,0 +1,2254 @@
+{
+  "calibration": [
+    {
+      "for": [
+        "claude-code|api",
+        "claude-code|cli"
+      ],
+      "value": [
+        "Installed configuration",
+        "Tech stack",
+        "Architecture boundaries",
+        "API conventions",
+        "Testing framework + BDD policy",
+        "Top-level agent guidance (CLAUDE.md)",
+        "Agent rules (.claude/rules)",
+        "CI quality gates",
+        "Skill context"
+      ]
+    },
+    {
+      "for": [
+        "claude-code|data"
+      ],
+      "value": [
+        "Installed configuration",
+        "Tech stack",
+        "Architecture boundaries",
+        "Query conventions",
+        "Testing framework + BDD policy",
+        "Top-level agent guidance (CLAUDE.md)",
+        "Agent rules (.claude/rules)",
+        "CI quality gates",
+        "Skill context"
+      ]
+    },
+    {
+      "for": [
+        "claude-code|ui-angular",
+        "claude-code|ui-react"
+      ],
+      "value": [
+        "Installed configuration",
+        "Tech stack",
+        "UI architecture boundaries",
+        "Backend API boundary",
+        "Testing framework + BDD policy",
+        "Brand and visual direction",
+        "Top-level agent guidance (CLAUDE.md)",
+        "Agent rules (.claude/rules)",
+        "CI quality gates",
+        "Skill context"
+      ]
+    },
+    {
+      "for": [
+        "claude-code|ui-nextjs"
+      ],
+      "value": [
+        "Installed configuration",
+        "Tech stack",
+        "Application structure",
+        "Backend API boundary",
+        "Testing framework + BDD policy",
+        "Brand and visual direction",
+        "Top-level agent guidance (CLAUDE.md)",
+        "Agent rules (.claude/rules)",
+        "CI quality gates",
+        "Skill context"
+      ]
+    },
+    {
+      "for": [
+        "codex|api",
+        "codex|cli"
+      ],
+      "value": [
+        "Installed configuration",
+        "Tech stack",
+        "Architecture boundaries",
+        "API conventions",
+        "Testing framework + BDD policy",
+        "Top-level agent guidance (AGENTS.md)",
+        "Agent rules (AGENTS.md)",
+        "CI quality gates",
+        "Skill context"
+      ]
+    },
+    {
+      "for": [
+        "codex|data"
+      ],
+      "value": [
+        "Installed configuration",
+        "Tech stack",
+        "Architecture boundaries",
+        "Query conventions",
+        "Testing framework + BDD policy",
+        "Top-level agent guidance (AGENTS.md)",
+        "Agent rules (AGENTS.md)",
+        "CI quality gates",
+        "Skill context"
+      ]
+    },
+    {
+      "for": [
+        "codex|ui-angular",
+        "codex|ui-react"
+      ],
+      "value": [
+        "Installed configuration",
+        "Tech stack",
+        "UI architecture boundaries",
+        "Backend API boundary",
+        "Testing framework + BDD policy",
+        "Brand and visual direction",
+        "Top-level agent guidance (AGENTS.md)",
+        "Agent rules (AGENTS.md)",
+        "CI quality gates",
+        "Skill context"
+      ]
+    },
+    {
+      "for": [
+        "codex|ui-nextjs"
+      ],
+      "value": [
+        "Installed configuration",
+        "Tech stack",
+        "Application structure",
+        "Backend API boundary",
+        "Testing framework + BDD policy",
+        "Brand and visual direction",
+        "Top-level agent guidance (AGENTS.md)",
+        "Agent rules (AGENTS.md)",
+        "CI quality gates",
+        "Skill context"
+      ]
+    },
+    {
+      "for": [
+        "copilot|api",
+        "copilot|cli"
+      ],
+      "value": [
+        "Installed configuration",
+        "Tech stack",
+        "Architecture boundaries",
+        "API conventions",
+        "Testing framework + BDD policy",
+        "Top-level agent guidance (.github/copilot-instructions.md)",
+        "Agent rules (.github/instructions)",
+        "CI quality gates",
+        "Skill context"
+      ]
+    },
+    {
+      "for": [
+        "copilot|data"
+      ],
+      "value": [
+        "Installed configuration",
+        "Tech stack",
+        "Architecture boundaries",
+        "Query conventions",
+        "Testing framework + BDD policy",
+        "Top-level agent guidance (.github/copilot-instructions.md)",
+        "Agent rules (.github/instructions)",
+        "CI quality gates",
+        "Skill context"
+      ]
+    },
+    {
+      "for": [
+        "copilot|ui-angular",
+        "copilot|ui-react"
+      ],
+      "value": [
+        "Installed configuration",
+        "Tech stack",
+        "UI architecture boundaries",
+        "Backend API boundary",
+        "Testing framework + BDD policy",
+        "Brand and visual direction",
+        "Top-level agent guidance (.github/copilot-instructions.md)",
+        "Agent rules (.github/instructions)",
+        "CI quality gates",
+        "Skill context"
+      ]
+    },
+    {
+      "for": [
+        "copilot|ui-nextjs"
+      ],
+      "value": [
+        "Installed configuration",
+        "Tech stack",
+        "Application structure",
+        "Backend API boundary",
+        "Testing framework + BDD policy",
+        "Brand and visual direction",
+        "Top-level agent guidance (.github/copilot-instructions.md)",
+        "Agent rules (.github/instructions)",
+        "CI quality gates",
+        "Skill context"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "for": [
+        "4"
+      ],
+      "value": [
+        "completeness",
+        "gherkin-syntax",
+        "nfrs-no-tbd",
+        "nfrs-sections",
+        "eval-criteria",
+        "eval-prediction",
+        "gherkin-nfr-coverage"
+      ]
+    },
+    {
+      "for": [
+        "5"
+      ],
+      "value": [
+        "completeness",
+        "gherkin-syntax",
+        "nfrs-no-tbd",
+        "nfrs-sections",
+        "eval-criteria",
+        "eval-prediction",
+        "gherkin-nfr-coverage",
+        "llm-nfrs",
+        "l5-eval-criteria",
+        "l5-preflight-sections",
+        "agent-topology-exists",
+        "agent-topology-sections"
+      ]
+    }
+  ],
+  "commands": [
+    {
+      "for": [
+        "claude-code|api|4",
+        "claude-code|cli|4",
+        "claude-code|data|4",
+        "claude-code|ui-angular|4",
+        "claude-code|ui-react|4",
+        "copilot|api|4",
+        "copilot|cli|4",
+        "copilot|data|4",
+        "copilot|ui-angular|4",
+        "copilot|ui-nextjs|4",
+        "copilot|ui-react|4"
+      ],
+      "value": {
+        "doctor": [
+          "D001"
+        ],
+        "exit": {
+          "apply": 0,
+          "calibrate": 0,
+          "doctor": 1,
+          "fix_init": 0,
+          "init": 0,
+          "validate_draft": 1,
+          "validate_empty": 0,
+          "validate_fix_only": 1
+        }
+      }
+    },
+    {
+      "for": [
+        "claude-code|api|5",
+        "claude-code|cli|5",
+        "claude-code|ui-angular|5",
+        "claude-code|ui-react|5",
+        "copilot|api|5",
+        "copilot|cli|5",
+        "copilot|ui-angular|5",
+        "copilot|ui-nextjs|5",
+        "copilot|ui-react|5"
+      ],
+      "value": {
+        "doctor": [
+          "D001",
+          "D008"
+        ],
+        "exit": {
+          "apply": 0,
+          "calibrate": 0,
+          "doctor": 1,
+          "fix_init": 0,
+          "init": 0,
+          "validate_draft": 1,
+          "validate_empty": 0,
+          "validate_fix_only": 1
+        }
+      }
+    },
+    {
+      "for": [
+        "claude-code|ui-nextjs|4",
+        "codex|api|4",
+        "codex|cli|4",
+        "codex|data|4",
+        "codex|ui-angular|4",
+        "codex|ui-nextjs|4",
+        "codex|ui-react|4"
+      ],
+      "value": {
+        "doctor": [],
+        "exit": {
+          "apply": 0,
+          "calibrate": 0,
+          "doctor": 0,
+          "fix_init": 0,
+          "init": 0,
+          "validate_draft": 1,
+          "validate_empty": 0,
+          "validate_fix_only": 1
+        }
+      }
+    },
+    {
+      "for": [
+        "claude-code|ui-nextjs|5",
+        "codex|api|5",
+        "codex|cli|5",
+        "codex|ui-angular|5",
+        "codex|ui-nextjs|5",
+        "codex|ui-react|5"
+      ],
+      "value": {
+        "doctor": [
+          "D008"
+        ],
+        "exit": {
+          "apply": 0,
+          "calibrate": 0,
+          "doctor": 0,
+          "fix_init": 0,
+          "init": 0,
+          "validate_draft": 1,
+          "validate_empty": 0,
+          "validate_fix_only": 1
+        }
+      }
+    }
+  ],
+  "count": 168,
+  "files": [
+    {
+      "for": [
+        "api|dotnet-aspnet",
+        "cli|dotnet-aspnet"
+      ],
+      "value": [
+        ".govkit/marker.json",
+        ".govkit/skill_context.yaml",
+        "GOVKIT_SETUP_REVIEW.md",
+        "docs/backend/architecture/ADR/TEMPLATE.md",
+        "docs/backend/architecture/API_CONVENTIONS.md",
+        "docs/backend/architecture/ARCH_CONTRACT.md",
+        "docs/backend/architecture/BOUNDARIES.md",
+        "docs/backend/architecture/CLI_CONVENTIONS.md",
+        "docs/backend/architecture/CROSS_CUTTING_CONCERNS.md",
+        "docs/backend/architecture/DESIGN_PRINCIPLES.md",
+        "docs/backend/architecture/ERROR_MAPPING.md",
+        "docs/backend/architecture/GHERKIN_CONVENTIONS.md",
+        "docs/backend/architecture/GHERKIN_TAGS.md",
+        "docs/backend/architecture/LAYER_IMPLEMENTATION.md",
+        "docs/backend/architecture/NFRS_CONVENTIONS.md",
+        "docs/backend/architecture/OBSERVABILITY_PORT_CONTRACT.md",
+        "docs/backend/architecture/REPO_STRUCTURE_README.md",
+        "docs/backend/architecture/SECURITY_AUTH_PATTERNS.md",
+        "docs/backend/architecture/TECH_STACK.md",
+        "docs/backend/architecture/TESTING.md",
+        "docs/backend/evaluation/EVAL_STACK.md",
+        "docs/backend/evaluation/EVIDENCE_CONTRACT.md",
+        "docs/backend/evaluation/FIRST_SCORING_RUBRIC.md",
+        "docs/backend/evaluation/VIRTUE_SCORING_RUBRIC.md",
+        "docs/backend/evaluation/eval_criteria.md",
+        "docs/backend/guides/deepeval-usage.md",
+        "docs/backend/guides/guardrails-ai-setup.md",
+        "docs/backend/guides/langfuse-integration.md",
+        "docs/backend/guides/litellm-setup.md",
+        "docs/backend/guides/nemo-guardrails-setup.md",
+        "docs/backend/guides/openllmetry-setup.md",
+        "docs/backend/guides/promptfoo-usage.md",
+        "docs/backend/guides/ragas-evaluation.md",
+        "governance/approval_policy.yaml",
+        "governance/backend/ArchitectureTest.cs.template",
+        "governance/backend/schemas/eval_criteria.schema.json",
+        "governance/backend/schemas/guardrails_config.schema.json",
+        "governance/backend/templates/architecture_preflight.md",
+        "governance/backend/templates/l5-architecture-preflight.md",
+        "governance/backend/templates/l5-plan.md",
+        "governance/backend/templates/plan.md",
+        "governance/schemas/approval_policy.schema.json",
+        "governance/schemas/evaluation_prediction.schema.json",
+        "governance/schemas/experiment-set.schema.json",
+        "governance/schemas/fix_record.schema.json",
+        "governance/schemas/preflight-outcome.schema.json"
+      ]
+    },
+    {
+      "for": [
+        "api|go-gin",
+        "cli|go-gin"
+      ],
+      "value": [
+        ".govkit/marker.json",
+        ".govkit/skill_context.yaml",
+        "GOVKIT_SETUP_REVIEW.md",
+        "docs/backend/architecture/ADR/TEMPLATE.md",
+        "docs/backend/architecture/API_CONVENTIONS.md",
+        "docs/backend/architecture/ARCH_CONTRACT.md",
+        "docs/backend/architecture/BOUNDARIES.md",
+        "docs/backend/architecture/CLI_CONVENTIONS.md",
+        "docs/backend/architecture/CROSS_CUTTING_CONCERNS.md",
+        "docs/backend/architecture/DESIGN_PRINCIPLES.md",
+        "docs/backend/architecture/ERROR_MAPPING.md",
+        "docs/backend/architecture/GHERKIN_CONVENTIONS.md",
+        "docs/backend/architecture/GHERKIN_TAGS.md",
+        "docs/backend/architecture/LAYER_IMPLEMENTATION.md",
+        "docs/backend/architecture/NFRS_CONVENTIONS.md",
+        "docs/backend/architecture/OBSERVABILITY_PORT_CONTRACT.md",
+        "docs/backend/architecture/REPO_STRUCTURE_README.md",
+        "docs/backend/architecture/SECURITY_AUTH_PATTERNS.md",
+        "docs/backend/architecture/TECH_STACK.md",
+        "docs/backend/architecture/TESTING.md",
+        "docs/backend/evaluation/EVAL_STACK.md",
+        "docs/backend/evaluation/EVIDENCE_CONTRACT.md",
+        "docs/backend/evaluation/FIRST_SCORING_RUBRIC.md",
+        "docs/backend/evaluation/VIRTUE_SCORING_RUBRIC.md",
+        "docs/backend/evaluation/eval_criteria.md",
+        "docs/backend/guides/deepeval-usage.md",
+        "docs/backend/guides/guardrails-ai-setup.md",
+        "docs/backend/guides/langfuse-integration.md",
+        "docs/backend/guides/litellm-setup.md",
+        "docs/backend/guides/nemo-guardrails-setup.md",
+        "docs/backend/guides/openllmetry-setup.md",
+        "docs/backend/guides/promptfoo-usage.md",
+        "docs/backend/guides/ragas-evaluation.md",
+        "governance/approval_policy.yaml",
+        "governance/backend/go-arch-lint-reference.yml",
+        "governance/backend/schemas/eval_criteria.schema.json",
+        "governance/backend/schemas/guardrails_config.schema.json",
+        "governance/backend/templates/architecture_preflight.md",
+        "governance/backend/templates/l5-architecture-preflight.md",
+        "governance/backend/templates/l5-plan.md",
+        "governance/backend/templates/plan.md",
+        "governance/schemas/approval_policy.schema.json",
+        "governance/schemas/evaluation_prediction.schema.json",
+        "governance/schemas/experiment-set.schema.json",
+        "governance/schemas/fix_record.schema.json",
+        "governance/schemas/preflight-outcome.schema.json"
+      ]
+    },
+    {
+      "for": [
+        "api|java-spring-boot",
+        "cli|java-spring-boot"
+      ],
+      "value": [
+        ".govkit/marker.json",
+        ".govkit/skill_context.yaml",
+        "GOVKIT_SETUP_REVIEW.md",
+        "docs/backend/architecture/ADR/TEMPLATE.md",
+        "docs/backend/architecture/API_CONVENTIONS.md",
+        "docs/backend/architecture/ARCH_CONTRACT.md",
+        "docs/backend/architecture/BOUNDARIES.md",
+        "docs/backend/architecture/CLI_CONVENTIONS.md",
+        "docs/backend/architecture/CROSS_CUTTING_CONCERNS.md",
+        "docs/backend/architecture/DESIGN_PRINCIPLES.md",
+        "docs/backend/architecture/ERROR_MAPPING.md",
+        "docs/backend/architecture/GHERKIN_CONVENTIONS.md",
+        "docs/backend/architecture/GHERKIN_TAGS.md",
+        "docs/backend/architecture/LAYER_IMPLEMENTATION.md",
+        "docs/backend/architecture/NFRS_CONVENTIONS.md",
+        "docs/backend/architecture/OBSERVABILITY_PORT_CONTRACT.md",
+        "docs/backend/architecture/REPO_STRUCTURE_README.md",
+        "docs/backend/architecture/SECURITY_AUTH_PATTERNS.md",
+        "docs/backend/architecture/TECH_STACK.md",
+        "docs/backend/architecture/TESTING.md",
+        "docs/backend/evaluation/EVAL_STACK.md",
+        "docs/backend/evaluation/EVIDENCE_CONTRACT.md",
+        "docs/backend/evaluation/FIRST_SCORING_RUBRIC.md",
+        "docs/backend/evaluation/VIRTUE_SCORING_RUBRIC.md",
+        "docs/backend/evaluation/eval_criteria.md",
+        "docs/backend/guides/deepeval-usage.md",
+        "docs/backend/guides/guardrails-ai-setup.md",
+        "docs/backend/guides/langfuse-integration.md",
+        "docs/backend/guides/litellm-setup.md",
+        "docs/backend/guides/nemo-guardrails-setup.md",
+        "docs/backend/guides/openllmetry-setup.md",
+        "docs/backend/guides/promptfoo-usage.md",
+        "docs/backend/guides/ragas-evaluation.md",
+        "governance/approval_policy.yaml",
+        "governance/backend/ArchitectureTest.java.template",
+        "governance/backend/schemas/eval_criteria.schema.json",
+        "governance/backend/schemas/guardrails_config.schema.json",
+        "governance/backend/templates/architecture_preflight.md",
+        "governance/backend/templates/l5-architecture-preflight.md",
+        "governance/backend/templates/l5-plan.md",
+        "governance/backend/templates/plan.md",
+        "governance/schemas/approval_policy.schema.json",
+        "governance/schemas/evaluation_prediction.schema.json",
+        "governance/schemas/experiment-set.schema.json",
+        "governance/schemas/fix_record.schema.json",
+        "governance/schemas/preflight-outcome.schema.json"
+      ]
+    },
+    {
+      "for": [
+        "api|nodejs-fastify",
+        "cli|nodejs-fastify"
+      ],
+      "value": [
+        ".govkit/marker.json",
+        ".govkit/skill_context.yaml",
+        "GOVKIT_SETUP_REVIEW.md",
+        "docs/backend/architecture/ADR/TEMPLATE.md",
+        "docs/backend/architecture/API_CONVENTIONS.md",
+        "docs/backend/architecture/ARCH_CONTRACT.md",
+        "docs/backend/architecture/BOUNDARIES.md",
+        "docs/backend/architecture/CLI_CONVENTIONS.md",
+        "docs/backend/architecture/CROSS_CUTTING_CONCERNS.md",
+        "docs/backend/architecture/DESIGN_PRINCIPLES.md",
+        "docs/backend/architecture/ERROR_MAPPING.md",
+        "docs/backend/architecture/GHERKIN_CONVENTIONS.md",
+        "docs/backend/architecture/GHERKIN_TAGS.md",
+        "docs/backend/architecture/LAYER_IMPLEMENTATION.md",
+        "docs/backend/architecture/NFRS_CONVENTIONS.md",
+        "docs/backend/architecture/OBSERVABILITY_PORT_CONTRACT.md",
+        "docs/backend/architecture/REPO_STRUCTURE_README.md",
+        "docs/backend/architecture/SECURITY_AUTH_PATTERNS.md",
+        "docs/backend/architecture/TECH_STACK.md",
+        "docs/backend/architecture/TESTING.md",
+        "docs/backend/evaluation/EVAL_STACK.md",
+        "docs/backend/evaluation/EVIDENCE_CONTRACT.md",
+        "docs/backend/evaluation/FIRST_SCORING_RUBRIC.md",
+        "docs/backend/evaluation/VIRTUE_SCORING_RUBRIC.md",
+        "docs/backend/evaluation/eval_criteria.md",
+        "docs/backend/guides/deepeval-usage.md",
+        "docs/backend/guides/guardrails-ai-setup.md",
+        "docs/backend/guides/langfuse-integration.md",
+        "docs/backend/guides/litellm-setup.md",
+        "docs/backend/guides/nemo-guardrails-setup.md",
+        "docs/backend/guides/openllmetry-setup.md",
+        "docs/backend/guides/promptfoo-usage.md",
+        "docs/backend/guides/ragas-evaluation.md",
+        "governance/approval_policy.yaml",
+        "governance/backend/dependency-cruiser-reference.cjs",
+        "governance/backend/schemas/eval_criteria.schema.json",
+        "governance/backend/schemas/guardrails_config.schema.json",
+        "governance/backend/templates/architecture_preflight.md",
+        "governance/backend/templates/l5-architecture-preflight.md",
+        "governance/backend/templates/l5-plan.md",
+        "governance/backend/templates/plan.md",
+        "governance/schemas/approval_policy.schema.json",
+        "governance/schemas/evaluation_prediction.schema.json",
+        "governance/schemas/experiment-set.schema.json",
+        "governance/schemas/fix_record.schema.json",
+        "governance/schemas/preflight-outcome.schema.json"
+      ]
+    },
+    {
+      "for": [
+        "api|python-fastapi",
+        "cli|python-fastapi"
+      ],
+      "value": [
+        ".govkit/marker.json",
+        ".govkit/skill_context.yaml",
+        "GOVKIT_SETUP_REVIEW.md",
+        "docs/backend/architecture/ADR/TEMPLATE.md",
+        "docs/backend/architecture/API_CONVENTIONS.md",
+        "docs/backend/architecture/ARCH_CONTRACT.md",
+        "docs/backend/architecture/BOUNDARIES.md",
+        "docs/backend/architecture/CLI_CONVENTIONS.md",
+        "docs/backend/architecture/CROSS_CUTTING_CONCERNS.md",
+        "docs/backend/architecture/DESIGN_PRINCIPLES.md",
+        "docs/backend/architecture/ERROR_MAPPING.md",
+        "docs/backend/architecture/GHERKIN_CONVENTIONS.md",
+        "docs/backend/architecture/GHERKIN_TAGS.md",
+        "docs/backend/architecture/LAYER_IMPLEMENTATION.md",
+        "docs/backend/architecture/NFRS_CONVENTIONS.md",
+        "docs/backend/architecture/OBSERVABILITY_PORT_CONTRACT.md",
+        "docs/backend/architecture/REPO_STRUCTURE_README.md",
+        "docs/backend/architecture/SECURITY_AUTH_PATTERNS.md",
+        "docs/backend/architecture/TECH_STACK.md",
+        "docs/backend/architecture/TESTING.md",
+        "docs/backend/evaluation/EVAL_STACK.md",
+        "docs/backend/evaluation/EVIDENCE_CONTRACT.md",
+        "docs/backend/evaluation/FIRST_SCORING_RUBRIC.md",
+        "docs/backend/evaluation/VIRTUE_SCORING_RUBRIC.md",
+        "docs/backend/evaluation/eval_criteria.md",
+        "docs/backend/guides/deepeval-usage.md",
+        "docs/backend/guides/guardrails-ai-setup.md",
+        "docs/backend/guides/langfuse-integration.md",
+        "docs/backend/guides/litellm-setup.md",
+        "docs/backend/guides/nemo-guardrails-setup.md",
+        "docs/backend/guides/openllmetry-setup.md",
+        "docs/backend/guides/promptfoo-usage.md",
+        "docs/backend/guides/ragas-evaluation.md",
+        "governance/approval_policy.yaml",
+        "governance/backend/importlinter-reference.toml",
+        "governance/backend/schemas/eval_criteria.schema.json",
+        "governance/backend/schemas/guardrails_config.schema.json",
+        "governance/backend/templates/architecture_preflight.md",
+        "governance/backend/templates/l5-architecture-preflight.md",
+        "governance/backend/templates/l5-plan.md",
+        "governance/backend/templates/plan.md",
+        "governance/schemas/approval_policy.schema.json",
+        "governance/schemas/evaluation_prediction.schema.json",
+        "governance/schemas/experiment-set.schema.json",
+        "governance/schemas/fix_record.schema.json",
+        "governance/schemas/preflight-outcome.schema.json"
+      ]
+    },
+    {
+      "for": [
+        "data|databricks-lakehouse"
+      ],
+      "value": [
+        ".govkit/marker.json",
+        ".govkit/skill_context.yaml",
+        "GOVKIT_SETUP_REVIEW.md",
+        "docs/data/architecture/ADR/0001-data-features-skip-prediction-gate.md",
+        "docs/data/architecture/ADR/TEMPLATE.md",
+        "docs/data/architecture/ARCH_CONTRACT.md",
+        "docs/data/architecture/BOUNDARIES.md",
+        "docs/data/architecture/DATA_QUALITY_CONTRACT.md",
+        "docs/data/architecture/DESIGN_PRINCIPLES.md",
+        "docs/data/architecture/ENVIRONMENTS.md",
+        "docs/data/architecture/LINEAGE_CONTRACT.md",
+        "docs/data/architecture/LINEAGE_OBSERVABILITY.md",
+        "docs/data/architecture/MODEL_LAYERING.md",
+        "docs/data/architecture/PII_HANDLING.md",
+        "docs/data/architecture/PII_HANDLING_CONTRACT.md",
+        "docs/data/architecture/PIPELINE_CONTRACT.md",
+        "docs/data/architecture/TECH_STACK.md",
+        "docs/data/architecture/TESTING.md",
+        "governance/approval_policy.yaml",
+        "governance/data/schemas/eval_criteria.schema.json",
+        "governance/schemas/approval_policy.schema.json",
+        "governance/schemas/experiment-set.schema.json",
+        "governance/schemas/fix_record.schema.json",
+        "governance/schemas/preflight-outcome.schema.json"
+      ]
+    },
+    {
+      "for": [
+        "data|python-dbt"
+      ],
+      "value": [
+        ".govkit/marker.json",
+        ".govkit/skill_context.yaml",
+        "GOVKIT_SETUP_REVIEW.md",
+        "docs/data/architecture/ADR/0001-data-features-skip-prediction-gate.md",
+        "docs/data/architecture/ADR/TEMPLATE.md",
+        "docs/data/architecture/ARCH_CONTRACT.md",
+        "docs/data/architecture/BOUNDARIES.md",
+        "docs/data/architecture/DATA_QUALITY_CONTRACT.md",
+        "docs/data/architecture/DESIGN_PRINCIPLES.md",
+        "docs/data/architecture/ENVIRONMENTS.md",
+        "docs/data/architecture/LINEAGE_CONTRACT.md",
+        "docs/data/architecture/LINEAGE_OBSERVABILITY.md",
+        "docs/data/architecture/MODEL_LAYERING.md",
+        "docs/data/architecture/PII_HANDLING.md",
+        "docs/data/architecture/PII_HANDLING_CONTRACT.md",
+        "docs/data/architecture/PIPELINE_CONTRACT.md",
+        "docs/data/architecture/QUERY_CONVENTIONS.md",
+        "docs/data/architecture/TECH_STACK.md",
+        "docs/data/architecture/TESTING.md",
+        "governance/approval_policy.yaml",
+        "governance/data/schemas/eval_criteria.schema.json",
+        "governance/schemas/approval_policy.schema.json",
+        "governance/schemas/experiment-set.schema.json",
+        "governance/schemas/fix_record.schema.json",
+        "governance/schemas/preflight-outcome.schema.json"
+      ]
+    },
+    {
+      "for": [
+        "ui-angular|-"
+      ],
+      "value": [
+        ".govkit/marker.json",
+        ".govkit/skill_context.yaml",
+        "GOVKIT_SETUP_REVIEW.md",
+        "docs/ui/architecture/ACCESSIBILITY_STANDARDS.md",
+        "docs/ui/architecture/ADR/TEMPLATE.md",
+        "docs/ui/architecture/MVVM_CONTRACT.md",
+        "docs/ui/architecture/angular/COMPONENT_CONVENTIONS.md",
+        "docs/ui/architecture/angular/STATE_MANAGEMENT.md",
+        "docs/ui/architecture/angular/STYLING.md",
+        "docs/ui/architecture/angular/TECH_STACK.md",
+        "docs/ui/architecture/angular/TESTING.md",
+        "docs/ui/design/BRAND.md",
+        "docs/ui/evaluation/EVIDENCE_CONTRACT.md",
+        "docs/ui/evaluation/FIRST_SCORING_RUBRIC.md",
+        "docs/ui/evaluation/VIRTUE_SCORING_RUBRIC.md",
+        "docs/ui/evaluation/eval_criteria.md",
+        "governance/approval_policy.yaml",
+        "governance/schemas/approval_policy.schema.json",
+        "governance/schemas/experiment-set.schema.json",
+        "governance/schemas/fix_record.schema.json",
+        "governance/schemas/preflight-outcome.schema.json",
+        "governance/ui/schemas/eval_criteria.schema.json",
+        "governance/ui/templates/architecture_preflight.md",
+        "governance/ui/templates/plan.md"
+      ]
+    },
+    {
+      "for": [
+        "ui-nextjs|-"
+      ],
+      "value": [
+        ".govkit/marker.json",
+        ".govkit/skill_context.yaml",
+        "GOVKIT_SETUP_REVIEW.md",
+        "docs/ui/architecture/ACCESSIBILITY_STANDARDS.md",
+        "docs/ui/architecture/ADR/TEMPLATE.md",
+        "docs/ui/architecture/MVVM_CONTRACT.md",
+        "docs/ui/architecture/nextjs/API_BOUNDARY.md",
+        "docs/ui/architecture/nextjs/APPLICATION_STRUCTURE.md",
+        "docs/ui/architecture/nextjs/COMPONENT_CONVENTIONS.md",
+        "docs/ui/architecture/nextjs/SERVER_CLIENT_BOUNDARIES.md",
+        "docs/ui/architecture/nextjs/STATE_MANAGEMENT.md",
+        "docs/ui/architecture/nextjs/STYLING.md",
+        "docs/ui/architecture/nextjs/TECH_STACK.md",
+        "docs/ui/architecture/nextjs/TESTING.md",
+        "docs/ui/design/BRAND.md",
+        "docs/ui/evaluation/EVIDENCE_CONTRACT.md",
+        "docs/ui/evaluation/FIRST_SCORING_RUBRIC.md",
+        "docs/ui/evaluation/VIRTUE_SCORING_RUBRIC.md",
+        "docs/ui/evaluation/eval_criteria.md",
+        "governance/approval_policy.yaml",
+        "governance/schemas/approval_policy.schema.json",
+        "governance/schemas/experiment-set.schema.json",
+        "governance/schemas/fix_record.schema.json",
+        "governance/schemas/preflight-outcome.schema.json",
+        "governance/ui/schemas/eval_criteria.schema.json",
+        "governance/ui/templates/architecture_preflight.md",
+        "governance/ui/templates/plan.md"
+      ]
+    },
+    {
+      "for": [
+        "ui-react|-"
+      ],
+      "value": [
+        ".govkit/marker.json",
+        ".govkit/skill_context.yaml",
+        "GOVKIT_SETUP_REVIEW.md",
+        "docs/ui/architecture/ACCESSIBILITY_STANDARDS.md",
+        "docs/ui/architecture/ADR/TEMPLATE.md",
+        "docs/ui/architecture/MVVM_CONTRACT.md",
+        "docs/ui/architecture/react/COMPONENT_CONVENTIONS.md",
+        "docs/ui/architecture/react/STATE_MANAGEMENT.md",
+        "docs/ui/architecture/react/STYLING.md",
+        "docs/ui/architecture/react/TECH_STACK.md",
+        "docs/ui/architecture/react/TESTING.md",
+        "docs/ui/design/BRAND.md",
+        "docs/ui/evaluation/EVIDENCE_CONTRACT.md",
+        "docs/ui/evaluation/FIRST_SCORING_RUBRIC.md",
+        "docs/ui/evaluation/VIRTUE_SCORING_RUBRIC.md",
+        "docs/ui/evaluation/eval_criteria.md",
+        "governance/approval_policy.yaml",
+        "governance/schemas/approval_policy.schema.json",
+        "governance/schemas/experiment-set.schema.json",
+        "governance/schemas/fix_record.schema.json",
+        "governance/schemas/preflight-outcome.schema.json",
+        "governance/ui/schemas/eval_criteria.schema.json",
+        "governance/ui/templates/architecture_preflight.md",
+        "governance/ui/templates/plan.md"
+      ]
+    }
+  ],
+  "gates": [
+    {
+      "for": [
+        "api|4|azure|dotnet-aspnet",
+        "cli|4|azure|dotnet-aspnet"
+      ],
+      "value": [
+        "ci/azure/adr-approval-gate.yml",
+        "ci/azure/boundary-gate-dotnet.yml",
+        "ci/azure/eval-gate.yml",
+        "ci/azure/evidence-gate.yml",
+        "ci/azure/fix-lane-gate.yml",
+        "ci/azure/l3-quality-gate.yml",
+        "ci/azure/quality-gate.yml",
+        "ci/azure/repo-scope-check.yml"
+      ]
+    },
+    {
+      "for": [
+        "api|4|azure|go-gin",
+        "cli|4|azure|go-gin"
+      ],
+      "value": [
+        "ci/azure/adr-approval-gate.yml",
+        "ci/azure/boundary-gate-go.yml",
+        "ci/azure/eval-gate.yml",
+        "ci/azure/evidence-gate.yml",
+        "ci/azure/fix-lane-gate.yml",
+        "ci/azure/l3-quality-gate.yml",
+        "ci/azure/quality-gate.yml",
+        "ci/azure/repo-scope-check.yml"
+      ]
+    },
+    {
+      "for": [
+        "api|4|azure|java-spring-boot",
+        "cli|4|azure|java-spring-boot"
+      ],
+      "value": [
+        "ci/azure/adr-approval-gate.yml",
+        "ci/azure/boundary-gate-jvm.yml",
+        "ci/azure/eval-gate.yml",
+        "ci/azure/evidence-gate.yml",
+        "ci/azure/fix-lane-gate.yml",
+        "ci/azure/l3-quality-gate.yml",
+        "ci/azure/quality-gate.yml",
+        "ci/azure/repo-scope-check.yml"
+      ]
+    },
+    {
+      "for": [
+        "api|4|azure|nodejs-fastify",
+        "cli|4|azure|nodejs-fastify"
+      ],
+      "value": [
+        "ci/azure/adr-approval-gate.yml",
+        "ci/azure/boundary-gate-node.yml",
+        "ci/azure/eval-gate.yml",
+        "ci/azure/evidence-gate.yml",
+        "ci/azure/fix-lane-gate.yml",
+        "ci/azure/l3-quality-gate.yml",
+        "ci/azure/quality-gate.yml",
+        "ci/azure/repo-scope-check.yml"
+      ]
+    },
+    {
+      "for": [
+        "api|4|azure|python-fastapi",
+        "cli|4|azure|python-fastapi"
+      ],
+      "value": [
+        "ci/azure/adr-approval-gate.yml",
+        "ci/azure/boundary-gate-python.yml",
+        "ci/azure/eval-gate.yml",
+        "ci/azure/evidence-gate.yml",
+        "ci/azure/fix-lane-gate.yml",
+        "ci/azure/l3-quality-gate.yml",
+        "ci/azure/quality-gate.yml",
+        "ci/azure/repo-scope-check.yml"
+      ]
+    },
+    {
+      "for": [
+        "api|4|github|dotnet-aspnet",
+        "cli|4|github|dotnet-aspnet"
+      ],
+      "value": [
+        "ci/github/adr-approval-gate.yml",
+        "ci/github/boundary-gate-dotnet.yml",
+        "ci/github/eval-gate.yml",
+        "ci/github/evidence-gate.yml",
+        "ci/github/fix-lane-gate.yml",
+        "ci/github/l3-quality-gate.yml",
+        "ci/github/quality-gate.yml",
+        "ci/github/repo-scope-check.yml"
+      ]
+    },
+    {
+      "for": [
+        "api|4|github|go-gin",
+        "cli|4|github|go-gin"
+      ],
+      "value": [
+        "ci/github/adr-approval-gate.yml",
+        "ci/github/boundary-gate-go.yml",
+        "ci/github/eval-gate.yml",
+        "ci/github/evidence-gate.yml",
+        "ci/github/fix-lane-gate.yml",
+        "ci/github/l3-quality-gate.yml",
+        "ci/github/quality-gate.yml",
+        "ci/github/repo-scope-check.yml"
+      ]
+    },
+    {
+      "for": [
+        "api|4|github|java-spring-boot",
+        "cli|4|github|java-spring-boot"
+      ],
+      "value": [
+        "ci/github/adr-approval-gate.yml",
+        "ci/github/boundary-gate-jvm.yml",
+        "ci/github/eval-gate.yml",
+        "ci/github/evidence-gate.yml",
+        "ci/github/fix-lane-gate.yml",
+        "ci/github/l3-quality-gate.yml",
+        "ci/github/quality-gate.yml",
+        "ci/github/repo-scope-check.yml"
+      ]
+    },
+    {
+      "for": [
+        "api|4|github|nodejs-fastify",
+        "cli|4|github|nodejs-fastify"
+      ],
+      "value": [
+        "ci/github/adr-approval-gate.yml",
+        "ci/github/boundary-gate-node.yml",
+        "ci/github/eval-gate.yml",
+        "ci/github/evidence-gate.yml",
+        "ci/github/fix-lane-gate.yml",
+        "ci/github/l3-quality-gate.yml",
+        "ci/github/quality-gate.yml",
+        "ci/github/repo-scope-check.yml"
+      ]
+    },
+    {
+      "for": [
+        "api|4|github|python-fastapi",
+        "cli|4|github|python-fastapi"
+      ],
+      "value": [
+        "ci/github/adr-approval-gate.yml",
+        "ci/github/boundary-gate-python.yml",
+        "ci/github/eval-gate.yml",
+        "ci/github/evidence-gate.yml",
+        "ci/github/fix-lane-gate.yml",
+        "ci/github/l3-quality-gate.yml",
+        "ci/github/quality-gate.yml",
+        "ci/github/repo-scope-check.yml"
+      ]
+    },
+    {
+      "for": [
+        "api|5|azure|dotnet-aspnet",
+        "cli|5|azure|dotnet-aspnet"
+      ],
+      "value": [
+        "ci/azure/adr-approval-gate.yml",
+        "ci/azure/boundary-gate-dotnet.yml",
+        "ci/azure/deepeval-gate.yml",
+        "ci/azure/eval-gate.yml",
+        "ci/azure/evidence-gate.yml",
+        "ci/azure/fix-lane-gate.yml",
+        "ci/azure/guardrails-check.yml",
+        "ci/azure/l3-quality-gate.yml",
+        "ci/azure/multi-agent-gate.yml",
+        "ci/azure/promptfoo-gate.yml",
+        "ci/azure/quality-gate.yml",
+        "ci/azure/repo-scope-check.yml"
+      ]
+    },
+    {
+      "for": [
+        "api|5|azure|go-gin",
+        "cli|5|azure|go-gin"
+      ],
+      "value": [
+        "ci/azure/adr-approval-gate.yml",
+        "ci/azure/boundary-gate-go.yml",
+        "ci/azure/deepeval-gate.yml",
+        "ci/azure/eval-gate.yml",
+        "ci/azure/evidence-gate.yml",
+        "ci/azure/fix-lane-gate.yml",
+        "ci/azure/guardrails-check.yml",
+        "ci/azure/l3-quality-gate.yml",
+        "ci/azure/multi-agent-gate.yml",
+        "ci/azure/promptfoo-gate.yml",
+        "ci/azure/quality-gate.yml",
+        "ci/azure/repo-scope-check.yml"
+      ]
+    },
+    {
+      "for": [
+        "api|5|azure|java-spring-boot",
+        "cli|5|azure|java-spring-boot"
+      ],
+      "value": [
+        "ci/azure/adr-approval-gate.yml",
+        "ci/azure/boundary-gate-jvm.yml",
+        "ci/azure/deepeval-gate.yml",
+        "ci/azure/eval-gate.yml",
+        "ci/azure/evidence-gate.yml",
+        "ci/azure/fix-lane-gate.yml",
+        "ci/azure/guardrails-check.yml",
+        "ci/azure/l3-quality-gate.yml",
+        "ci/azure/multi-agent-gate.yml",
+        "ci/azure/promptfoo-gate.yml",
+        "ci/azure/quality-gate.yml",
+        "ci/azure/repo-scope-check.yml"
+      ]
+    },
+    {
+      "for": [
+        "api|5|azure|nodejs-fastify",
+        "cli|5|azure|nodejs-fastify"
+      ],
+      "value": [
+        "ci/azure/adr-approval-gate.yml",
+        "ci/azure/boundary-gate-node.yml",
+        "ci/azure/deepeval-gate.yml",
+        "ci/azure/eval-gate.yml",
+        "ci/azure/evidence-gate.yml",
+        "ci/azure/fix-lane-gate.yml",
+        "ci/azure/guardrails-check.yml",
+        "ci/azure/l3-quality-gate.yml",
+        "ci/azure/multi-agent-gate.yml",
+        "ci/azure/promptfoo-gate.yml",
+        "ci/azure/quality-gate.yml",
+        "ci/azure/repo-scope-check.yml"
+      ]
+    },
+    {
+      "for": [
+        "api|5|azure|python-fastapi",
+        "cli|5|azure|python-fastapi"
+      ],
+      "value": [
+        "ci/azure/adr-approval-gate.yml",
+        "ci/azure/boundary-gate-python.yml",
+        "ci/azure/deepeval-gate.yml",
+        "ci/azure/eval-gate.yml",
+        "ci/azure/evidence-gate.yml",
+        "ci/azure/fix-lane-gate.yml",
+        "ci/azure/guardrails-check.yml",
+        "ci/azure/l3-quality-gate.yml",
+        "ci/azure/multi-agent-gate.yml",
+        "ci/azure/promptfoo-gate.yml",
+        "ci/azure/quality-gate.yml",
+        "ci/azure/repo-scope-check.yml"
+      ]
+    },
+    {
+      "for": [
+        "api|5|github|dotnet-aspnet",
+        "cli|5|github|dotnet-aspnet"
+      ],
+      "value": [
+        "ci/github/adr-approval-gate.yml",
+        "ci/github/boundary-gate-dotnet.yml",
+        "ci/github/deepeval-gate.yml",
+        "ci/github/eval-gate.yml",
+        "ci/github/evidence-gate.yml",
+        "ci/github/fix-lane-gate.yml",
+        "ci/github/guardrails-check.yml",
+        "ci/github/l3-quality-gate.yml",
+        "ci/github/multi-agent-gate.yml",
+        "ci/github/promptfoo-gate.yml",
+        "ci/github/quality-gate.yml",
+        "ci/github/repo-scope-check.yml"
+      ]
+    },
+    {
+      "for": [
+        "api|5|github|go-gin",
+        "cli|5|github|go-gin"
+      ],
+      "value": [
+        "ci/github/adr-approval-gate.yml",
+        "ci/github/boundary-gate-go.yml",
+        "ci/github/deepeval-gate.yml",
+        "ci/github/eval-gate.yml",
+        "ci/github/evidence-gate.yml",
+        "ci/github/fix-lane-gate.yml",
+        "ci/github/guardrails-check.yml",
+        "ci/github/l3-quality-gate.yml",
+        "ci/github/multi-agent-gate.yml",
+        "ci/github/promptfoo-gate.yml",
+        "ci/github/quality-gate.yml",
+        "ci/github/repo-scope-check.yml"
+      ]
+    },
+    {
+      "for": [
+        "api|5|github|java-spring-boot",
+        "cli|5|github|java-spring-boot"
+      ],
+      "value": [
+        "ci/github/adr-approval-gate.yml",
+        "ci/github/boundary-gate-jvm.yml",
+        "ci/github/deepeval-gate.yml",
+        "ci/github/eval-gate.yml",
+        "ci/github/evidence-gate.yml",
+        "ci/github/fix-lane-gate.yml",
+        "ci/github/guardrails-check.yml",
+        "ci/github/l3-quality-gate.yml",
+        "ci/github/multi-agent-gate.yml",
+        "ci/github/promptfoo-gate.yml",
+        "ci/github/quality-gate.yml",
+        "ci/github/repo-scope-check.yml"
+      ]
+    },
+    {
+      "for": [
+        "api|5|github|nodejs-fastify",
+        "cli|5|github|nodejs-fastify"
+      ],
+      "value": [
+        "ci/github/adr-approval-gate.yml",
+        "ci/github/boundary-gate-node.yml",
+        "ci/github/deepeval-gate.yml",
+        "ci/github/eval-gate.yml",
+        "ci/github/evidence-gate.yml",
+        "ci/github/fix-lane-gate.yml",
+        "ci/github/guardrails-check.yml",
+        "ci/github/l3-quality-gate.yml",
+        "ci/github/multi-agent-gate.yml",
+        "ci/github/promptfoo-gate.yml",
+        "ci/github/quality-gate.yml",
+        "ci/github/repo-scope-check.yml"
+      ]
+    },
+    {
+      "for": [
+        "api|5|github|python-fastapi",
+        "cli|5|github|python-fastapi"
+      ],
+      "value": [
+        "ci/github/adr-approval-gate.yml",
+        "ci/github/boundary-gate-python.yml",
+        "ci/github/deepeval-gate.yml",
+        "ci/github/eval-gate.yml",
+        "ci/github/evidence-gate.yml",
+        "ci/github/fix-lane-gate.yml",
+        "ci/github/guardrails-check.yml",
+        "ci/github/l3-quality-gate.yml",
+        "ci/github/multi-agent-gate.yml",
+        "ci/github/promptfoo-gate.yml",
+        "ci/github/quality-gate.yml",
+        "ci/github/repo-scope-check.yml"
+      ]
+    },
+    {
+      "for": [
+        "data|4|azure|databricks-lakehouse"
+      ],
+      "value": [
+        "ci/azure/adr-approval-gate.yml",
+        "ci/azure/data-common-gate.yml",
+        "ci/azure/databricks-gate.yml",
+        "ci/azure/evidence-gate.yml",
+        "ci/azure/fix-lane-gate.yml",
+        "ci/azure/repo-scope-check.yml"
+      ]
+    },
+    {
+      "for": [
+        "data|4|azure|python-dbt"
+      ],
+      "value": [
+        "ci/azure/adr-approval-gate.yml",
+        "ci/azure/data-common-gate.yml",
+        "ci/azure/dbt-gate.yml",
+        "ci/azure/evidence-gate.yml",
+        "ci/azure/fix-lane-gate.yml",
+        "ci/azure/repo-scope-check.yml"
+      ]
+    },
+    {
+      "for": [
+        "data|4|github|databricks-lakehouse"
+      ],
+      "value": [
+        "ci/github/adr-approval-gate.yml",
+        "ci/github/data-common-gate.yml",
+        "ci/github/databricks-gate.yml",
+        "ci/github/evidence-gate.yml",
+        "ci/github/fix-lane-gate.yml",
+        "ci/github/repo-scope-check.yml"
+      ]
+    },
+    {
+      "for": [
+        "data|4|github|python-dbt"
+      ],
+      "value": [
+        "ci/github/adr-approval-gate.yml",
+        "ci/github/data-common-gate.yml",
+        "ci/github/dbt-gate.yml",
+        "ci/github/evidence-gate.yml",
+        "ci/github/fix-lane-gate.yml",
+        "ci/github/repo-scope-check.yml"
+      ]
+    },
+    {
+      "for": [
+        "ui-angular|4|azure|-",
+        "ui-react|4|azure|-"
+      ],
+      "value": [
+        "ci/azure/adr-approval-gate.yml",
+        "ci/azure/evidence-gate.yml",
+        "ci/azure/fix-lane-gate.yml",
+        "ci/azure/l3-ui-quality-gate.yml",
+        "ci/azure/repo-scope-check.yml",
+        "ci/azure/ui-eval-gate.yml",
+        "ci/azure/ui-quality-gate.yml"
+      ]
+    },
+    {
+      "for": [
+        "ui-angular|4|github|-",
+        "ui-react|4|github|-"
+      ],
+      "value": [
+        "ci/github/adr-approval-gate.yml",
+        "ci/github/evidence-gate.yml",
+        "ci/github/fix-lane-gate.yml",
+        "ci/github/l3-ui-quality-gate.yml",
+        "ci/github/repo-scope-check.yml",
+        "ci/github/ui-eval-gate.yml",
+        "ci/github/ui-quality-gate.yml"
+      ]
+    },
+    {
+      "for": [
+        "ui-angular|5|azure|-",
+        "ui-react|5|azure|-"
+      ],
+      "value": [
+        "ci/azure/adr-approval-gate.yml",
+        "ci/azure/deepeval-gate.yml",
+        "ci/azure/evidence-gate.yml",
+        "ci/azure/fix-lane-gate.yml",
+        "ci/azure/guardrails-check.yml",
+        "ci/azure/l3-ui-quality-gate.yml",
+        "ci/azure/multi-agent-gate.yml",
+        "ci/azure/promptfoo-gate.yml",
+        "ci/azure/repo-scope-check.yml",
+        "ci/azure/ui-eval-gate.yml",
+        "ci/azure/ui-quality-gate.yml"
+      ]
+    },
+    {
+      "for": [
+        "ui-angular|5|github|-",
+        "ui-react|5|github|-"
+      ],
+      "value": [
+        "ci/github/adr-approval-gate.yml",
+        "ci/github/deepeval-gate.yml",
+        "ci/github/evidence-gate.yml",
+        "ci/github/fix-lane-gate.yml",
+        "ci/github/guardrails-check.yml",
+        "ci/github/l3-ui-quality-gate.yml",
+        "ci/github/multi-agent-gate.yml",
+        "ci/github/promptfoo-gate.yml",
+        "ci/github/repo-scope-check.yml",
+        "ci/github/ui-eval-gate.yml",
+        "ci/github/ui-quality-gate.yml"
+      ]
+    },
+    {
+      "for": [
+        "ui-nextjs|4|azure|-"
+      ],
+      "value": [
+        "ci/azure/adr-approval-gate.yml",
+        "ci/azure/evidence-gate.yml",
+        "ci/azure/fix-lane-gate.yml",
+        "ci/azure/l3-ui-nextjs-quality-gate.yml",
+        "ci/azure/repo-scope-check.yml",
+        "ci/azure/ui-nextjs-eval-gate.yml",
+        "ci/azure/ui-nextjs-quality-gate.yml"
+      ]
+    },
+    {
+      "for": [
+        "ui-nextjs|4|github|-"
+      ],
+      "value": [
+        "ci/github/adr-approval-gate.yml",
+        "ci/github/evidence-gate.yml",
+        "ci/github/fix-lane-gate.yml",
+        "ci/github/l3-ui-nextjs-quality-gate.yml",
+        "ci/github/repo-scope-check.yml",
+        "ci/github/ui-nextjs-eval-gate.yml",
+        "ci/github/ui-nextjs-quality-gate.yml"
+      ]
+    },
+    {
+      "for": [
+        "ui-nextjs|5|azure|-"
+      ],
+      "value": [
+        "ci/azure/adr-approval-gate.yml",
+        "ci/azure/deepeval-gate.yml",
+        "ci/azure/evidence-gate.yml",
+        "ci/azure/fix-lane-gate.yml",
+        "ci/azure/guardrails-check.yml",
+        "ci/azure/multi-agent-gate.yml",
+        "ci/azure/promptfoo-gate.yml",
+        "ci/azure/repo-scope-check.yml",
+        "ci/azure/ui-nextjs-eval-gate.yml",
+        "ci/azure/ui-nextjs-quality-gate.yml"
+      ]
+    },
+    {
+      "for": [
+        "ui-nextjs|5|github|-"
+      ],
+      "value": [
+        "ci/github/adr-approval-gate.yml",
+        "ci/github/deepeval-gate.yml",
+        "ci/github/evidence-gate.yml",
+        "ci/github/fix-lane-gate.yml",
+        "ci/github/guardrails-check.yml",
+        "ci/github/multi-agent-gate.yml",
+        "ci/github/promptfoo-gate.yml",
+        "ci/github/repo-scope-check.yml",
+        "ci/github/ui-nextjs-eval-gate.yml",
+        "ci/github/ui-nextjs-quality-gate.yml"
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "for": [
+        "claude-code|api|4|dotnet-aspnet",
+        "claude-code|api|4|go-gin",
+        "claude-code|api|4|java-spring-boot",
+        "claude-code|api|4|nodejs-fastify",
+        "claude-code|api|4|python-fastapi"
+      ],
+      "value": {
+        ".claude/rules/govkit/adapters.md": "34a2f2df009aa8344d3404aab7c6aaafafa2061dad5648b8e96ee16e3d3ab184",
+        ".claude/rules/govkit/api.md": "5a24e4b79460260f35f3bb61fbf9d61e276fffde2a389280561a724b83d6a4c7",
+        ".claude/rules/govkit/behavior-contract.md": "66e3da279bf3bdd0915f3bb35e4a4e2d7dd8e98938014e8f75667fd95568a42f",
+        ".claude/rules/govkit/governance.md": "2bad251b810462cfb910847f74161b67f9da7253f92eecb7daa506254eb752af",
+        ".claude/rules/govkit/ports.md": "68eab7c039d5bb160f946e77e8eb8344d711a682f22f4990b7b820d3aeadec44",
+        ".claude/rules/govkit/repo-scope.md": "57328f3baea4bb0380e24175d8b28c75012fbdf598682b124809894240e97429",
+        ".claude/rules/govkit/security.md": "16a2017f5df5a6f71439c5d1b62086a7e79f8843d62b4f0e0e9a34e9116693c3",
+        ".claude/rules/govkit/services.md": "1f94846d0962ac8e05001ad076f32cea1b11bb298357ea72ffbb8c31ceaa4550",
+        ".claude/rules/govkit/spec-compliance.md": "2c7857f31f209d17688655365e9cef096aecaabcdf52ff2f538e4d553de0545b",
+        ".claude/rules/govkit/test-first.md": "8469798371063874cc30609ec2a58c7cce0dab9b66c4346a58442a9513a71a7a"
+      }
+    },
+    {
+      "for": [
+        "claude-code|api|5|dotnet-aspnet",
+        "claude-code|api|5|go-gin",
+        "claude-code|api|5|java-spring-boot",
+        "claude-code|api|5|nodejs-fastify",
+        "claude-code|api|5|python-fastapi"
+      ],
+      "value": {
+        ".claude/rules/govkit/adapters.md": "34a2f2df009aa8344d3404aab7c6aaafafa2061dad5648b8e96ee16e3d3ab184",
+        ".claude/rules/govkit/api.md": "5a24e4b79460260f35f3bb61fbf9d61e276fffde2a389280561a724b83d6a4c7",
+        ".claude/rules/govkit/behavior-contract.md": "66e3da279bf3bdd0915f3bb35e4a4e2d7dd8e98938014e8f75667fd95568a42f",
+        ".claude/rules/govkit/governance.md": "ecf7adc163d2b6bdb7c4045ea42c02f31570f738dc517d1be08be2811bd5209e",
+        ".claude/rules/govkit/guardrails.md": "7d66e8555de7809eedf65f269e44eac62d4b97999929d66af0e0ef79561f7dce",
+        ".claude/rules/govkit/llm-evaluation.md": "61210f6cfa4b484bac4931c99377c65e1634a4238a1cb1f6bcca4aa36cc0e3d5",
+        ".claude/rules/govkit/llm-gateway.md": "8dc8f53ec96295d5dd68a9f9765e99b20c76ed858c0171f61bb99d32e6f48a49",
+        ".claude/rules/govkit/llm-observability.md": "935e33e1d5ecb566f684e017c62d12cd937a8d85d1c56053d0fb884790d37423",
+        ".claude/rules/govkit/multi-agent.md": "a10cf184e8b5df17ab605aaaca70f057c689244481282af4bbde4c718627336a",
+        ".claude/rules/govkit/ports.md": "68eab7c039d5bb160f946e77e8eb8344d711a682f22f4990b7b820d3aeadec44",
+        ".claude/rules/govkit/repo-scope.md": "57328f3baea4bb0380e24175d8b28c75012fbdf598682b124809894240e97429",
+        ".claude/rules/govkit/security.md": "16a2017f5df5a6f71439c5d1b62086a7e79f8843d62b4f0e0e9a34e9116693c3",
+        ".claude/rules/govkit/services.md": "1f94846d0962ac8e05001ad076f32cea1b11bb298357ea72ffbb8c31ceaa4550",
+        ".claude/rules/govkit/spec-compliance.md": "2c7857f31f209d17688655365e9cef096aecaabcdf52ff2f538e4d553de0545b",
+        ".claude/rules/govkit/test-first.md": "8469798371063874cc30609ec2a58c7cce0dab9b66c4346a58442a9513a71a7a"
+      }
+    },
+    {
+      "for": [
+        "claude-code|cli|4|dotnet-aspnet",
+        "claude-code|cli|4|go-gin",
+        "claude-code|cli|4|java-spring-boot",
+        "claude-code|cli|4|nodejs-fastify",
+        "claude-code|cli|4|python-fastapi"
+      ],
+      "value": {
+        ".claude/rules/govkit/adapters.md": "34a2f2df009aa8344d3404aab7c6aaafafa2061dad5648b8e96ee16e3d3ab184",
+        ".claude/rules/govkit/behavior-contract.md": "66e3da279bf3bdd0915f3bb35e4a4e2d7dd8e98938014e8f75667fd95568a42f",
+        ".claude/rules/govkit/cli.md": "59498c94966d6f9c1bb9b413c696fd0d72e9d34071dfefc1234cd876ef27ff1c",
+        ".claude/rules/govkit/governance.md": "2c35ee5d67c99645047fc7540493b4850f69668f9335d74d7e309333dcf936a7",
+        ".claude/rules/govkit/ports.md": "68eab7c039d5bb160f946e77e8eb8344d711a682f22f4990b7b820d3aeadec44",
+        ".claude/rules/govkit/repo-scope.md": "57328f3baea4bb0380e24175d8b28c75012fbdf598682b124809894240e97429",
+        ".claude/rules/govkit/security.md": "16a2017f5df5a6f71439c5d1b62086a7e79f8843d62b4f0e0e9a34e9116693c3",
+        ".claude/rules/govkit/services.md": "1f94846d0962ac8e05001ad076f32cea1b11bb298357ea72ffbb8c31ceaa4550",
+        ".claude/rules/govkit/spec-compliance.md": "2c7857f31f209d17688655365e9cef096aecaabcdf52ff2f538e4d553de0545b",
+        ".claude/rules/govkit/test-first.md": "8469798371063874cc30609ec2a58c7cce0dab9b66c4346a58442a9513a71a7a"
+      }
+    },
+    {
+      "for": [
+        "claude-code|cli|5|dotnet-aspnet",
+        "claude-code|cli|5|go-gin",
+        "claude-code|cli|5|java-spring-boot",
+        "claude-code|cli|5|nodejs-fastify",
+        "claude-code|cli|5|python-fastapi"
+      ],
+      "value": {
+        ".claude/rules/govkit/adapters.md": "34a2f2df009aa8344d3404aab7c6aaafafa2061dad5648b8e96ee16e3d3ab184",
+        ".claude/rules/govkit/behavior-contract.md": "66e3da279bf3bdd0915f3bb35e4a4e2d7dd8e98938014e8f75667fd95568a42f",
+        ".claude/rules/govkit/cli.md": "59498c94966d6f9c1bb9b413c696fd0d72e9d34071dfefc1234cd876ef27ff1c",
+        ".claude/rules/govkit/governance.md": "76c74a485c093b362cf64030d722c190fd8fd4ae67b604fd8b78ccc1fc210e9f",
+        ".claude/rules/govkit/guardrails.md": "7d66e8555de7809eedf65f269e44eac62d4b97999929d66af0e0ef79561f7dce",
+        ".claude/rules/govkit/llm-evaluation.md": "61210f6cfa4b484bac4931c99377c65e1634a4238a1cb1f6bcca4aa36cc0e3d5",
+        ".claude/rules/govkit/llm-gateway.md": "8dc8f53ec96295d5dd68a9f9765e99b20c76ed858c0171f61bb99d32e6f48a49",
+        ".claude/rules/govkit/llm-observability.md": "935e33e1d5ecb566f684e017c62d12cd937a8d85d1c56053d0fb884790d37423",
+        ".claude/rules/govkit/multi-agent.md": "a10cf184e8b5df17ab605aaaca70f057c689244481282af4bbde4c718627336a",
+        ".claude/rules/govkit/ports.md": "68eab7c039d5bb160f946e77e8eb8344d711a682f22f4990b7b820d3aeadec44",
+        ".claude/rules/govkit/repo-scope.md": "57328f3baea4bb0380e24175d8b28c75012fbdf598682b124809894240e97429",
+        ".claude/rules/govkit/security.md": "16a2017f5df5a6f71439c5d1b62086a7e79f8843d62b4f0e0e9a34e9116693c3",
+        ".claude/rules/govkit/services.md": "1f94846d0962ac8e05001ad076f32cea1b11bb298357ea72ffbb8c31ceaa4550",
+        ".claude/rules/govkit/spec-compliance.md": "2c7857f31f209d17688655365e9cef096aecaabcdf52ff2f538e4d553de0545b",
+        ".claude/rules/govkit/test-first.md": "8469798371063874cc30609ec2a58c7cce0dab9b66c4346a58442a9513a71a7a"
+      }
+    },
+    {
+      "for": [
+        "claude-code|data|4|databricks-lakehouse"
+      ],
+      "value": {
+        ".claude/rules/govkit/behavior-contract.md": "66e3da279bf3bdd0915f3bb35e4a4e2d7dd8e98938014e8f75667fd95568a42f",
+        ".claude/rules/govkit/data-quality.md": "135709052d42fe48bc939a44556b656b555a53b9720f97384f1c91a726958477",
+        ".claude/rules/govkit/governance.md": "b18a02f3da3de0d1c0f4e4d7bdb166d2604942b425fb175165864e9a9b841b5e",
+        ".claude/rules/govkit/intermediate.md": "714e46073b4a2cdd5ca23015f938dd08814ef2a8375fe26eac4c84a7465e82fd",
+        ".claude/rules/govkit/marts.md": "d8d0ea768957bec30c0bb65d6badc779e6fd773ca51720fdd816f39e842119f8",
+        ".claude/rules/govkit/pii.md": "768c6f9e58ac73946bf143cdc970531082238170d18ecda15288b0c3d84d83e0",
+        ".claude/rules/govkit/repo-scope.md": "57328f3baea4bb0380e24175d8b28c75012fbdf598682b124809894240e97429",
+        ".claude/rules/govkit/spec-compliance.md": "2c7857f31f209d17688655365e9cef096aecaabcdf52ff2f538e4d553de0545b",
+        ".claude/rules/govkit/staging.md": "a582e66d76f085826d79825d049b235446f45ebcf92cba07a2e5c7bff48103c0",
+        ".claude/rules/govkit/test-first.md": "8469798371063874cc30609ec2a58c7cce0dab9b66c4346a58442a9513a71a7a"
+      }
+    },
+    {
+      "for": [
+        "claude-code|data|4|python-dbt"
+      ],
+      "value": {
+        ".claude/rules/govkit/behavior-contract.md": "66e3da279bf3bdd0915f3bb35e4a4e2d7dd8e98938014e8f75667fd95568a42f",
+        ".claude/rules/govkit/data-quality.md": "135709052d42fe48bc939a44556b656b555a53b9720f97384f1c91a726958477",
+        ".claude/rules/govkit/governance.md": "b18a02f3da3de0d1c0f4e4d7bdb166d2604942b425fb175165864e9a9b841b5e",
+        ".claude/rules/govkit/intermediate.md": "a960d7577308464fc2c431a9c23dc106b2d680c9d708a18d5598f81930a87612",
+        ".claude/rules/govkit/marts.md": "69f6b912af474d9b531c5363b8208e58656a6496b7f637af9183557559235650",
+        ".claude/rules/govkit/pii.md": "768c6f9e58ac73946bf143cdc970531082238170d18ecda15288b0c3d84d83e0",
+        ".claude/rules/govkit/repo-scope.md": "57328f3baea4bb0380e24175d8b28c75012fbdf598682b124809894240e97429",
+        ".claude/rules/govkit/spec-compliance.md": "2c7857f31f209d17688655365e9cef096aecaabcdf52ff2f538e4d553de0545b",
+        ".claude/rules/govkit/staging.md": "b7f50ce443e5d23e8062e76131b358af0c88e55a972fffa8ddccbef343d4105c",
+        ".claude/rules/govkit/test-first.md": "8469798371063874cc30609ec2a58c7cce0dab9b66c4346a58442a9513a71a7a"
+      }
+    },
+    {
+      "for": [
+        "claude-code|ui-angular|4|-"
+      ],
+      "value": {
+        ".claude/rules/govkit/behavior-contract.md": "66e3da279bf3bdd0915f3bb35e4a4e2d7dd8e98938014e8f75667fd95568a42f",
+        ".claude/rules/govkit/governance-src.md": "d0fe4a811f47c84785eefbd3371af20e7f67b8dfbb65c37b88208af44c9ac7b3",
+        ".claude/rules/govkit/governance.md": "dd31c3ddb78c03285af2e0d79d9ee3bf96108838996d1a73d3be3778bcbd105c",
+        ".claude/rules/govkit/repo-scope.md": "f8862df18cbcf6f78368a2543995fb32a0b5dea89fdcd43da48f172604ad37ea",
+        ".claude/rules/govkit/spec-compliance.md": "d6839e47a4d29889ca40bfb8118486badb34d34a1305402bdcfc4bfc283a34f3",
+        ".claude/rules/govkit/test-first.md": "8469798371063874cc30609ec2a58c7cce0dab9b66c4346a58442a9513a71a7a"
+      }
+    },
+    {
+      "for": [
+        "claude-code|ui-angular|5|-"
+      ],
+      "value": {
+        ".claude/rules/govkit/behavior-contract.md": "66e3da279bf3bdd0915f3bb35e4a4e2d7dd8e98938014e8f75667fd95568a42f",
+        ".claude/rules/govkit/governance-src.md": "d0fe4a811f47c84785eefbd3371af20e7f67b8dfbb65c37b88208af44c9ac7b3",
+        ".claude/rules/govkit/governance.md": "bc2565b00b21fb4800232aa91ad574411c1a6dea4affcbc368efac78d3d7900c",
+        ".claude/rules/govkit/repo-scope.md": "f8862df18cbcf6f78368a2543995fb32a0b5dea89fdcd43da48f172604ad37ea",
+        ".claude/rules/govkit/spec-compliance.md": "d6839e47a4d29889ca40bfb8118486badb34d34a1305402bdcfc4bfc283a34f3",
+        ".claude/rules/govkit/test-first.md": "8469798371063874cc30609ec2a58c7cce0dab9b66c4346a58442a9513a71a7a"
+      }
+    },
+    {
+      "for": [
+        "claude-code|ui-nextjs|4|-"
+      ],
+      "value": {
+        ".claude/rules/govkit/behavior-contract.md": "66e3da279bf3bdd0915f3bb35e4a4e2d7dd8e98938014e8f75667fd95568a42f",
+        ".claude/rules/govkit/governance-src.md": "41eff1ba37a740186a5cfd32dd7d17d57f365ec7d1ea7100082c9a2a60668e81",
+        ".claude/rules/govkit/governance.md": "1b72a47bd1ffd35a66fb49a584c4178d98447375f62a77cce7b36d6ff93cf361",
+        ".claude/rules/govkit/repo-scope.md": "f8862df18cbcf6f78368a2543995fb32a0b5dea89fdcd43da48f172604ad37ea",
+        ".claude/rules/govkit/spec-compliance.md": "d6839e47a4d29889ca40bfb8118486badb34d34a1305402bdcfc4bfc283a34f3",
+        ".claude/rules/govkit/test-first.md": "8469798371063874cc30609ec2a58c7cce0dab9b66c4346a58442a9513a71a7a"
+      }
+    },
+    {
+      "for": [
+        "claude-code|ui-nextjs|5|-"
+      ],
+      "value": {
+        ".claude/rules/govkit/behavior-contract.md": "66e3da279bf3bdd0915f3bb35e4a4e2d7dd8e98938014e8f75667fd95568a42f",
+        ".claude/rules/govkit/governance-src.md": "41eff1ba37a740186a5cfd32dd7d17d57f365ec7d1ea7100082c9a2a60668e81",
+        ".claude/rules/govkit/governance.md": "708b743af473f8135a5e59512d86c08398151e30a9dde2ce0c46d204031855bb",
+        ".claude/rules/govkit/repo-scope.md": "f8862df18cbcf6f78368a2543995fb32a0b5dea89fdcd43da48f172604ad37ea",
+        ".claude/rules/govkit/spec-compliance.md": "d6839e47a4d29889ca40bfb8118486badb34d34a1305402bdcfc4bfc283a34f3",
+        ".claude/rules/govkit/test-first.md": "8469798371063874cc30609ec2a58c7cce0dab9b66c4346a58442a9513a71a7a"
+      }
+    },
+    {
+      "for": [
+        "claude-code|ui-react|4|-"
+      ],
+      "value": {
+        ".claude/rules/govkit/behavior-contract.md": "66e3da279bf3bdd0915f3bb35e4a4e2d7dd8e98938014e8f75667fd95568a42f",
+        ".claude/rules/govkit/governance-src.md": "8f4702d6fc74b35fbc4b0c4d6a19e156816e17c751df2ea10dded495fbd623f8",
+        ".claude/rules/govkit/governance.md": "41bc8f7a5fdf3f1b0bc2eae65dc4c2e2dc9b8bfee244f285c4e0475aa49c38d8",
+        ".claude/rules/govkit/repo-scope.md": "f8862df18cbcf6f78368a2543995fb32a0b5dea89fdcd43da48f172604ad37ea",
+        ".claude/rules/govkit/spec-compliance.md": "d6839e47a4d29889ca40bfb8118486badb34d34a1305402bdcfc4bfc283a34f3",
+        ".claude/rules/govkit/test-first.md": "8469798371063874cc30609ec2a58c7cce0dab9b66c4346a58442a9513a71a7a"
+      }
+    },
+    {
+      "for": [
+        "claude-code|ui-react|5|-"
+      ],
+      "value": {
+        ".claude/rules/govkit/behavior-contract.md": "66e3da279bf3bdd0915f3bb35e4a4e2d7dd8e98938014e8f75667fd95568a42f",
+        ".claude/rules/govkit/governance-src.md": "8f4702d6fc74b35fbc4b0c4d6a19e156816e17c751df2ea10dded495fbd623f8",
+        ".claude/rules/govkit/governance.md": "bf9954ae50d530e1a4d63f327c664561367da1e44388916d0b2fdca803c92b5c",
+        ".claude/rules/govkit/repo-scope.md": "f8862df18cbcf6f78368a2543995fb32a0b5dea89fdcd43da48f172604ad37ea",
+        ".claude/rules/govkit/spec-compliance.md": "d6839e47a4d29889ca40bfb8118486badb34d34a1305402bdcfc4bfc283a34f3",
+        ".claude/rules/govkit/test-first.md": "8469798371063874cc30609ec2a58c7cce0dab9b66c4346a58442a9513a71a7a"
+      }
+    },
+    {
+      "for": [
+        "codex|api|4|dotnet-aspnet",
+        "codex|api|4|go-gin",
+        "codex|api|4|java-spring-boot",
+        "codex|api|4|nodejs-fastify",
+        "codex|api|4|python-fastapi"
+      ],
+      "value": {
+        ".agents/rules/behavior-contract.md": "66e3da279bf3bdd0915f3bb35e4a4e2d7dd8e98938014e8f75667fd95568a42f",
+        ".agents/rules/repo-scope.md": "57328f3baea4bb0380e24175d8b28c75012fbdf598682b124809894240e97429",
+        ".agents/rules/spec-compliance.md": "c6428d14b0fe17fd69818c397dda1d3857f4387b80b6ab2eedf36e708b0cf266",
+        ".agents/rules/test-first.md": "8469798371063874cc30609ec2a58c7cce0dab9b66c4346a58442a9513a71a7a",
+        "AGENTS.md": "d0602cec838b9f4d70b2c02675add2fc6ace7ab0bdb6c550fda6502dff773b3b",
+        "adapters/AGENTS.md": "dd9b71260650eacefce9361ebaf08bec45ddad7176c7a573c0e5f61fdb3735e5",
+        "api/AGENTS.md": "491591eda5bdcafdfa4a78eb1d20d2104f89d6b4fb3f79a50fd2aaefb7631b9b",
+        "ports/AGENTS.md": "05de0f646e374ab309949230a2fe193f3bcd6842cfa6b3fd0dfc5be03ab5e405",
+        "security/AGENTS.md": "78205f65c9f98ab3d94b02c42f4f187fdb77db68753d8b4e4118ad0a3da58157",
+        "services/AGENTS.md": "d1b073cb1549ee5896297677b6e446c8cfeefe2f91e2d52db0fe9351727f2e11"
+      }
+    },
+    {
+      "for": [
+        "codex|api|5|dotnet-aspnet",
+        "codex|api|5|go-gin",
+        "codex|api|5|java-spring-boot",
+        "codex|api|5|nodejs-fastify",
+        "codex|api|5|python-fastapi"
+      ],
+      "value": {
+        ".agents/rules/behavior-contract.md": "66e3da279bf3bdd0915f3bb35e4a4e2d7dd8e98938014e8f75667fd95568a42f",
+        ".agents/rules/repo-scope.md": "57328f3baea4bb0380e24175d8b28c75012fbdf598682b124809894240e97429",
+        ".agents/rules/spec-compliance.md": "c6428d14b0fe17fd69818c397dda1d3857f4387b80b6ab2eedf36e708b0cf266",
+        ".agents/rules/test-first.md": "8469798371063874cc30609ec2a58c7cce0dab9b66c4346a58442a9513a71a7a",
+        "AGENTS.md": "8ea395116ad24a004f39a5a18c68abecc98f23f3610add5d4384bec4dbefa954",
+        "adapters/AGENTS.md": "dd9b71260650eacefce9361ebaf08bec45ddad7176c7a573c0e5f61fdb3735e5",
+        "adapters/guardrails/AGENTS.md": "b0b2105ce2632a7558967c535f4a5fd2a36511478e706181017ce5eee911b9ea",
+        "adapters/llm/AGENTS.md": "bf4cce492c3e009c2b16d4f9c42b2ff6684d160287941e126c322cc7bcb96f2d",
+        "adapters/observability/AGENTS.md": "a1f8a2120b055dbe8d1444f2b6e7258bb395aa1a64ade3490a502abd7afe8ff1",
+        "api/AGENTS.md": "491591eda5bdcafdfa4a78eb1d20d2104f89d6b4fb3f79a50fd2aaefb7631b9b",
+        "ports/AGENTS.md": "05de0f646e374ab309949230a2fe193f3bcd6842cfa6b3fd0dfc5be03ab5e405",
+        "security/AGENTS.md": "78205f65c9f98ab3d94b02c42f4f187fdb77db68753d8b4e4118ad0a3da58157",
+        "services/AGENTS.md": "d1b073cb1549ee5896297677b6e446c8cfeefe2f91e2d52db0fe9351727f2e11",
+        "services/graphs/AGENTS.md": "e0fbdb528c8f965f9754d1a4e40be06d858842d4a2b5a871cd40f4cb88bf6d9d",
+        "tests/eval/AGENTS.md": "24ca9257fb27982219a34586c1b0e349ec3e4d71b11ca385ee783876b7efc648"
+      }
+    },
+    {
+      "for": [
+        "codex|cli|4|dotnet-aspnet",
+        "codex|cli|4|go-gin",
+        "codex|cli|4|java-spring-boot",
+        "codex|cli|4|nodejs-fastify",
+        "codex|cli|4|python-fastapi"
+      ],
+      "value": {
+        ".agents/rules/behavior-contract.md": "66e3da279bf3bdd0915f3bb35e4a4e2d7dd8e98938014e8f75667fd95568a42f",
+        ".agents/rules/repo-scope.md": "57328f3baea4bb0380e24175d8b28c75012fbdf598682b124809894240e97429",
+        ".agents/rules/spec-compliance.md": "c6428d14b0fe17fd69818c397dda1d3857f4387b80b6ab2eedf36e708b0cf266",
+        ".agents/rules/test-first.md": "8469798371063874cc30609ec2a58c7cce0dab9b66c4346a58442a9513a71a7a",
+        "AGENTS.md": "4bb871eddf77b78c8b4271f29d3cf9e7ff6d9981b61318fea7f882b5b9e0bd62",
+        "adapters/AGENTS.md": "dd9b71260650eacefce9361ebaf08bec45ddad7176c7a573c0e5f61fdb3735e5",
+        "cli/AGENTS.md": "320af85ed078b8880203f62f6c9bac62fc1d3f771c1eb520517e99bfa8f82144",
+        "ports/AGENTS.md": "05de0f646e374ab309949230a2fe193f3bcd6842cfa6b3fd0dfc5be03ab5e405",
+        "security/AGENTS.md": "78205f65c9f98ab3d94b02c42f4f187fdb77db68753d8b4e4118ad0a3da58157",
+        "services/AGENTS.md": "d1b073cb1549ee5896297677b6e446c8cfeefe2f91e2d52db0fe9351727f2e11"
+      }
+    },
+    {
+      "for": [
+        "codex|cli|5|dotnet-aspnet",
+        "codex|cli|5|go-gin",
+        "codex|cli|5|java-spring-boot",
+        "codex|cli|5|nodejs-fastify",
+        "codex|cli|5|python-fastapi"
+      ],
+      "value": {
+        ".agents/rules/behavior-contract.md": "66e3da279bf3bdd0915f3bb35e4a4e2d7dd8e98938014e8f75667fd95568a42f",
+        ".agents/rules/repo-scope.md": "57328f3baea4bb0380e24175d8b28c75012fbdf598682b124809894240e97429",
+        ".agents/rules/spec-compliance.md": "c6428d14b0fe17fd69818c397dda1d3857f4387b80b6ab2eedf36e708b0cf266",
+        ".agents/rules/test-first.md": "8469798371063874cc30609ec2a58c7cce0dab9b66c4346a58442a9513a71a7a",
+        "AGENTS.md": "32c8c48c2a328ce68da2e9c94821190da5617bb333c0d80f740eb4552f67655d",
+        "adapters/AGENTS.md": "dd9b71260650eacefce9361ebaf08bec45ddad7176c7a573c0e5f61fdb3735e5",
+        "adapters/guardrails/AGENTS.md": "b0b2105ce2632a7558967c535f4a5fd2a36511478e706181017ce5eee911b9ea",
+        "adapters/llm/AGENTS.md": "bf4cce492c3e009c2b16d4f9c42b2ff6684d160287941e126c322cc7bcb96f2d",
+        "adapters/observability/AGENTS.md": "a1f8a2120b055dbe8d1444f2b6e7258bb395aa1a64ade3490a502abd7afe8ff1",
+        "cli/AGENTS.md": "320af85ed078b8880203f62f6c9bac62fc1d3f771c1eb520517e99bfa8f82144",
+        "ports/AGENTS.md": "05de0f646e374ab309949230a2fe193f3bcd6842cfa6b3fd0dfc5be03ab5e405",
+        "security/AGENTS.md": "78205f65c9f98ab3d94b02c42f4f187fdb77db68753d8b4e4118ad0a3da58157",
+        "services/AGENTS.md": "d1b073cb1549ee5896297677b6e446c8cfeefe2f91e2d52db0fe9351727f2e11",
+        "services/graphs/AGENTS.md": "e0fbdb528c8f965f9754d1a4e40be06d858842d4a2b5a871cd40f4cb88bf6d9d",
+        "tests/eval/AGENTS.md": "24ca9257fb27982219a34586c1b0e349ec3e4d71b11ca385ee783876b7efc648"
+      }
+    },
+    {
+      "for": [
+        "codex|data|4|databricks-lakehouse"
+      ],
+      "value": {
+        ".agents/rules/behavior-contract.md": "66e3da279bf3bdd0915f3bb35e4a4e2d7dd8e98938014e8f75667fd95568a42f",
+        ".agents/rules/bronze.md": "7dd36cbb526ce8d86e71c5a0ba2b864e83e01d5310a283c9e8a4ba18ce8e6d20",
+        ".agents/rules/data-quality.md": "285edf4bd1b113db3bed1f872b948bdacd33e37bd7cde80e05c421e8500090b9",
+        ".agents/rules/gold.md": "c3a025b317f4f53f276898c4f9e6dec4a441e380943e73e0d934703e8ccb7e38",
+        ".agents/rules/pii.md": "1a86af18f09007d7af10ef83b62b4f75dcf3ef6f5ccebc2839812047bfd8cd93",
+        ".agents/rules/repo-scope.md": "57328f3baea4bb0380e24175d8b28c75012fbdf598682b124809894240e97429",
+        ".agents/rules/silver.md": "4fa743c518f056ece4ed1cad7ed9724648060aef59f20da15d2f49015742d293",
+        ".agents/rules/spec-compliance.md": "c6428d14b0fe17fd69818c397dda1d3857f4387b80b6ab2eedf36e708b0cf266",
+        ".agents/rules/test-first.md": "8469798371063874cc30609ec2a58c7cce0dab9b66c4346a58442a9513a71a7a",
+        "AGENTS.md": "8def394baa3618acc428784e0711ec728671e2fc7b399c321a52248335743471"
+      }
+    },
+    {
+      "for": [
+        "codex|data|4|python-dbt"
+      ],
+      "value": {
+        ".agents/rules/behavior-contract.md": "66e3da279bf3bdd0915f3bb35e4a4e2d7dd8e98938014e8f75667fd95568a42f",
+        ".agents/rules/data-quality.md": "285edf4bd1b113db3bed1f872b948bdacd33e37bd7cde80e05c421e8500090b9",
+        ".agents/rules/pii.md": "1a86af18f09007d7af10ef83b62b4f75dcf3ef6f5ccebc2839812047bfd8cd93",
+        ".agents/rules/repo-scope.md": "57328f3baea4bb0380e24175d8b28c75012fbdf598682b124809894240e97429",
+        ".agents/rules/spec-compliance.md": "c6428d14b0fe17fd69818c397dda1d3857f4387b80b6ab2eedf36e708b0cf266",
+        ".agents/rules/test-first.md": "8469798371063874cc30609ec2a58c7cce0dab9b66c4346a58442a9513a71a7a",
+        "AGENTS.md": "8def394baa3618acc428784e0711ec728671e2fc7b399c321a52248335743471",
+        "models/intermediate/AGENTS.md": "3ad296b8ccb7c972e8f0188935c5e7e68b3c2eee6285a3fb538bc7a383b30860",
+        "models/marts/AGENTS.md": "47e8534352bdbb550d9225fe04a415152763f22dc4632e736c69f780a7f4c199",
+        "models/staging/AGENTS.md": "afecc8d38ffcd57be2d34ba83510a106a5950894c9fc25390d9504881b64978c"
+      }
+    },
+    {
+      "for": [
+        "codex|ui-angular|4|-"
+      ],
+      "value": {
+        ".agents/rules/behavior-contract.md": "66e3da279bf3bdd0915f3bb35e4a4e2d7dd8e98938014e8f75667fd95568a42f",
+        ".agents/rules/repo-scope.md": "f8862df18cbcf6f78368a2543995fb32a0b5dea89fdcd43da48f172604ad37ea",
+        ".agents/rules/spec-compliance.md": "d6839e47a4d29889ca40bfb8118486badb34d34a1305402bdcfc4bfc283a34f3",
+        ".agents/rules/test-first.md": "8469798371063874cc30609ec2a58c7cce0dab9b66c4346a58442a9513a71a7a",
+        "AGENTS.md": "9b9ab03c1aef0d06a354dc14d766bceb53c85176aed97fb664a7ac514d974548",
+        "src/AGENTS.md": "24b67c4562df9a3ba8c6de1a8f8a232a32e8c8328a621d74b8ff04a3011147a4",
+        "src/features/api/AGENTS.md": "bb44227ec429eeadd0b4f31b1760baf1223819c928d450e276d1e95643c28b89",
+        "src/features/components/AGENTS.md": "9d88149a2098d33a46d3730e07e4de818f4227e82fed8034c8bb069987257bbb",
+        "src/features/hooks/AGENTS.md": "91f8d1ac1b5079449d8579248f129a23e7de47f883e0f62ab196ec39b1246de4",
+        "src/shared/accessibility/AGENTS.md": "a58f3cde0b9472e51161f8593b4657847d598ee203749384c25099947b8e4c48"
+      }
+    },
+    {
+      "for": [
+        "codex|ui-angular|5|-"
+      ],
+      "value": {
+        ".agents/rules/behavior-contract.md": "66e3da279bf3bdd0915f3bb35e4a4e2d7dd8e98938014e8f75667fd95568a42f",
+        ".agents/rules/repo-scope.md": "f8862df18cbcf6f78368a2543995fb32a0b5dea89fdcd43da48f172604ad37ea",
+        ".agents/rules/spec-compliance.md": "d6839e47a4d29889ca40bfb8118486badb34d34a1305402bdcfc4bfc283a34f3",
+        ".agents/rules/test-first.md": "8469798371063874cc30609ec2a58c7cce0dab9b66c4346a58442a9513a71a7a",
+        "AGENTS.md": "4ba3ddb387c2f998f7270d73fcc36480208f8a9d2e3ede61ee2e85d13e12cf03",
+        "src/AGENTS.md": "24b67c4562df9a3ba8c6de1a8f8a232a32e8c8328a621d74b8ff04a3011147a4",
+        "src/features/api/AGENTS.md": "bb44227ec429eeadd0b4f31b1760baf1223819c928d450e276d1e95643c28b89",
+        "src/features/components/AGENTS.md": "9d88149a2098d33a46d3730e07e4de818f4227e82fed8034c8bb069987257bbb",
+        "src/features/hooks/AGENTS.md": "91f8d1ac1b5079449d8579248f129a23e7de47f883e0f62ab196ec39b1246de4",
+        "src/shared/accessibility/AGENTS.md": "a58f3cde0b9472e51161f8593b4657847d598ee203749384c25099947b8e4c48"
+      }
+    },
+    {
+      "for": [
+        "codex|ui-nextjs|4|-"
+      ],
+      "value": {
+        ".agents/rules/behavior-contract.md": "66e3da279bf3bdd0915f3bb35e4a4e2d7dd8e98938014e8f75667fd95568a42f",
+        ".agents/rules/repo-scope.md": "f8862df18cbcf6f78368a2543995fb32a0b5dea89fdcd43da48f172604ad37ea",
+        ".agents/rules/spec-compliance.md": "d6839e47a4d29889ca40bfb8118486badb34d34a1305402bdcfc4bfc283a34f3",
+        ".agents/rules/test-first.md": "8469798371063874cc30609ec2a58c7cce0dab9b66c4346a58442a9513a71a7a",
+        "AGENTS.md": "986c6864fab125dce05377f4760bfbf3c15e9731b2ba6041f236ee124362b3af",
+        "src/AGENTS.md": "5f999f21b44cfa81634f20b2b1458e639c05162736ac5b388de1e2eb5d6df4cb",
+        "src/app/AGENTS.md": "8f3c08e69129b8d4a61241f47d0847434a4be111615f8eea942bfb0662dc4185",
+        "src/features/AGENTS.md": "e8fbb56b0f96cb089c43216e41576d5613a8486722f356f83f4cf31e7187769e",
+        "src/shared/AGENTS.md": "00c2168d2d60222daae594f5560ebab3cbb449f86edf37ed2d4641ecde80baa3"
+      }
+    },
+    {
+      "for": [
+        "codex|ui-nextjs|5|-"
+      ],
+      "value": {
+        ".agents/rules/behavior-contract.md": "66e3da279bf3bdd0915f3bb35e4a4e2d7dd8e98938014e8f75667fd95568a42f",
+        ".agents/rules/repo-scope.md": "f8862df18cbcf6f78368a2543995fb32a0b5dea89fdcd43da48f172604ad37ea",
+        ".agents/rules/spec-compliance.md": "d6839e47a4d29889ca40bfb8118486badb34d34a1305402bdcfc4bfc283a34f3",
+        ".agents/rules/test-first.md": "8469798371063874cc30609ec2a58c7cce0dab9b66c4346a58442a9513a71a7a",
+        "AGENTS.md": "0ef6d5603e95c456a066562db243d9bd9aa99a02c68f1b4081e376a3e0d70152",
+        "src/AGENTS.md": "5f999f21b44cfa81634f20b2b1458e639c05162736ac5b388de1e2eb5d6df4cb",
+        "src/app/AGENTS.md": "8f3c08e69129b8d4a61241f47d0847434a4be111615f8eea942bfb0662dc4185",
+        "src/features/AGENTS.md": "e8fbb56b0f96cb089c43216e41576d5613a8486722f356f83f4cf31e7187769e",
+        "src/shared/AGENTS.md": "00c2168d2d60222daae594f5560ebab3cbb449f86edf37ed2d4641ecde80baa3"
+      }
+    },
+    {
+      "for": [
+        "codex|ui-react|4|-"
+      ],
+      "value": {
+        ".agents/rules/behavior-contract.md": "66e3da279bf3bdd0915f3bb35e4a4e2d7dd8e98938014e8f75667fd95568a42f",
+        ".agents/rules/repo-scope.md": "f8862df18cbcf6f78368a2543995fb32a0b5dea89fdcd43da48f172604ad37ea",
+        ".agents/rules/spec-compliance.md": "d6839e47a4d29889ca40bfb8118486badb34d34a1305402bdcfc4bfc283a34f3",
+        ".agents/rules/test-first.md": "8469798371063874cc30609ec2a58c7cce0dab9b66c4346a58442a9513a71a7a",
+        "AGENTS.md": "267607051449222c7dee761b9f5c15745fd37a338ed160b45e6e8b39b908e640",
+        "src/AGENTS.md": "d2789ebb36d38a74444c9642ff004c55bbc1e85c9e2298f3e13029bc4bc8d91d",
+        "src/features/api/AGENTS.md": "88ab5def27b66127aca7fd0bae0bdbf604f6307528df473d416e9af55dc59d81",
+        "src/features/components/AGENTS.md": "6b3af5bd886b1a4549856063160d1288baac7f6ddf2439602f80e6651d86caf3",
+        "src/features/hooks/AGENTS.md": "f1d41c1e252764e698216d303439237be23f59bf38bc74521738fc54a23d8178",
+        "src/shared/accessibility/AGENTS.md": "a541928188fa7a27f6a2ab733017ec114be5b8b66d4d3aba2c6067432c0eccf5"
+      }
+    },
+    {
+      "for": [
+        "codex|ui-react|5|-"
+      ],
+      "value": {
+        ".agents/rules/behavior-contract.md": "66e3da279bf3bdd0915f3bb35e4a4e2d7dd8e98938014e8f75667fd95568a42f",
+        ".agents/rules/repo-scope.md": "f8862df18cbcf6f78368a2543995fb32a0b5dea89fdcd43da48f172604ad37ea",
+        ".agents/rules/spec-compliance.md": "d6839e47a4d29889ca40bfb8118486badb34d34a1305402bdcfc4bfc283a34f3",
+        ".agents/rules/test-first.md": "8469798371063874cc30609ec2a58c7cce0dab9b66c4346a58442a9513a71a7a",
+        "AGENTS.md": "96952795a80b794f591883ec9cbf3f45dfe81494f535f182ffc1848d506c6000",
+        "src/AGENTS.md": "d2789ebb36d38a74444c9642ff004c55bbc1e85c9e2298f3e13029bc4bc8d91d",
+        "src/features/api/AGENTS.md": "88ab5def27b66127aca7fd0bae0bdbf604f6307528df473d416e9af55dc59d81",
+        "src/features/components/AGENTS.md": "6b3af5bd886b1a4549856063160d1288baac7f6ddf2439602f80e6651d86caf3",
+        "src/features/hooks/AGENTS.md": "f1d41c1e252764e698216d303439237be23f59bf38bc74521738fc54a23d8178",
+        "src/shared/accessibility/AGENTS.md": "a541928188fa7a27f6a2ab733017ec114be5b8b66d4d3aba2c6067432c0eccf5"
+      }
+    },
+    {
+      "for": [
+        "copilot|api|4|dotnet-aspnet",
+        "copilot|api|4|go-gin",
+        "copilot|api|4|java-spring-boot",
+        "copilot|api|4|nodejs-fastify",
+        "copilot|api|4|python-fastapi"
+      ],
+      "value": {
+        ".github/instructions/govkit/adapters.instructions.md": "e2580a0ce58362fed57e91baa982bd0c24ffd9a3825c899ea864a6e40698ffb8",
+        ".github/instructions/govkit/api.instructions.md": "c0f2638769376ed51c8b1090d9ad457021018f6b398f67fec9c64ddc80137cfe",
+        ".github/instructions/govkit/behavior-contract.instructions.md": "8570fa367a5b151d34c71bf44d639eb34fa11979ae3c62146e1a7f8575deb2b0",
+        ".github/instructions/govkit/governance.instructions.md": "b1c31c12ea009356af29492fdc659710749767f90d06b7ce8072994e3dec11db",
+        ".github/instructions/govkit/ports.instructions.md": "71a80eb98ce38322c9a955818e4e81566fa03985d77f50bdc56ef930537d7e2b",
+        ".github/instructions/govkit/repo-scope.instructions.md": "3811ab537503163b09a53ad23d45c1f805d54260e642b3e017c9a1bec99ba870",
+        ".github/instructions/govkit/security.instructions.md": "c44eacb533b0757b4f3bed866a6aed8fafc9304a2d92630cb6a47e40bd2d4973",
+        ".github/instructions/govkit/services.instructions.md": "51d2fc7b4b7ad7c8a811f65b5a987ad40473af63626ca80a8cbb4f692ef48118",
+        ".github/instructions/govkit/spec-compliance.instructions.md": "5d73f5f0b776f0241ec37efc70a9cd48b60e540d6d3d7ba80f73ac4fa144f8ae",
+        ".github/instructions/govkit/test-first.instructions.md": "b4b2bfe453c29a0ac56ad2807b37ca6b1779e28769cc877e7c6f4e393bf34490"
+      }
+    },
+    {
+      "for": [
+        "copilot|api|5|dotnet-aspnet",
+        "copilot|api|5|go-gin",
+        "copilot|api|5|java-spring-boot",
+        "copilot|api|5|nodejs-fastify",
+        "copilot|api|5|python-fastapi"
+      ],
+      "value": {
+        ".github/instructions/govkit/adapters.instructions.md": "e2580a0ce58362fed57e91baa982bd0c24ffd9a3825c899ea864a6e40698ffb8",
+        ".github/instructions/govkit/api.instructions.md": "c0f2638769376ed51c8b1090d9ad457021018f6b398f67fec9c64ddc80137cfe",
+        ".github/instructions/govkit/behavior-contract.instructions.md": "8570fa367a5b151d34c71bf44d639eb34fa11979ae3c62146e1a7f8575deb2b0",
+        ".github/instructions/govkit/governance.instructions.md": "3b6208666455234cba6413a970c11e931f56a0eb236bb5639c2d49b9fff610b4",
+        ".github/instructions/govkit/guardrails.instructions.md": "b5c2ac2874116903401ec2d1e492c89eeea6dd97708368bb1bfb1b6382a4def1",
+        ".github/instructions/govkit/llm-evaluation.instructions.md": "354885ec189eb4596cbea1572d4744de50458459fb4dab1828d764ca250ac8d0",
+        ".github/instructions/govkit/llm-gateway.instructions.md": "bc864cc735093dbbdb2746a8b221d0cce9118de986f95984fd1365cbac6dc747",
+        ".github/instructions/govkit/llm-observability.instructions.md": "ed6b7347c46f87c43398355483650f951fda429d5685ed153523d27c57bf8291",
+        ".github/instructions/govkit/multi-agent.instructions.md": "5cc966ebd101cadd91319aff354ef4c06e1e7cc8b9511b39ef872e3477f3f21c",
+        ".github/instructions/govkit/ports.instructions.md": "71a80eb98ce38322c9a955818e4e81566fa03985d77f50bdc56ef930537d7e2b",
+        ".github/instructions/govkit/repo-scope.instructions.md": "3811ab537503163b09a53ad23d45c1f805d54260e642b3e017c9a1bec99ba870",
+        ".github/instructions/govkit/security.instructions.md": "c44eacb533b0757b4f3bed866a6aed8fafc9304a2d92630cb6a47e40bd2d4973",
+        ".github/instructions/govkit/services.instructions.md": "51d2fc7b4b7ad7c8a811f65b5a987ad40473af63626ca80a8cbb4f692ef48118",
+        ".github/instructions/govkit/spec-compliance.instructions.md": "5d73f5f0b776f0241ec37efc70a9cd48b60e540d6d3d7ba80f73ac4fa144f8ae",
+        ".github/instructions/govkit/test-first.instructions.md": "b4b2bfe453c29a0ac56ad2807b37ca6b1779e28769cc877e7c6f4e393bf34490"
+      }
+    },
+    {
+      "for": [
+        "copilot|cli|4|dotnet-aspnet",
+        "copilot|cli|4|go-gin",
+        "copilot|cli|4|java-spring-boot",
+        "copilot|cli|4|nodejs-fastify",
+        "copilot|cli|4|python-fastapi"
+      ],
+      "value": {
+        ".github/instructions/govkit/adapters.instructions.md": "e2580a0ce58362fed57e91baa982bd0c24ffd9a3825c899ea864a6e40698ffb8",
+        ".github/instructions/govkit/behavior-contract.instructions.md": "8570fa367a5b151d34c71bf44d639eb34fa11979ae3c62146e1a7f8575deb2b0",
+        ".github/instructions/govkit/cli.instructions.md": "a722bbb35f3cd5a7e0a95204a7c8da8295e10a286dc9c4fcc400b617797556d7",
+        ".github/instructions/govkit/governance.instructions.md": "42d11e319d9777609b3221507e5e0e0d8d06710b55e6b83aa471d39964d3ffde",
+        ".github/instructions/govkit/ports.instructions.md": "71a80eb98ce38322c9a955818e4e81566fa03985d77f50bdc56ef930537d7e2b",
+        ".github/instructions/govkit/repo-scope.instructions.md": "3811ab537503163b09a53ad23d45c1f805d54260e642b3e017c9a1bec99ba870",
+        ".github/instructions/govkit/security.instructions.md": "c44eacb533b0757b4f3bed866a6aed8fafc9304a2d92630cb6a47e40bd2d4973",
+        ".github/instructions/govkit/services.instructions.md": "51d2fc7b4b7ad7c8a811f65b5a987ad40473af63626ca80a8cbb4f692ef48118",
+        ".github/instructions/govkit/spec-compliance.instructions.md": "5d73f5f0b776f0241ec37efc70a9cd48b60e540d6d3d7ba80f73ac4fa144f8ae",
+        ".github/instructions/govkit/test-first.instructions.md": "b4b2bfe453c29a0ac56ad2807b37ca6b1779e28769cc877e7c6f4e393bf34490"
+      }
+    },
+    {
+      "for": [
+        "copilot|cli|5|dotnet-aspnet",
+        "copilot|cli|5|go-gin",
+        "copilot|cli|5|java-spring-boot",
+        "copilot|cli|5|nodejs-fastify",
+        "copilot|cli|5|python-fastapi"
+      ],
+      "value": {
+        ".github/instructions/govkit/behavior-contract.instructions.md": "8570fa367a5b151d34c71bf44d639eb34fa11979ae3c62146e1a7f8575deb2b0",
+        ".github/instructions/govkit/cli.instructions.md": "a722bbb35f3cd5a7e0a95204a7c8da8295e10a286dc9c4fcc400b617797556d7",
+        ".github/instructions/govkit/governance.instructions.md": "ca259de1736650cf98c875dd810c18a870ad6fdae080541dcc01eee0bc87e1aa",
+        ".github/instructions/govkit/guardrails.instructions.md": "b5c2ac2874116903401ec2d1e492c89eeea6dd97708368bb1bfb1b6382a4def1",
+        ".github/instructions/govkit/llm-evaluation.instructions.md": "354885ec189eb4596cbea1572d4744de50458459fb4dab1828d764ca250ac8d0",
+        ".github/instructions/govkit/llm-gateway.instructions.md": "bc864cc735093dbbdb2746a8b221d0cce9118de986f95984fd1365cbac6dc747",
+        ".github/instructions/govkit/llm-observability.instructions.md": "ed6b7347c46f87c43398355483650f951fda429d5685ed153523d27c57bf8291",
+        ".github/instructions/govkit/multi-agent.instructions.md": "5cc966ebd101cadd91319aff354ef4c06e1e7cc8b9511b39ef872e3477f3f21c",
+        ".github/instructions/govkit/repo-scope.instructions.md": "3811ab537503163b09a53ad23d45c1f805d54260e642b3e017c9a1bec99ba870",
+        ".github/instructions/govkit/spec-compliance.instructions.md": "5d73f5f0b776f0241ec37efc70a9cd48b60e540d6d3d7ba80f73ac4fa144f8ae",
+        ".github/instructions/govkit/test-first.instructions.md": "b4b2bfe453c29a0ac56ad2807b37ca6b1779e28769cc877e7c6f4e393bf34490"
+      }
+    },
+    {
+      "for": [
+        "copilot|data|4|databricks-lakehouse"
+      ],
+      "value": {
+        ".github/instructions/govkit/behavior-contract.instructions.md": "8570fa367a5b151d34c71bf44d639eb34fa11979ae3c62146e1a7f8575deb2b0",
+        ".github/instructions/govkit/data-quality.instructions.md": "38ea9ac52f9009e449894ff811f06b2876a1a2c2c836f32fbddd868f529d60ac",
+        ".github/instructions/govkit/governance.instructions.md": "c738bdcc50160fbf659e15c612ac13525caa098e0fdb96eeca8180123e72a34f",
+        ".github/instructions/govkit/intermediate.instructions.md": "e853b931a1b3356db5d28705701eff15319db80db33ddedd7395877d6a6676ab",
+        ".github/instructions/govkit/marts.instructions.md": "6cb64485df81902fedee2cdf3e150b06a1947e251b4600ec9dfa1f722b80daf0",
+        ".github/instructions/govkit/pii.instructions.md": "d1df2e109396328783af4b60cfa377f9417640ae98d129b4456e19d3a7fafd63",
+        ".github/instructions/govkit/repo-scope.instructions.md": "3811ab537503163b09a53ad23d45c1f805d54260e642b3e017c9a1bec99ba870",
+        ".github/instructions/govkit/spec-compliance.instructions.md": "5d73f5f0b776f0241ec37efc70a9cd48b60e540d6d3d7ba80f73ac4fa144f8ae",
+        ".github/instructions/govkit/staging.instructions.md": "9241dbf1522d905a8c892e938a388483d335f6ab4e7d1f393f030420ea76f878",
+        ".github/instructions/govkit/test-first.instructions.md": "b4b2bfe453c29a0ac56ad2807b37ca6b1779e28769cc877e7c6f4e393bf34490"
+      }
+    },
+    {
+      "for": [
+        "copilot|data|4|python-dbt"
+      ],
+      "value": {
+        ".github/instructions/govkit/behavior-contract.instructions.md": "8570fa367a5b151d34c71bf44d639eb34fa11979ae3c62146e1a7f8575deb2b0",
+        ".github/instructions/govkit/data-quality.instructions.md": "38ea9ac52f9009e449894ff811f06b2876a1a2c2c836f32fbddd868f529d60ac",
+        ".github/instructions/govkit/governance.instructions.md": "c738bdcc50160fbf659e15c612ac13525caa098e0fdb96eeca8180123e72a34f",
+        ".github/instructions/govkit/intermediate.instructions.md": "0be0b34c01cc1e2f2b1eaae2e76d9e2eed080d3ec530c5e7bf10b3577cd13d51",
+        ".github/instructions/govkit/marts.instructions.md": "5b54babad4b726c00b0e27972e6198d621a5eb692fc443d7a0adfefbf95e24a8",
+        ".github/instructions/govkit/pii.instructions.md": "d1df2e109396328783af4b60cfa377f9417640ae98d129b4456e19d3a7fafd63",
+        ".github/instructions/govkit/repo-scope.instructions.md": "3811ab537503163b09a53ad23d45c1f805d54260e642b3e017c9a1bec99ba870",
+        ".github/instructions/govkit/spec-compliance.instructions.md": "5d73f5f0b776f0241ec37efc70a9cd48b60e540d6d3d7ba80f73ac4fa144f8ae",
+        ".github/instructions/govkit/staging.instructions.md": "1a853e60a2d10dab9852fa03c7e08acea7ab1b6e5de588168498a68bf442a53e",
+        ".github/instructions/govkit/test-first.instructions.md": "b4b2bfe453c29a0ac56ad2807b37ca6b1779e28769cc877e7c6f4e393bf34490"
+      }
+    },
+    {
+      "for": [
+        "copilot|ui-angular|4|-"
+      ],
+      "value": {
+        ".github/instructions/govkit/accessibility.instructions.md": "6d247d8ce3295597aecfe58806a4ac16e02a84809c550cdebdc870e8b6688f62",
+        ".github/instructions/govkit/behavior-contract.instructions.md": "8570fa367a5b151d34c71bf44d639eb34fa11979ae3c62146e1a7f8575deb2b0",
+        ".github/instructions/govkit/components.instructions.md": "672afb35f47ea642e644b59393bfaaa51f2e7d3ff2f2158b18053c1425afe69b",
+        ".github/instructions/govkit/governance.instructions.md": "338db0d87dcbf05d87dc352f5f8a7059e31ece538179c4e8fb2b818e884112cb",
+        ".github/instructions/govkit/repo-scope.instructions.md": "c9623988960c600e8318731f2d986e64abbe1a956cfef62a508ca2f4b8019010",
+        ".github/instructions/govkit/spec-compliance.instructions.md": "119db6b60ae6243979d364eaf3d63a3d53414a7e456243515cb5a6cac08b3ea2",
+        ".github/instructions/govkit/test-first.instructions.md": "b4b2bfe453c29a0ac56ad2807b37ca6b1779e28769cc877e7c6f4e393bf34490",
+        ".github/instructions/govkit/ui-api.instructions.md": "e3df2d878fb25fddd5125c326caaf5e68ae7e519fc204e22d285aa7c09d52cb7",
+        ".github/instructions/govkit/viewmodel.instructions.md": "45c824d60a47dafbfa20fbd9feae2f85cbfd1c985b7d101c341df39c6ea093e9"
+      }
+    },
+    {
+      "for": [
+        "copilot|ui-angular|5|-"
+      ],
+      "value": {
+        ".github/instructions/govkit/accessibility.instructions.md": "6d247d8ce3295597aecfe58806a4ac16e02a84809c550cdebdc870e8b6688f62",
+        ".github/instructions/govkit/behavior-contract.instructions.md": "8570fa367a5b151d34c71bf44d639eb34fa11979ae3c62146e1a7f8575deb2b0",
+        ".github/instructions/govkit/components.instructions.md": "672afb35f47ea642e644b59393bfaaa51f2e7d3ff2f2158b18053c1425afe69b",
+        ".github/instructions/govkit/governance.instructions.md": "58ef3fe449895e7f8bf8b4d6593c9e86be314961435f2b41e20f1def79e4b993",
+        ".github/instructions/govkit/repo-scope.instructions.md": "c9623988960c600e8318731f2d986e64abbe1a956cfef62a508ca2f4b8019010",
+        ".github/instructions/govkit/spec-compliance.instructions.md": "119db6b60ae6243979d364eaf3d63a3d53414a7e456243515cb5a6cac08b3ea2",
+        ".github/instructions/govkit/test-first.instructions.md": "b4b2bfe453c29a0ac56ad2807b37ca6b1779e28769cc877e7c6f4e393bf34490",
+        ".github/instructions/govkit/ui-api.instructions.md": "e3df2d878fb25fddd5125c326caaf5e68ae7e519fc204e22d285aa7c09d52cb7",
+        ".github/instructions/govkit/viewmodel.instructions.md": "45c824d60a47dafbfa20fbd9feae2f85cbfd1c985b7d101c341df39c6ea093e9"
+      }
+    },
+    {
+      "for": [
+        "copilot|ui-nextjs|4|-"
+      ],
+      "value": {
+        ".github/instructions/govkit/accessibility.instructions.md": "77fbbd7ce1dbc331fa703a154b213d1fcd17182aa0182a0d0a7a844bd68701e3",
+        ".github/instructions/govkit/api-boundary.instructions.md": "5fa943447f7ee2f7fcbd7d65d493fe1a0b0caf07c2a7fb9b924a41a7765e3361",
+        ".github/instructions/govkit/app.instructions.md": "c659fa3d7b84c3c8cf94c39477df8a9af5b5397756a2b45d47a09a028ea947d3",
+        ".github/instructions/govkit/behavior-contract.instructions.md": "8570fa367a5b151d34c71bf44d639eb34fa11979ae3c62146e1a7f8575deb2b0",
+        ".github/instructions/govkit/features.instructions.md": "3c087985bb1f0a8c4240ba6e16cc0124aa9eb00f245955b98781a922334c00e2",
+        ".github/instructions/govkit/governance.instructions.md": "f4d5f7947931483e5271e05b2777e608bf439ed13e589c95adc7a8aefea29946",
+        ".github/instructions/govkit/repo-scope.instructions.md": "c9623988960c600e8318731f2d986e64abbe1a956cfef62a508ca2f4b8019010",
+        ".github/instructions/govkit/spec-compliance.instructions.md": "119db6b60ae6243979d364eaf3d63a3d53414a7e456243515cb5a6cac08b3ea2",
+        ".github/instructions/govkit/test-first.instructions.md": "b4b2bfe453c29a0ac56ad2807b37ca6b1779e28769cc877e7c6f4e393bf34490"
+      }
+    },
+    {
+      "for": [
+        "copilot|ui-nextjs|5|-"
+      ],
+      "value": {
+        ".github/instructions/govkit/accessibility.instructions.md": "77fbbd7ce1dbc331fa703a154b213d1fcd17182aa0182a0d0a7a844bd68701e3",
+        ".github/instructions/govkit/api-boundary.instructions.md": "5fa943447f7ee2f7fcbd7d65d493fe1a0b0caf07c2a7fb9b924a41a7765e3361",
+        ".github/instructions/govkit/app.instructions.md": "c659fa3d7b84c3c8cf94c39477df8a9af5b5397756a2b45d47a09a028ea947d3",
+        ".github/instructions/govkit/behavior-contract.instructions.md": "8570fa367a5b151d34c71bf44d639eb34fa11979ae3c62146e1a7f8575deb2b0",
+        ".github/instructions/govkit/features.instructions.md": "3c087985bb1f0a8c4240ba6e16cc0124aa9eb00f245955b98781a922334c00e2",
+        ".github/instructions/govkit/governance.instructions.md": "e1ae84e371d8bcbf07522f3679848e5a94978de5214636cdcc065906beebe7e4",
+        ".github/instructions/govkit/repo-scope.instructions.md": "c9623988960c600e8318731f2d986e64abbe1a956cfef62a508ca2f4b8019010",
+        ".github/instructions/govkit/spec-compliance.instructions.md": "119db6b60ae6243979d364eaf3d63a3d53414a7e456243515cb5a6cac08b3ea2",
+        ".github/instructions/govkit/test-first.instructions.md": "b4b2bfe453c29a0ac56ad2807b37ca6b1779e28769cc877e7c6f4e393bf34490"
+      }
+    },
+    {
+      "for": [
+        "copilot|ui-react|4|-"
+      ],
+      "value": {
+        ".github/instructions/govkit/accessibility.instructions.md": "c40e4a3c3a45714e5c0f0d30100d14120b1bea00f2b288a7113b3fb0581cd374",
+        ".github/instructions/govkit/behavior-contract.instructions.md": "8570fa367a5b151d34c71bf44d639eb34fa11979ae3c62146e1a7f8575deb2b0",
+        ".github/instructions/govkit/components.instructions.md": "3b865a8d162ddd8cd86d78640858490562f933022c582535786cf8c574680ce7",
+        ".github/instructions/govkit/governance.instructions.md": "33d23bc4c74c88e7d6ed1cdecc524093dc9ba0fbf56c38556e0957bdf4f919e1",
+        ".github/instructions/govkit/repo-scope.instructions.md": "c9623988960c600e8318731f2d986e64abbe1a956cfef62a508ca2f4b8019010",
+        ".github/instructions/govkit/spec-compliance.instructions.md": "119db6b60ae6243979d364eaf3d63a3d53414a7e456243515cb5a6cac08b3ea2",
+        ".github/instructions/govkit/test-first.instructions.md": "b4b2bfe453c29a0ac56ad2807b37ca6b1779e28769cc877e7c6f4e393bf34490",
+        ".github/instructions/govkit/ui-api.instructions.md": "ea237b1c441b5cd834585f46d5c7bee23a475d2035c1853aabc8e68db182630c",
+        ".github/instructions/govkit/viewmodel.instructions.md": "0b0f6194e26575652c545af6cbb82bd65dfd6b2ecfe4c1ccaa79f0c2baf9c246"
+      }
+    },
+    {
+      "for": [
+        "copilot|ui-react|5|-"
+      ],
+      "value": {
+        ".github/instructions/govkit/accessibility.instructions.md": "c40e4a3c3a45714e5c0f0d30100d14120b1bea00f2b288a7113b3fb0581cd374",
+        ".github/instructions/govkit/behavior-contract.instructions.md": "8570fa367a5b151d34c71bf44d639eb34fa11979ae3c62146e1a7f8575deb2b0",
+        ".github/instructions/govkit/components.instructions.md": "3b865a8d162ddd8cd86d78640858490562f933022c582535786cf8c574680ce7",
+        ".github/instructions/govkit/governance.instructions.md": "4f2de51468b6d6ba7c90a53ec06ae337766100ef47c365ef47011d64ce44889b",
+        ".github/instructions/govkit/repo-scope.instructions.md": "c9623988960c600e8318731f2d986e64abbe1a956cfef62a508ca2f4b8019010",
+        ".github/instructions/govkit/spec-compliance.instructions.md": "119db6b60ae6243979d364eaf3d63a3d53414a7e456243515cb5a6cac08b3ea2",
+        ".github/instructions/govkit/test-first.instructions.md": "b4b2bfe453c29a0ac56ad2807b37ca6b1779e28769cc877e7c6f4e393bf34490",
+        ".github/instructions/govkit/ui-api.instructions.md": "ea237b1c441b5cd834585f46d5c7bee23a475d2035c1853aabc8e68db182630c",
+        ".github/instructions/govkit/viewmodel.instructions.md": "0b0f6194e26575652c545af6cbb82bd65dfd6b2ecfe4c1ccaa79f0c2baf9c246"
+      }
+    }
+  ],
+  "skills": [
+    {
+      "for": [
+        "claude-code|api|4",
+        "claude-code|cli|4",
+        "claude-code|data|4"
+      ],
+      "value": [
+        ".claude/skills/govkit-adr-author/SKILL.md",
+        ".claude/skills/govkit-architecture-preflight/SKILL.md",
+        ".claude/skills/govkit-fix-record/SKILL.md",
+        ".claude/skills/govkit-implementation-plan/SKILL.md",
+        ".claude/skills/govkit-pr-author/SKILL.md",
+        ".claude/skills/govkit-spec-planning/SKILL.md"
+      ]
+    },
+    {
+      "for": [
+        "claude-code|api|5",
+        "claude-code|cli|5"
+      ],
+      "value": [
+        ".claude/skills/govkit-adr-author/SKILL.md",
+        ".claude/skills/govkit-architecture-preflight/SKILL.md",
+        ".claude/skills/govkit-eval-suite-planning/SKILL.md",
+        ".claude/skills/govkit-fix-record/SKILL.md",
+        ".claude/skills/govkit-genai-preflight/SKILL.md",
+        ".claude/skills/govkit-implementation-plan/SKILL.md",
+        ".claude/skills/govkit-multi-agent-design/SKILL.md",
+        ".claude/skills/govkit-pr-author/SKILL.md",
+        ".claude/skills/govkit-spec-planning/SKILL.md"
+      ]
+    },
+    {
+      "for": [
+        "claude-code|ui-angular|4",
+        "claude-code|ui-angular|5",
+        "claude-code|ui-nextjs|4",
+        "claude-code|ui-nextjs|5",
+        "claude-code|ui-react|4",
+        "claude-code|ui-react|5"
+      ],
+      "value": [
+        ".claude/skills/govkit-fix-record/SKILL.md",
+        ".claude/skills/govkit-pr-author/SKILL.md",
+        ".claude/skills/govkit-ui-adr-author/SKILL.md",
+        ".claude/skills/govkit-ui-architecture-preflight/SKILL.md",
+        ".claude/skills/govkit-ui-implementation-plan/SKILL.md",
+        ".claude/skills/govkit-ui-spec-planning/SKILL.md"
+      ]
+    },
+    {
+      "for": [
+        "codex|api|4",
+        "codex|cli|4",
+        "codex|data|4"
+      ],
+      "value": [
+        ".agents/skills/govkit-adr-author/SKILL.md",
+        ".agents/skills/govkit-architecture-preflight/SKILL.md",
+        ".agents/skills/govkit-fix-record/SKILL.md",
+        ".agents/skills/govkit-implementation-plan/SKILL.md",
+        ".agents/skills/govkit-pr-author/SKILL.md",
+        ".agents/skills/govkit-spec-planning/SKILL.md"
+      ]
+    },
+    {
+      "for": [
+        "codex|api|5",
+        "codex|cli|5"
+      ],
+      "value": [
+        ".agents/skills/govkit-adr-author/SKILL.md",
+        ".agents/skills/govkit-architecture-preflight/SKILL.md",
+        ".agents/skills/govkit-eval-suite-planning/SKILL.md",
+        ".agents/skills/govkit-fix-record/SKILL.md",
+        ".agents/skills/govkit-genai-preflight/SKILL.md",
+        ".agents/skills/govkit-implementation-plan/SKILL.md",
+        ".agents/skills/govkit-multi-agent-design/SKILL.md",
+        ".agents/skills/govkit-pr-author/SKILL.md",
+        ".agents/skills/govkit-spec-planning/SKILL.md"
+      ]
+    },
+    {
+      "for": [
+        "codex|ui-angular|4",
+        "codex|ui-angular|5",
+        "codex|ui-nextjs|4",
+        "codex|ui-nextjs|5",
+        "codex|ui-react|4",
+        "codex|ui-react|5"
+      ],
+      "value": [
+        ".agents/skills/govkit-fix-record/SKILL.md",
+        ".agents/skills/govkit-pr-author/SKILL.md",
+        ".agents/skills/govkit-ui-adr-author/SKILL.md",
+        ".agents/skills/govkit-ui-architecture-preflight/SKILL.md",
+        ".agents/skills/govkit-ui-implementation-plan/SKILL.md",
+        ".agents/skills/govkit-ui-spec-planning/SKILL.md"
+      ]
+    },
+    {
+      "for": [
+        "copilot|api|4",
+        "copilot|cli|4",
+        "copilot|data|4"
+      ],
+      "value": [
+        ".github/skills/govkit-adr-author/SKILL.md",
+        ".github/skills/govkit-architecture-preflight/SKILL.md",
+        ".github/skills/govkit-fix-record/SKILL.md",
+        ".github/skills/govkit-implementation-plan/SKILL.md",
+        ".github/skills/govkit-pr-author/SKILL.md",
+        ".github/skills/govkit-spec-planning/SKILL.md"
+      ]
+    },
+    {
+      "for": [
+        "copilot|api|5",
+        "copilot|cli|5"
+      ],
+      "value": [
+        ".github/skills/govkit-adr-author/SKILL.md",
+        ".github/skills/govkit-architecture-preflight/SKILL.md",
+        ".github/skills/govkit-eval-suite-planning/SKILL.md",
+        ".github/skills/govkit-fix-record/SKILL.md",
+        ".github/skills/govkit-genai-preflight/SKILL.md",
+        ".github/skills/govkit-implementation-plan/SKILL.md",
+        ".github/skills/govkit-multi-agent-design/SKILL.md",
+        ".github/skills/govkit-pr-author/SKILL.md",
+        ".github/skills/govkit-spec-planning/SKILL.md"
+      ]
+    },
+    {
+      "for": [
+        "copilot|ui-angular|4",
+        "copilot|ui-angular|5",
+        "copilot|ui-nextjs|4",
+        "copilot|ui-nextjs|5",
+        "copilot|ui-react|4",
+        "copilot|ui-react|5"
+      ],
+      "value": [
+        ".github/skills/govkit-fix-record/SKILL.md",
+        ".github/skills/govkit-pr-author/SKILL.md",
+        ".github/skills/govkit-ui-adr-author/SKILL.md",
+        ".github/skills/govkit-ui-architecture-preflight/SKILL.md",
+        ".github/skills/govkit-ui-implementation-plan/SKILL.md",
+        ".github/skills/govkit-ui-spec-planning/SKILL.md"
+      ]
+    }
+  ],
+  "starter": [
+    {
+      "for": [
+        "api|4"
+      ],
+      "value": {
+        "files": {
+          "acceptance.feature": "34abe7c6d533a7976c13ab3c1bb817d454eaa62080af5cebc168cfca227908f6",
+          "architecture_preflight.md": "c6a6d715330140e3600639309bdce148fd0049d1ef1a8105f5363621f68f453a",
+          "eval_criteria.yaml": "a9485a38ac31f45c0ec6fff307fd8de9101e225f031923f2791aa326f1d20bbd",
+          "nfrs.md": "9528c81f1ed05da4ef4eb8898113b34924a094c91e8c35f34ea937164a717f10",
+          "plan.md": "a1fec54a131c014cd497667fea41409fe9269d570b824e989d063231d2c1ebc7"
+        },
+        "name": "starter_backend"
+      }
+    },
+    {
+      "for": [
+        "api|5"
+      ],
+      "value": {
+        "files": {
+          "acceptance.feature": "4837a655ba97651cd5e0d5294353e66d4f1b5362588301bf2bfa0815a8f2d5e3",
+          "agent_topology.md": "b0dc28fb3e6e264da1d527aafcb00abf2efec03ed3c5662eeeb99bb2ce938fd5",
+          "architecture_preflight.md": "a3b6661248d8c0474434ca3ec928861927f931352398eb3869096116d41f2734",
+          "eval_criteria.yaml": "462ec19fe71f237bca10ab0eee35f58f5c1a9324983449a24c02f0228de782aa",
+          "nfrs.md": "8a7a4aa78ad10e05f06ddef9430faf79cc9bd2768610f66527804d4ebbd1dc38",
+          "plan.md": "481eb33121fcf329b1dffdba1f2e2f74fc24496ab0438186da7e6687f85cacfb"
+        },
+        "name": "starter_backend_l5"
+      }
+    },
+    {
+      "for": [
+        "cli|4"
+      ],
+      "value": {
+        "files": {
+          "acceptance.feature": "b1daaa96ab4e3a816feeaead4456c2a66379b02d0ae5ec9db46bb70431e8649d",
+          "architecture_preflight.md": "900b024a175c583b3c83a42e8c8c8c8e224bb3c9811183cc592c01cfb3d2b2e9",
+          "eval_criteria.yaml": "eabd8c308acdbf91b58f4cd7d9a94947e40209f9febf3f272bd278a452970ec8",
+          "nfrs.md": "23b05f3cd66d9d0a62907f6faf3c1bfea2a2e57dd62b826a6bef128ece910e9d",
+          "plan.md": "ec9faf8d034e2921c94ee996667d6a2cf0cd9ed5c989f66399a7dda49df25c7e"
+        },
+        "name": "starter_cli"
+      }
+    },
+    {
+      "for": [
+        "cli|5"
+      ],
+      "value": {
+        "files": {
+          "acceptance.feature": "4837a655ba97651cd5e0d5294353e66d4f1b5362588301bf2bfa0815a8f2d5e3",
+          "architecture_preflight.md": "a3b6661248d8c0474434ca3ec928861927f931352398eb3869096116d41f2734",
+          "eval_criteria.yaml": "131558120e3c3997cbcc75be5f480a03abc6d761b065db42bb33987e7b1b0068",
+          "nfrs.md": "8c4941a1dedbaa3ead5044a867f43dff31c19d9165db12262da78110b2a4ba82",
+          "plan.md": "481eb33121fcf329b1dffdba1f2e2f74fc24496ab0438186da7e6687f85cacfb"
+        },
+        "name": "starter_cli_l5"
+      }
+    },
+    {
+      "for": [
+        "data|4"
+      ],
+      "value": {
+        "files": {
+          "acceptance.feature": "2d8c0b33842fd24ffc1bea9051aaec6161e97e3db12e4182bd4b7bb57f45580a",
+          "architecture_preflight.md": "ea5f3fe76b817363553d77800a6d2f27f38ab7d8a78a07fdb9c106fe00b5a0b0",
+          "eval_criteria.yaml": "fa3accf02b8c9b71e4f795bec97a852f9d7feb4971f44fd7e1e9e9a355d55eea",
+          "nfrs.md": "abc0a5c4819deb9e863efd9f90e9b8007f7e96c359d74c26c5fbc6b5d6a48a98",
+          "plan.md": "f916fb52e43201b6cfb54235740ae0a23fd6c11ad6046f360a15788f1bded4ba"
+        },
+        "name": "starter_data"
+      }
+    },
+    {
+      "for": [
+        "ui-angular|4",
+        "ui-angular|5",
+        "ui-react|4",
+        "ui-react|5"
+      ],
+      "value": {
+        "files": {
+          "acceptance.feature": "c0170f3bb6f918965143f4b415101fb5243b55b306b8cb92f592a0c6f8a869cf",
+          "architecture_preflight.md": "f924b92ebf1156c8c8546d999e33102a4a45e09519c491a7d02bcd14194c4d96",
+          "design.md": "e821727a7b07b87411817c0c96578bf718dcc872dda1008b8266b7ed9274a249",
+          "design/references/README.md": "9997d6cc61b63018e1f7e4f0efe35493d58c00968b9eff51ee20439d1ef0f756",
+          "eval_criteria.yaml": "5d7f3f99e6281fa0adf328323579c98e095119415849f57ab64e4d6c340091c0",
+          "nfrs.md": "ad029f1b0f8e75e2efe9c5bff1623d72749bb343f30a1a88dc74f624b65906fd",
+          "plan.md": "d8cc6c6f90277193f804598ccb4625eefbbbb2802b91d7b229abfde0c447fb76"
+        },
+        "name": "starter_ui"
+      }
+    },
+    {
+      "for": [
+        "ui-nextjs|4",
+        "ui-nextjs|5"
+      ],
+      "value": {
+        "files": {
+          "acceptance.feature": "88940be4acc34db8061c9f5daec11efb053125f914e255e4601497db4dc5d274",
+          "architecture_preflight.md": "2a6e4fe9e212de5628bc94a718035be204ea5cd4135ca7dc1e139aac1f84a249",
+          "design.md": "efde1cdef8847a7667048358d7ad5cd514b213155a8fa2676356a316800be67f",
+          "design/references/README.md": "1d9b1c74705bdb52162ec8d26c1825f642401e2d1e31e579e5bccae1b2a17b8e",
+          "eval_criteria.yaml": "388cee74912fa04436694ee60273fa9f1866c9b3ef43ddb2ff167d09d2f70209",
+          "nfrs.md": "62dbd6bdbfb794ee64736e5dabe915507c1de9baaa1fa1419a82d180cd868410",
+          "plan.md": "c4c3d8016e13149eb87d329781da12d362645b02f989c99f3ab9ec33df212d1a"
+        },
+        "name": "starter_ui_nextjs"
+      }
+    }
+  ],
+  "wheel_sha256": "f01e31cf616efd802a274a94c4a419dd8be31ab388e51f34c348949051562d70"
+}

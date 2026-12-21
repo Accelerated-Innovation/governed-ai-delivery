@@ -1,6 +1,6 @@
 # Pack-based presets and the AIPOS feature handoff
 
-**Implementation plan · Shared evaluation prerequisite in local verification · Preset increments pending**
+**Implementation plan · Increment 1 verified in memory · Public installer unchanged**
 
 **Baseline** · GovKit 0.26.0, [PR #367](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/367)
 
@@ -63,7 +63,7 @@ The [current AIPOS example](https://github.com/Accelerated-Innovation/aipos-plug
 
 ### Prerequisite implementation record
 
-The local candidate uses [version 2](../docs/SHARED_EVALUATION.md) of the [backend schema](../governance/backend/schemas/eval_criteria.schema.json) and [fixture revision `evaluation-v2.1`](../governance/fixtures/evaluation-v2/expected.json). The SHA-256 of `expected.json` is `9279b974372c5f0b7e409225f4f9f5857947559fd5e2fb4dc817fada3a0a2acb`. Each repository uses the same manifest and YAML bytes. AIPOS also pins the schema and semantic validator.
+The shared contract uses [version 2](../docs/SHARED_EVALUATION.md) of the [backend schema](../governance/backend/schemas/eval_criteria.schema.json) and [fixture revision `evaluation-v2.1`](../governance/fixtures/evaluation-v2/expected.json). The SHA-256 of `expected.json` is `9279b974372c5f0b7e409225f4f9f5857947559fd5e2fb4dc817fada3a0a2acb`. Each repository uses the same manifest and YAML bytes. AIPOS also pins the schema and semantic validator.
 
 | Repository | Local evidence |
 |---|---|
@@ -73,7 +73,9 @@ The local candidate uses [version 2](../docs/SHARED_EVALUATION.md) of the [backe
 
 A runtime-only wheel test passed the deterministic, probabilistic and mixed files through offline AIPOS validation, GovKit API and CLI conformance, baseline indexing and the GitHub and Azure checks. The graph IDs and original file hashes matched the manifest. Install and reapply preserved the original package bytes. The draft remained blocked. The strict comparison `< 3 seconds` is deliberately unsupported across readers. Keep it as an owned question, without changing its meaning. Tests use supplied measurements and do not run a paid model or grant product approval.
 
-**Remaining before increment 1** · Review and publish the agreed version and fixtures. Link the immutable revision from [AIPOS #119](https://github.com/Accelerated-Innovation/aipos-plugins/issues/119). Verify compatible released readers before enabling version 2 by default. Existing starters remain version 1. The product and engineering teams retain approval of any converted package.
+**Reader status** · [GovKit #370](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/370) and [discovery-engine #413](https://github.com/Accelerated-Innovation/discovery-engine/pull/413) merged. The [pinned fixture revision](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/ea17e928744ce7156ff399ecb4ab5977c9b7974a/governance/fixtures/evaluation-v2/expected.json) is available for the in-memory comparisons.
+
+**Remaining prerequisite evidence and rollout** · Track the producer change in [AIPOS #120](https://github.com/Accelerated-Innovation/aipos-plugins/pull/120). Link the immutable revision from [AIPOS #119](https://github.com/Accelerated-Innovation/aipos-plugins/issues/119). Verify compatible released readers before enabling version 2 by default. Existing starters remain version 1. The product and engineering teams retain approval of any converted package.
 
 ## Installation contract
 
@@ -227,12 +229,14 @@ Start only after the [shared contract checks](#evidence-required-before-incremen
 
 ### 1. Capture parity and agree on the inputs
 
-- [ ] Record the 0.26.0 wheel's Level 4 and 5 selections and observable outcomes. Extend [legacy resolution tests](../tests/test_legacy_resolution.py) with independent expectations for files, rule content, starters, skills, CI templates, checks and command results. Identify intentional differences such as replacing the marker.
-- [ ] Define versioned preset selections, starter policy text, explicit automation semantics, allowed combinations and file ownership. Exercise resolution in memory through [preset selection](../cli/apply_preset.py) and [pack resolution](../cli/pack_resolution.py). Preserve custom profiles and capability independence.
-- [ ] Compare both presets on every shared project type, stack, agent and CI provider. Assert that `genai` retains every `spec-driven` capability, required check, skill and applicable gate. Verify the [seven shared checks and five additional checks](decisions/0029-feature-artifact-checks.md) by identifier.
-- [ ] Specify the two PDG flags, profile defaults and compatibility rules. Cover all four [flag combinations](#optional-pdg-integration) on each preset. Fail incompatible inputs before writing. Prove `--detect` is read-only and makes no network requests.
+- [x] Record the 0.26.0 wheel's Level 4 and 5 selections and observable outcomes. Extend [legacy resolution tests](../tests/test_legacy_resolution.py) with independent expectations for files, rule content, starters, skills, CI templates, checks and command results. Identify intentional differences such as replacing the marker.
+- [x] Define versioned preset selections, starter policy text, explicit automation semantics, allowed combinations and file ownership. Exercise resolution in memory through [preset selection](../cli/apply_preset.py) and [pack resolution](../cli/pack_resolution.py). Preserve custom profiles and capability independence.
+- [x] Compare both presets on every shared project type, stack, agent and CI provider. Assert that `genai` retains every `spec-driven` capability, required check, skill and applicable gate. Verify the [seven shared checks and five additional checks](decisions/0029-feature-artifact-checks.md) by identifier.
+- [x] Specify the two PDG flags, profile defaults and compatibility rules. Cover all four [flag combinations](#optional-pdg-integration) on each preset. Fail incompatible inputs before writing. Prove `--detect` is read-only and makes no network requests.
 
 **Exit** · Each current gap is reproducible. The comparison distinguishes missing behavior from differences in how files are stored. Existing commands still behave as released.
+
+**Increment 1 record** · [Reproduce the wheel baseline and review the version 1 inputs](PRESET_PARITY.md). The [comparison](../tests/test_preset_selection.py) covers all 90 base and 78 GenAI configurations. The GenAI requirements retain the Next.js foundation gate and four Copilot CLI rules omitted by Level 5. Missing pack providers and the mandatory evaluator in the released catalog remain visible. Successful resolution with test providers does not verify installable resources.
 
 ### 2. Deliver the missing pack resources
 

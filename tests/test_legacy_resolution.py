@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from cli.manifest import load_manifest, resolve_variant_files
+from tests.preset_reference import expectations, observe
 
 BASELINE = json.loads(
     (Path(__file__).parent / "fixtures" / "legacy-resolution-baseline.json").read_text()
@@ -88,3 +89,24 @@ def test_legacy_dimension_order_is_preserved():
     second = resolve_variant_files(manifest, {"ci": "github", "type": "api"})
     assert [entry["src"] for entry in first[0]] == ["type/", "ci/"]
     assert [entry["src"] for entry in second[0]] == ["ci/", "type/"]
+
+
+# PR 370 added shared handoff comments to four starters after the release.
+# Pin the reviewed replacements explicitly. All other bytes must still match.
+_UPDATED_EVALUATIONS = {
+    "starter_backend": "9da85d5caf9fe8d86b0d8a05dd23d103992e37fd13624c5bb92aac4f1e40e2cd",
+    "starter_backend_l5": "66d93efe6c272fd509b3eca22d0be4499c2fc0ccd9165fd488c2c488e2cd4e3a",
+    "starter_cli": "a187e2df8cd0dae62bbba89f541c7bc0b8f625c2a337e3ee3e565845b67e57fa",
+    "starter_cli_l5": "047c3c83366db871050a29877d3c67a546f68492e51aec7a108cb6a442ed7e33",
+}
+
+
+@pytest.mark.e2e
+@pytest.mark.parametrize("case,expected", expectations().items())
+def test_published_install_and_command_outcomes(case, expected, tmp_path, monkeypatch):
+    monkeypatch.setenv("PATH", "")
+    expected = copy.deepcopy(expected)
+    starter = expected["starter"]
+    if starter["name"] in _UPDATED_EVALUATIONS:
+        starter["files"]["eval_criteria.yaml"] = _UPDATED_EVALUATIONS[starter["name"]]
+    assert observe(case, tmp_path) == expected

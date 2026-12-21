@@ -202,3 +202,36 @@ def test_install_and_reapply_leave_reviewed_evaluations_untouched(apply, tmp_pat
         apply("--type", "api", "--stack", "python-fastapi", "--ci", "github")
         assert path.read_bytes() == original
         assert validate.check_eval_criteria(directory)[0] == validate.CheckStatus.PASS
+
+
+@pytest.mark.parametrize("target", ["empty", "brownfield", "flat-marker"])
+def test_detect_is_offline_and_never_writes(apply, tmp_path, monkeypatch, target):
+    def offline(*args, **kwargs):
+        pytest.fail("Preset detection must never use the network")
+
+    monkeypatch.setattr("socket.getaddrinfo", offline)
+    monkeypatch.setattr("socket.socket.connect", offline)
+    monkeypatch.setattr("socket.socket.connect_ex", offline)
+    if target == "brownfield":
+        (tmp_path / "requirements.txt").write_text("fastapi\n")
+        workflows = tmp_path / ".github/workflows"
+        workflows.mkdir(parents=True)
+        (workflows / "baseline.yml").write_text("name: existing team workflow\n")
+    if target == "flat-marker":
+        (tmp_path / ".govkit").write_text('{"level":"4","authority":{"source":"pdg"}}')
+
+    def snapshot():
+        return {
+            p: (p.stat().st_mtime_ns, p.read_bytes() if p.is_file() else None)
+            for p in [tmp_path, *tmp_path.rglob("*")]
+        }
+
+    before = snapshot()
+    apply("--detect", code=1 if target == "flat-marker" else 0)
+    assert snapshot() == before
+
+
+@pytest.mark.parametrize("flags", [("--preset", "genai"), ("--pdg",), ("--pdg-authority",)])
+def test_new_inputs_stay_out_of_the_public_install_until_cutover(apply, tmp_path, flags):
+    apply("--type", "ui-react", "--ci", "github", *flags, preset=flags[0] != "--preset", code=2)
+    assert not list(tmp_path.iterdir())

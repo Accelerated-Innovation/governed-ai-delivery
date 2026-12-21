@@ -173,10 +173,21 @@ def _maintenance(data: dict) -> MaintenancePolicy:
     )
 
 
-def parse_profile(document: dict) -> ProjectProfile:
+def parse_profile(document: dict, *, preview_pdg: bool = False) -> ProjectProfile:
     """Validate the complete desired configuration before constructing typed inputs."""
     document = deepcopy(document)
     _validate(document, "profile")
+    integrations = document.get("integrations", {})
+    publishing = integrations.get("pdg", {}).get("publishing", False)
+    authority = document.get("authority", {}).get("source", "none")
+    if publishing or authority == "pdg":
+        if not integrations.get("ci") or not any(
+            c["id"] == "pdg-integration" for c in document["capabilities"]
+        ):
+            raise ProfileError("PDG settings require integrations.ci and pdg-integration")
+        # Never let an older runtime silently ignore requested enforcement.
+        if not preview_pdg:
+            raise ProfileError("PDG settings are only supported in the in-memory preset preview")
     policy_data = document["policy"]
     maintenance_data = document.get("maintenance", {})
     _unique(document["capabilities"], "capabilities")
@@ -213,7 +224,6 @@ def parse_profile(document: dict) -> ProjectProfile:
         tuple(_transition(t) for t in policy_data.get("transitions", [])),
     )
     context = document["repository"]
-    integrations = document.get("integrations", {})
     digest = content_digest(canonical_json(document).encode("utf-8"))
     repository = RepositoryInput(
         context["id"],

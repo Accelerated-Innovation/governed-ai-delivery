@@ -12,6 +12,9 @@ from pathlib import Path
 from .compat import is_ui_type
 from .detect import RepoProfile, build_profile, framework_stacks
 from .overlay import list_overlays
+from .preset_selection import preview_preset as preview_preset
+
+# Keep the public parser and installer on the released selection until cutover.
 
 PRESET_LEVELS = {"spec-driven": "4"}
 _UI = {"nextjs": "ui-nextjs", "react-vite": "ui-react", "angular": "ui-angular"}

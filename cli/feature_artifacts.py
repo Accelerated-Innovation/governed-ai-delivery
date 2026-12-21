@@ -116,12 +116,19 @@ def _instance_check(project_type: str | None):
     return check
 
 
-def checks(target: Path, feature: str, capabilities, project_type: str | None) -> list:
-    """`(identifier, required, check)` for each selected check, or an empty list."""
+def selected_checks(capabilities, project_type: str | None) -> list:
+    """Describe the selected feature checks without reading or running a feature."""
     if not selected(capabilities):
         return []
     level = "5" if ADDS_LLM in capabilities else "4"
-    _, named = validate._named_checks(level, project_type)
+    return validate._named_checks(level, project_type)[1]
+
+
+def checks(target: Path, feature: str, capabilities, project_type: str | None) -> list:
+    """`(identifier, required, check)` for each selected check, or an empty list."""
+    named = selected_checks(capabilities, project_type)
+    if not named:
+        return []
     instance_check = _instance_check(project_type)
 
     def criteria(directory: Path):
