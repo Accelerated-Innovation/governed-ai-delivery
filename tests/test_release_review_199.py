@@ -121,7 +121,7 @@ def test_readme_first_commands_work_with_a_published_cli_without_discovery(tmp_p
     command = re.findall(r"```bash\n(.*?)\n```", (ROOT / "README.md").read_text(), re.S)[0]
     events = tmp_path / "calls.txt"
     shim = """
-pip() { test "$*" = "install govkit"; printf 'install\n' >> "$EVENTS"; }
+python() { test "$*" = "-m pip install govkit"; printf 'install\n' >> "$EVENTS"; }
 govkit() {
     printf '%s\n' "$*" >> "$EVENTS"
     if test "$*" = "--help"; then printf 'usage: govkit {apply,upgrade,...}\n'; else return 2; fi

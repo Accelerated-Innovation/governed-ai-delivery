@@ -24,11 +24,25 @@ The preview identifies `create`, `preserve`, `update`, and `protected` operation
 
 ### Change an accepted profile
 
+On delivery presets, use the [reviewed preset command](GUIDED_SETUP.md#install-the-full-bundle-directly)
+to add options. Omitted flags preserve the current selection. For a deliberate
+removal, review the exact policy and pack impact first. For example, change
+`integrations.pdg.publishing` to `false` to stop selecting reporting templates
+or `authority.source` to `none` to remove profile enforcement. Remove the
+`pdg-integration` capability only when both are off and policy permits it.
+Existing project-owned templates and connected workflows stay in place.
+Coordinate protected CI changes with their owners.
+
 `.govkit/profile.yaml` is project-owned, so `govkit profile apply --profile other.yaml` never replaces it with a different profile. The refusal names the protected file and this step:
 
 1. Edit `.govkit/profile.yaml` itself.
 2. Run `govkit profile preview --target .` and read the operations: the profile is `preserve` and the resolution record is `update`.
 3. Run `govkit profile apply --target .`.
+4. For installed packs, review `govkit pack preview --target .`. After approval
+   run `govkit pack apply --target .` and `govkit pack verify --target .`.
+   For delivery profiles, refresh derived settings with `govkit upgrade --target .`
+   and check `govkit doctor --target .`. A migration receipt requires separate
+   [reconciliation](LEGACY_MIGRATION.md) before changing the accepted inputs.
 
 `--profile` is for the first profile of a target, or for a file equal to the accepted one. A protected `.govkit/resolution.json` is a different case: its content is not a record GovKit generated, and it has to be reconciled by hand.
 
@@ -42,13 +56,15 @@ Exit code 0 means the preview is consistent and its metadata destinations are wr
 
 The bundled [profile schema](../governance/schemas/profile.schema.json) is validated at runtime. Unknown fields and versions, duplicate YAML/JSON keys, YAML aliases, invalid authority, non-finite numbers, duplicate identifiers, and invalid policy references are rejected. YAML dates are read as strings and expiry dates must be valid ISO dates. JSON is also accepted as profile input.
 
-Required top-level fields are `schema_version: 1`, `source`, `repository`, `capabilities`, and `policy`. `integrations`, `packs`, and `maintenance` are optional. Empty capabilities are valid for policy-only configuration. A source contains a nonempty `reference` and `authority: accepted`.
+Required top-level fields are `schema_version: 1`, `source`, `repository`, `capabilities`, and `policy`. `integrations`, `authority`, `packs`, and `maintenance` are optional. Empty capabilities are valid for policy-only configuration. A source contains a nonempty `reference` and `authority: accepted`.
 
 | Field | Meaning |
 |---|---|
 | `repository.id` | Stable project identifier; not a filesystem destination |
 | `repository.project_type`, `repository.stack` | Accepted descriptions, or null/omitted when unknown; custom existing stacks are allowed |
 | `integrations.agent`, `integrations.ci` | A supported agent/provider or null/omitted; selecting them does not install integration assets |
+| `integrations.pdg.publishing` | Select baseline and verification reporting templates, default `false` |
+| `authority.source` | `none` by default or `pdg` for authority enforcement. Either PDG option requires `pdg-integration` and a supported CI provider. |
 | `capabilities[]` | Desired IDs with optional explicit `requires`, `conflicts`, and `requires_context` |
 | `packs[]` | Optional exact pack ID/version/source pins; local sources require a content digest; pins constrain selection without enabling a capability |
 | `policy.source` | Accepted authority for mandatory policy |

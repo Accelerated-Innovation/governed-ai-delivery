@@ -2,6 +2,7 @@
 
 import json
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -13,9 +14,7 @@ from cli import setup_skill
 from cli.agent_layout import AGENT_LAYOUTS
 
 assert Path(setup_skill.__file__).is_relative_to(sys.prefix)
-executable = Path(sys.executable).with_name(
-    "govkit.exe" if sys.platform == "win32" else "govkit"
-)
+executable = Path(sys.executable).with_name("govkit.exe" if sys.platform == "win32" else "govkit")
 
 
 def snapshot(root):
@@ -36,9 +35,7 @@ def exercise(workspace, agent, existing):
         (target / "AGENTS.md").write_text("Preserve the existing API.")
 
     def run(*args):
-        result = subprocess.run(
-            [executable, *args], cwd=target, capture_output=True, text=True
-        )
+        result = subprocess.run([executable, *args], cwd=target, capture_output=True, text=True)
         assert result.returncode == 0, (args, result.stdout, result.stderr)
         return result.stdout
 
@@ -71,9 +68,7 @@ def exercise(workspace, agent, existing):
     packs = report("pack", "preview", *selection)
     assert snapshot(target) == installed
     if not existing:
-        (target / "GOVKIT_POLICY.md").write_text(
-            "Agree acceptance criteria before coding."
-        )
+        (target / "GOVKIT_POLICY.md").write_text("Agree acceptance criteria before coding.")
     assert report("profile", "preview", *selection) == metadata
     assert report("pack", "preview", *selection) == packs
     assert report("profile", "apply", *selection)["applied"]
@@ -93,17 +88,17 @@ def exercise(workspace, agent, existing):
     assert snapshot(target) == complete
 
 
-def exercise_preset(workspace, agent):
+def exercise_preset(workspace, agent, preset):
     """Direct and skill-guided installs must use the same bundled resources."""
-    direct = workspace / "direct"
-    guided = workspace / "guided"
+    direct = workspace / "direct/orders"
+    guided = workspace / "guided/orders"
     command = [
         executable,
         "apply",
         "--agent",
         agent,
         "--preset",
-        "spec-driven",
+        preset,
         "--type",
         "api",
         "--ci",
@@ -113,28 +108,92 @@ def exercise_preset(workspace, agent):
     ]
     skill = Path(AGENT_LAYOUTS[agent].skills_dir) / "govkit-setup/SKILL.md"
     for target in (direct, guided):
-        target.mkdir()
+        target.mkdir(parents=True)
         if target == guided:
             subprocess.run(
                 [executable, "setup", "--agent", agent], cwd=target, check=True, capture_output=True
             )
         before = snapshot(target)
-        subprocess.run([*command, "--detect"], cwd=target, check=True, capture_output=True)
+        preview = subprocess.run(
+            [*command, "--detect"], cwd=target, check=True, capture_output=True, text=True
+        )
+        assert ("llm-application" in preview.stdout) == (preset == "genai")
+        digest = re.search(r"Preview digest: ([a-f0-9]{64})", preview.stdout)[1]
         assert snapshot(target) == before
-        subprocess.run(command, cwd=target, check=True, capture_output=True)
+        extra = ["--expected-digest", digest] if target == guided else []
+        subprocess.run([*command, *extra], cwd=target, check=True, capture_output=True)
+        subprocess.run([executable, "pack", "verify"], cwd=target, check=True, capture_output=True)
         assert before.items() <= snapshot(target).items()
         assert (target / "features").is_dir()
         assert (target / "GOVKIT_SETUP_REVIEW.md").is_file()
-        assert json.loads((target / ".govkit/marker.json").read_text())["level"] == "4"
-        assert not (target / ".govkit/pack-lock.json").exists()
-    assert set(snapshot(guided)) == set(snapshot(direct)) | {skill}
+        assert not (target / ".govkit/marker.json").exists()
+        lock = json.loads((target / ".govkit/pack-lock.json").read_bytes())
+        assert ("llm-application" in {p["id"] for p in lock["packs"]}) == (preset == "genai")
+    assert {p: content for p, (content, _) in snapshot(guided).items() if p != skill} == {
+        p: content for p, (content, _) in snapshot(direct).items()
+    }
     assert not (direct / skill).exists()
 
 
+def exercise_readme():
+    """Execute the published commands with simulated terminal responses."""
+    import io
+    from contextlib import chdir, redirect_stdout
+    from unittest.mock import patch
+
+    from cli.govkit import main
+
+    readme = Path(__file__).resolve().parents[1] / "README.md"
+    lines = re.findall(r"^govkit .*$", readme.read_text(encoding="utf-8"), re.M)
+    commands = [shlex.split(line) for line in lines if line.startswith("govkit apply ")]
+    commands.extend(
+        shlex.split(cmd)
+        for cmd in re.findall(
+            r"`(govkit apply [^`]*--pdg[^`]*)`", readme.read_text(encoding="utf-8")
+        )
+    )
+    assert len(commands) == 8
+
+    def run(argv, answers=()):
+        output = io.StringIO()
+        with (
+            patch.object(sys, "argv", argv),
+            patch.object(sys.stdin, "isatty", return_value=True),
+            patch("builtins.input", side_effect=answers),
+            redirect_stdout(output),
+        ):
+            main()
+        return output.getvalue()
+
+    for command in commands:
+        with tempfile.TemporaryDirectory() as directory, chdir(directory):
+            target = Path("apps/api" if "--target" in command else ".")
+            if target != Path("."):
+                target.mkdir(parents=True)
+                (target / "requirements.txt").write_text("fastapi\n")
+                (target / ".github/workflows").mkdir(parents=True)
+                (target / ".github/workflows/check.yml").write_text("name: existing\n")
+            answers = ["yes"] if target != Path(".") else ["api", "python-fastapi", "github", "yes"]
+            run(command, [] if "--type" in command else answers)
+            with chdir(target):
+                for line in lines:
+                    if line.startswith(("govkit pack verify", "govkit calibrate ", "govkit init ")):
+                        run(shlex.split(line), ["s"] * 9)
+                assert Path("features/cancel-order/acceptance.feature").is_file()
+                assert not Path(".govkit/marker.json").exists()
+                assert Path("ci/github/baseline.yml").exists() == ("--pdg" in command)
+                assert Path("ci/github/pdg-authority-gate.yml").exists() == (
+                    "--pdg-authority" in command
+                )
+    print("README examples verified")
+
+
+exercise_readme()
 for name in AGENT_LAYOUTS:
-    with tempfile.TemporaryDirectory() as directory:
-        exercise_preset(Path(directory), name)
-        print(f"{name} direct and guided preset verified")
+    for preset in ("spec-driven", "genai"):
+        with tempfile.TemporaryDirectory() as directory:
+            exercise_preset(Path(directory), name, preset)
+            print(f"{name} direct and guided {preset} verified")
     for brownfield in (False, True):
         with tempfile.TemporaryDirectory() as directory:
             exercise(Path(directory), name, brownfield)

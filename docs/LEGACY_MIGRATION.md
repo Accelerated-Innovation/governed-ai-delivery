@@ -5,6 +5,38 @@ preserves legacy files and adds profile metadata, pinned capability resources an
 native guidance. This is ordinary governance adoption; it does not refactor the
 application or approve an architecture transition.
 
+## Review a full preset migration
+
+GovKit 0.26.0 installed `spec-driven` with a Level 4 marker. A marker-only
+project can keep running `govkit upgrade --target .`. Running a new preset
+against it stops before writing. Use `--preset spec-driven` for Level 4 or
+`--preset genai` for Level 5 in **both** previews and the approved apply.
+For a smaller migration or Level 3, see [Review before writing](#review-before-writing).
+
+```sh
+govkit migrate preview --target /work/service --preset genai --json > /work/proposal.json
+# Review and save only the proposed_profile object as /work/accepted.json.
+govkit migrate preview --target /work/service --preset genai --profile /work/accepted.json --json > /work/review.json
+# Check ready, operations, controls and decisions. Use the digest of this second preview.
+govkit migrate apply --target /work/service --preset genai --profile /work/accepted.json --expected-digest "$DIGEST" --json
+```
+
+Inspect all controls before accepting. GenAI adds `llm-application` for APIs
+and CLIs. Reconcile any existing copy before adding the pack. Keep a legacy
+`skill-oriented-agent-architecture` extension in place. Migration never adds
+that optional pack implicitly. Marker authority selects enforcement alone.
+Reporting remains a separate decision.
+
+Existing rules, skills, calibration, custom extensions, team policy and active
+workflows stay in place. The preview identifies retained native files.
+The lock covers newly installed resources. Review existing guidance and CI
+independently. The source, marker and receipt remain required alongside the
+profile. `govkit conform` keeps legacy checks and reports unverified migration
+obligations as blocking. Reconcile missing or conflicting records before
+changing the installation. Keep both control paths until enforcement parity
+is established. Use [protected rollback](#idempotence-and-rollback) to undo
+an unchanged migration. Review any newly supplied project files separately.
+
 ## Review before writing
 
 ```sh

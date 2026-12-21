@@ -4,6 +4,35 @@ This directory contains CI pipeline templates for both GitHub Actions and Azure 
 
 ---
 
+## Preset templates and the PDG
+
+Both presets install inactive templates under `ci/github/` or `ci/azure/`.
+Review `GOVKIT_SETUP_REVIEW.md` and any edited templates before connecting jobs.
+Use a release that supports the accepted profile. The candidate templates
+target GovKit 0.27.0. Setup never requests credentials, activates a workflow,
+creates a tag or contacts a graph.
+
+| Option | Templates | CI steps |
+|---|---|---|
+| `--pdg` | `baseline.yml` and `verification-run.yml` | Configure reporting identity, default branch, test command and result paths. |
+| `--pdg-authority` | `pdg-authority-gate.yml` | Configure a separate read-only `GOVKIT_PDG_TOKEN` and require the protected gate. |
+| Both | All three | Keep writer and reader credentials separate. |
+
+For either option configure `GOVKIT_GRAPH_REPOSITORY` and `GOVKIT_PDG_URL`
+in CI. Reporting can use GitHub job identity where configured or a service
+client on GitHub or Azure. A person pushes an accepted `baseline/*` tag.
+[Ask the PDG to index the baseline](../docs/BASELINE_PUBLISH.md#in-ci).
+On default-branch pushes record evidence, build the run and confirm the
+matching baseline before [sending results](../docs/VERIFICATION_RUN.md#in-ci).
+Skip publication on pull requests. Distinguish skipped, unconfirmed and failed
+deliveries. Data-form criteria are unsupported for verification reporting.
+
+Authority can use a baseline published elsewhere. Keep `govkit verify-contract`
+with `--base-ref`, `--repository`, `--require-authority` and `--enforce` in
+the trusted CI definition. Require the check even when a proposed change
+removes the profile opt-in. Fail on drift, withdrawn authority or an
+unverifiable response. See [protecting the gate](#the-pdg-authority-gate-holds-a-credential-so-who-can-edit-it-matters).
+
 ## Quick Start — First-Time CI Setup
 
 Run this once after `govkit apply` to wire up CI in your project.

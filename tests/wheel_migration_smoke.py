@@ -14,7 +14,7 @@ from cli.workflow_store import plan_request
 from cli.workflows import parse_request
 
 
-def run_pilot(workspace, agent, level):
+def run_pilot(workspace, agent, level, preset=None):
     target = workspace / "consumer"
     target.mkdir()
     command = [sys.executable, "-I", "-m", "cli.govkit"]
@@ -89,11 +89,11 @@ def run_pilot(workspace, agent, level):
         }
 
     before = snapshot()
-    draft = migration.preview_migration(target)
+    draft = migration.preview_migration(target, preset=preset)
     assert not draft.document["ready"] and snapshot() == before
     source = workspace / "accepted.json"
     source.write_text(json.dumps(draft.document["proposed_profile"]))
-    approved = migration.preview_migration(target, profile_path=source)
+    approved = migration.preview_migration(target, profile_path=source, preset=preset)
     assert approved.document["ready"], approved.document["decisions"]
     args = [
         "migrate",
@@ -106,6 +106,8 @@ def run_pilot(workspace, agent, level):
         approved.digest,
         "--json",
     ]
+    if preset:
+        args.extend(["--preset", preset])
     applied = subprocess.run(command + args, capture_output=True, text=True)
     assert applied.returncode == 0, applied.stderr
     report = json.loads(applied.stdout)
@@ -163,7 +165,11 @@ def run_pilot(workspace, agent, level):
         raise AssertionError("Edited migration content was not protected")
     profile_path.write_bytes(original)
     migration.rollback_migration(target, expected_digest=approved.digest)
-    assert snapshot() == before
+    if preset:
+        assert before.items() <= snapshot().items()
+        assert not (target / ".govkit/pack-lock.json").exists()
+    else:
+        assert snapshot() == before
 
 
 if __name__ == "__main__":
@@ -171,6 +177,9 @@ if __name__ == "__main__":
     for agent, level in (("codex", "3"), ("claude-code", "4"), ("copilot", "5")):
         with tempfile.TemporaryDirectory(prefix="govkit-migration-pilot-") as directory:
             run_pilot(Path(directory), agent, level)
+    for agent, level, preset in (("claude-code", "4", "spec-driven"), ("copilot", "5", "genai")):
+        with tempfile.TemporaryDirectory(prefix="govkit-preset-pilot-") as directory:
+            run_pilot(Path(directory), agent, level, preset)
     print(
-        "Three real legacy installs: migration, preservation, request planning, drift rejection and rollback verified."
+        "Three legacy installs and two full presets: migration, preservation, request planning, drift rejection and rollback verified."
     )

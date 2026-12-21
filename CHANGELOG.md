@@ -8,7 +8,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- New `govkit apply --preset spec-driven` installations use a verified profile,
+  pinned packs and editable project files. The full CLI and guided setup share
+  previews and verification. Marker installations retain their upgrade path.
+- The quickstart separates Product's AIPOS feature handoff from Engineering's
+  repository setup, preflight and verification.
+
 ### Added
+
+- `--preset genai` includes spec-driven delivery, model evaluation and guardrails,
+  plus `llm-application` for APIs and CLIs. Select governed agent contracts with
+  `--agent-architecture`. Both presets support independent `--pdg` reporting
+  and `--pdg-authority` enforcement templates.
+- `apply --expected-digest` accepts an exact reviewed preview. `migrate preview`
+  and `migrate apply` accept a matching `--preset` for reviewed Level 4 and 5
+  installations. Legacy checks and protected rollback remain available.
+
 
 - [Version 2 evaluation handoff](docs/SHARED_EVALUATION.md) for API and CLI features.
   Deterministic checks and probabilistic evaluations share one list. Readiness,
@@ -2216,7 +2233,7 @@ CI gates for `--type data` are intentionally left empty in `agents/claude-code/m
 
 ### Plan amendments honored
 
-This release ships against the 12 amendments captured in [plans/GOVERNANCE_ACCELERATOR_PLAN.md](plans/GOVERNANCE_ACCELERATOR_PLAN.md): A1 (.govkit → directory), A2 (upgrade edit-protection), A3 (single shared `cli/stacks/`), A4 (skill-content rule scoped to vocabulary, not file references), A5 (overlay `version:` for D006), A6 (`calibrated_against_overlay_version`), A7 (D003 warning, not error), A8 (PR 6 split into 6a/6b/6c), A9 (monorepo auto-discovery for doctor + calibrate), A10 (detectors take explicit `target: Path`), A11 (marker schema in `governance/schemas/`), A12 (built-wheel smoke verifies the wheel layout, not the editable install).
+This release ships against the 12 amendments captured in [plans/GOVERNANCE_ACCELERATOR_PLAN.md](plans/02_GOVERNANCE_ACCELERATOR_PLAN.md): A1 (.govkit → directory), A2 (upgrade edit-protection), A3 (single shared `cli/stacks/`), A4 (skill-content rule scoped to vocabulary, not file references), A5 (overlay `version:` for D006), A6 (`calibrated_against_overlay_version`), A7 (D003 warning, not error), A8 (PR 6 split into 6a/6b/6c), A9 (monorepo auto-discovery for doctor + calibrate), A10 (detectors take explicit `target: Path`), A11 (marker schema in `governance/schemas/`), A12 (built-wheel smoke verifies the wheel layout, not the editable install).
 
 ### Verification
 

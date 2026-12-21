@@ -1,6 +1,6 @@
 # Preset parity and inputs
 
-[Increment 1](PACK_BASED_PRESETS_PLAN.md#1-capture-parity-and-agree-on-the-inputs) defines the selection that the pack installer must deliver. The public CLI still installs the 0.26.0 bundle for `--preset spec-driven`. The following revisions are available through internal pack services.
+[Increment 1](PACK_BASED_PRESETS_PLAN.md#1-capture-parity-and-agree-on-the-inputs) defines the selection that the pack installer must deliver. The [public installer](#increment-4-public-installation-and-migration) now uses the same pack services as the internal comparisons. The 0.26.0 wheel remains the reference for comparison.
 
 ## What the wheel actually installs
 
@@ -108,7 +108,7 @@ Two changes to agent guidance are intentional. The preset copies read `.govkit/p
 
 ### Reproduce the delivery comparison
 
-Use an isolated environment with only the candidate wheel and its runtime dependencies. Run these from the checkout, replacing `$wheel_python` with that environment's Python. The [comparison](../tests/wheel_preset_delivery_smoke.py) uses the internal preset installer and invokes the real commands on temporary targets. The public `apply` command and version number remain unchanged.
+Use an isolated environment with only the candidate wheel and its runtime dependencies. Run these from the checkout, replacing `$wheel_python` with that environment's Python. The [comparison](../tests/wheel_preset_delivery_smoke.py) now invokes the public `apply` command and downstream delivery commands on temporary targets. The package version remains unchanged pending release review.
 
 ```bash
 "$wheel_python" -I tests/wheel_preset_delivery_smoke.py
@@ -122,3 +122,30 @@ For a narrower check, pass one or more quoted case keys after the first script n
 - In the runtime-only wheel comparison, all 90 spec-driven and 78 GenAI installations matched the published starter selection, checklist headings, doctor finding codes and command exit statuses. Each upgraded with a verified lock and extension inventory. The empty fixtures retain D001 for unmatched rule globs and D008 where the project has no model SDK.
 - The pack smoke test covered all 13 providers, 37 supported installations and two unsupported agent selections. Wheel checks also passed for setup on new and existing projects, conformance controls, migration, evidence, authority and baselines.
 - The end-to-end suite passed 269 tests. It skipped 48 cases requiring unavailable Java, .NET or Go tooling and one agent-specific case. The public installer and guided migration tests for the new presets remain in Increment 4.
+
+## Increment 4 public installation and migration
+
+[CLI tests](../tests/test_apply_preset.py) compare direct installs with the setup skill's approved command. Both presets, GitHub and Azure and all four combinations of PDG flags yield matching profiles, contexts and locks. Each option can be added without removing the other. A different digest blocks stale approvals. Adding governed agent contracts preserves an existing readiness token. Reapplying `spec-driven` to a GenAI profile leaves the stronger requirements in place.
+
+The [wheel setup check](../tests/wheel_setup_smoke.py) reads all eight preset examples from the README and runs them in temporary projects, including an existing monorepo component. It simulates the developer's terminal responses, compares installed bytes for each agent and exercises the manual profile route independently. The setup skill itself is the only extra file on the guided route.
+
+[Migration checks](../tests/test_preset_migration.py) install real Level 4 and 5 projects. They preserve marker authority, team CI and approval files, calibration, custom extensions and existing optional agent architecture. Existing native rules and skills stay under legacy control. The lock verifies the new resources. `govkit conform` keeps retained checks required and reports unverified enforcement as unknown. A changed receipt or source requires reconciliation. A failed write rolls back, edited owned resources block rollback and edited project files survive it. Migration does not retire the marker.
+
+### Handing a feature to Engineering
+
+See the [two handoff examples](../docs/DELIVERY_WORKFLOWS.md#two-handoff-examples) and [original contract evidence](PACK_BASED_PRESETS_PLAN.md#prerequisite-implementation-record). The [AIPOS producer](https://github.com/Accelerated-Innovation/aipos-plugins/tree/d2f8672e15d7873b4ab057284e34f1d84e96be38) passed 15 offline contract tests in a Python environment without GovKit. The [discovery engine reader](https://github.com/Accelerated-Innovation/discovery-engine/tree/b375784eff1b6674dcba1cf2ff030d737d263094) passed seven shared contract tests. All three manifests matched revision `evaluation-v2.1` and the SHA-256 recorded in the plan.
+
+Review [AIPOS #120](https://github.com/Accelerated-Innovation/aipos-plugins/pull/120) and verify released readers before switching the producer default. The package version and existing starter format are unchanged. The CI templates target the proposed 0.27.0 release. Keep them inactive until the compatible CLI is available.
+
+### Increment 4 verification
+
+- The rebuilt runtime wheel passed all 168 public-command configurations, 56 per agent. The comparison exercised the same starter, doctor, calibration, validation, conformance, defect and upgrade checks as Increment 3.
+- All seven runtime smoke suites passed. The pack suite covered 13 packs and 37 installations. Setup covered all eight README preset examples and both direct and guided installations on all three agents. The migration suite covered the original three legacy cases and both full preset paths.
+- Both presets passed `govkit validate` with the backend schema contract and React dashboard worked examples. The focused regression run passed 462 tests.
+
+To repeat the public example and migration checks in the [isolated environment](#reproduce-the-delivery-comparison), run
+
+```bash
+"$wheel_python" -I tests/wheel_setup_smoke.py
+"$wheel_python" -I tests/wheel_migration_smoke.py
+```

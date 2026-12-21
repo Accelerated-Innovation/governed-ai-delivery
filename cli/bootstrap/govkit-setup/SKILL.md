@@ -1,6 +1,6 @@
 ---
 name: govkit-setup
-description: Help choose and configure govkit in a new or existing project, install the spec-driven preset, review a governance profile, or add capabilities. Use for setup and migration guidance. Leave routine feature work to the project's delivery skills.
+description: Help choose and configure govkit in a new or existing project, install the spec-driven or genai preset, review a governance profile, or add capabilities. Use for setup and migration guidance. Leave routine feature work to the project's delivery skills.
 ---
 
 # Set up govkit
@@ -32,7 +32,8 @@ their instructions. Cite relevant paths and disclose incomplete coverage.
 `proposed_profile` to accepted policy.
 
 - **Legacy only** (flat `.govkit` file or `.govkit/marker.json`). Offer
-  `govkit migrate preview --target . --json`. Explain retained obligations,
+  `govkit migrate preview --target . --json`. For Level 4 or 5 include
+  `--preset spec-driven` or `--preset genai` respectively. Explain retained obligations,
   outstanding decisions and the [migration and rollback procedure](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/LEGACY_MIGRATION.md).
   End here. Never migrate as a side effect of setup.
 - **Existing profile** (`.govkit/profile.yaml`). Use the review path below.
@@ -51,32 +52,48 @@ output. Do not duplicate its detection rules or copy installer files yourself.
 
 - For selected capabilities or a project with undecided technology, continue
   to the profile workflow below.
-- For the full spec-driven workflow (formerly Level 4), follow this section
-  only. It includes agent rules, contracts, planning skills, a feature workspace
-  and CI templates. It uses a marker. Do not add a profile or packs on top.
+- Choose `spec-driven` for delivery from reviewed scenarios, architecture
+  contracts, agent rules and skills, a feature workspace and CI templates.
+  Choose `genai` for that entire workflow plus model evaluations and guardrails.
+  Data projects use `spec-driven`. For API and CLI projects, `genai` includes
+  `llm-application`. Offer `--agent-architecture` only if the application
+  runs governed skills and the developer wants `skill-oriented-agent-architecture`.
+  Neither architecture pack is a standalone UI default. If a feature needs a
+  missing contract, stop for a reviewed addition. Check the verified root
+  with `govkit extension list --installed --target .` before preflight.
 
-Check `govkit apply --help` for `--preset`. If missing, explain the version
-gap and offer the documented Level 4 alternative for separate review.
-Otherwise run `govkit apply --agent AGENT --preset spec-driven --detect`
-with the actual agent from the selected project root. Review any existing
-standards and CI with the developer. Ask about unresolved choices and
-explain the effects of each option. Let explicit choices override detections.
-Omit `--stack` for a standalone UI.
+Check `govkit apply --help` for `genai` and `--expected-digest`. Stop if
+the installed CLI lacks them. Run `govkit apply --agent AGENT --preset PRESET --detect`
+with the chosen agent and preset. Review the detected type, stack and CI.
+Resolve conflicts or missing values. Omit `--stack` for a standalone UI.
 
-Preview the exact choices. Adapt this example to the confirmed project.
+Ask separately whether the team wants **reporting** (`--pdg` for accepted
+baselines and verification results) and **authority checks** (`--pdg-authority`
+for a protected gate). Both are optional. Pass only approved flags. Omitting
+a flag preserves any existing choice. Never ask for credentials.
+
+Preview the fully specified command with the approved options. For example,
 
 ```bash
 govkit apply --agent codex --preset spec-driven --type api --stack python-fastapi --ci github --detect
 ```
 
-Show the target, configuration, affected rule and contract directories,
-feature workspace, CI templates and installation command. Explain that
-`--detect` previews configuration only. **Wait for approval.** Check the
-target and preview again. Stop if inputs changed. Run the same fully
-specified command without `--detect` only after approval. Never use `--force`.
-Check the exit status, `.govkit/marker.json` and `GOVKIT_SETUP_REVIEW.md`.
-Report the actual diff and offer to help with `govkit calibrate --target .`.
-CI still requires configuration. End here without running `govkit pack verify`.
+Show the target, policy source, starter commitments, checks, pack versions,
+changes, preserved files, CI templates and preview digest. If the team needs
+its own policy sources, use the manual profile path below instead. Stop on
+protected files, missing resources or failed commands.
+
+**Wait for approval.** Repeat the preview and compare the digest. On any
+change request fresh approval. Run the same command replacing `--detect` with
+`--expected-digest DIGEST` from the approved preview. Never use `--force`.
+Run `govkit pack verify --json` and require exit 0 and `ready: true`. Check
+`.govkit/profile.yaml`, the lock, installed resources and
+`GOVKIT_SETUP_REVIEW.md`. Report preserved edits and outstanding decisions.
+Offer `govkit calibrate --target .`. CI templates are inactive. Explain how
+to connect the selected jobs, configure the repository and endpoint in CI,
+set a publishing identity, test command and result paths for reporting,
+or use a separate read-only token and required trusted gate for authority.
+End here. Keep feature authoring and implementation separate.
 
 ## Agree on the smallest useful selection
 
@@ -181,6 +198,7 @@ checks still to run. The standalone setup skill is outside the pack lock.
 Verification does not demonstrate CI enforcement or passing checks.
 
 When helpful on a profile-only project, offer `govkit calibrate` separately to
-write `.govkit/skill_context.yaml`. If `govkit-request-planning` is installed,
-suggest planning the first behavior in a new project or a small change to an
-existing one. Let the developer choose when to start implementation.
+write `.govkit/skill_context.yaml`. For a first feature, point Product to
+[the separate AIPOS plugin](https://github.com/Accelerated-Innovation/aipos-plugins#install)
+for `aipos-feature-create` and `aipos-feature-refine`. Preserve existing
+packages and readiness decisions. Skip `govkit init` for an existing folder.

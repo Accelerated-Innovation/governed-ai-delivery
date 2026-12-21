@@ -1,6 +1,6 @@
 # Copyright 2026 Accelerated Innovation
 # Licensed under the Apache License, Version 2.0.
-"""One reviewable, offline operation for a preset. No public CLI cutover here."""
+"""One reviewable, offline operation for a preset."""
 
 from __future__ import annotations
 
@@ -33,6 +33,7 @@ class SetupPreview:
     operations: tuple[PackOperation, ...]
     directories: tuple[str, ...]
     refresh_digest: str | None = None
+    change_digest: str | None = None
 
     @property
     def requires_review(self):
@@ -72,7 +73,7 @@ def _generated(target, path, content):
     return PackOperation(path, action, before, content, "govkit")
 
 
-def _review(selection, operations):
+def _review(selection, paths, kept=()):
     profile = selection.profile
     ci = profile.repository.integrations.ci
     settings = profile.document
@@ -94,7 +95,7 @@ def _review(selection, operations):
         "",
         "These templates are inactive. Review the test commands and required gates before connecting CI.",
         "",
-        *[f"- {op.path}" for op in operations if op.path.startswith("ci/") and op.action != "left"],
+        *[f"- {path}" for path in paths if path.startswith("ci/") and path not in kept],
         "",
         "## Product Definition Graph",
         "",
@@ -115,7 +116,6 @@ def _review(selection, operations):
             "Configure the read-only GOVKIT_PDG_TOKEN in trusted CI and require the protected "
             "PDG authority gate. Keep the trusted base definition and enforce authority."
         )
-    kept = [op.path for op in operations if op.action == "left"]
     if kept:
         lines += ["", "## Files preserved for review", "", *[f"- {p}" for p in kept]]
     lines += [
@@ -152,8 +152,46 @@ def _project_extensions(context, resolution):
         )
 
 
+def _approve_additions(target, operations, profile, digest):
+    """Allow only a reviewed extension of the exact verified profile."""
+    prior = project_settings(target)
+    if not prior.delivery or prior.profile.digest != digest:
+        raise PackError("The accepted profile changed. Review the project again.")
+    previous, updated = prior.profile.document, profile.document
+    expected = prior.profile.document
+    if any(item not in updated["capabilities"] for item in previous["capabilities"]):
+        raise PackError("Cannot remove or replace approved capabilities")
+    expected["capabilities"] = updated["capabilities"]
+    if updated.get("authority") == {"source": "pdg"}:
+        expected["authority"] = updated["authority"]
+    if updated["integrations"].get("pdg") == {"publishing": True}:
+        expected["integrations"]["pdg"] = {"publishing": True}
+    if expected != updated:
+        raise PackError("Review policy, integration or pin changes with govkit profile preview")
+    if operations[0].before != yaml.safe_dump(previous, sort_keys=False).encode():
+        raise PackError(
+            "Review the hand-edited profile with govkit profile preview before changing it"
+        )
+    operations[0] = replace(operations[0], action="update")
+
+    # Reconstruct the previous generated report from the accepted template
+    # paths. A later edit to a CI file must not make an untouched report stale.
+    selection = preview_selection(
+        prior.profile,
+        "genai@1" if "genai-operations" in prior.capabilities else "spec-driven@1",
+        bundled_catalog(),
+        tuple(prior.lock["required_checks"]),
+        review=False,
+    )
+    return _review(selection, sorted(prior.lock.get("project_files", {})))
+
+
 def preview_setup(
-    target: Path, selection: PresetPreview, *, refresh_digest: str | None = None
+    target: Path,
+    selection: PresetPreview,
+    *,
+    refresh_digest: str | None = None,
+    change_digest: str | None = None,
 ) -> SetupPreview:
     """Compose the profile and pack previews without staging even a temporary profile."""
     target = target.absolute()
@@ -186,6 +224,11 @@ def preview_setup(
         PackOperation(op.path, op.action, op.before, op.content, "profile")
         for op in metadata.operations
     ]
+    previous_review = None
+    if change_digest is not None:
+        if refresh_digest is not None:
+            raise PackError("Review a preset change separately from a pack refresh")
+        previous_review = _approve_additions(target, operations, profile, change_digest)
     if refresh_digest is not None:
         prior = project_settings(target)
         if not prior.delivery or prior.profile.digest != refresh_digest:
@@ -220,7 +263,7 @@ def preview_setup(
     operations.extend(packs.operations[:-1])
     _project_extensions(context, packs.resolution)
     generated = _generated(target, _CONTEXT, yaml.safe_dump(context, sort_keys=False).encode())
-    if refresh_digest is not None and generated.action == "left":
+    if (refresh_digest or change_digest) and generated.action == "left":
         existing = parse_document(generated.before)
         if not isinstance(existing, dict):
             raise PackError("Reconcile skill_context.yaml before refreshing")
@@ -231,11 +274,17 @@ def preview_setup(
             content=content,
         )
     operations.append(generated)
-    operations.append(_generated(target, _REVIEW, _review(selection, operations)))
+    kept = [op.path for op in operations if op.action == "left"]
+    review = _generated(target, _REVIEW, _review(selection, (op.path for op in operations), kept))
+    if review.action == "left" and review.before == previous_review:
+        review = replace(review, action="update")
+    operations.append(review)
     operations.append(packs.operations[-1])  # Commit the lock last.
     if len({op.path for op in operations}) != len(operations):
         raise PackError("Multiple outputs target the same preset destination")
-    return SetupPreview(target, selection, packs, tuple(operations), directories, refresh_digest)
+    return SetupPreview(
+        target, selection, packs, tuple(operations), directories, refresh_digest, change_digest
+    )
 
 
 def apply_setup(preview: SetupPreview) -> None:
@@ -243,7 +292,12 @@ def apply_setup(preview: SetupPreview) -> None:
 
     def recheck():
         if (
-            preview_setup(preview.target, preview.selection, refresh_digest=preview.refresh_digest)
+            preview_setup(
+                preview.target,
+                preview.selection,
+                refresh_digest=preview.refresh_digest,
+                change_digest=preview.change_digest,
+            )
             != preview
         ):
             raise PackError("Stale setup preview. Review sources and destinations again.")
@@ -256,6 +310,9 @@ def apply_setup(preview: SetupPreview) -> None:
 
     try:
         recheck()
+        if not preview.pending:
+            verify()
+            return
         pack_store.write_operations(
             preview.target,
             preview.operations,

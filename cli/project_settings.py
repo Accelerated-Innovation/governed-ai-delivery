@@ -95,6 +95,32 @@ class ProjectSettings:
         }
 
 
+def _check_migration(target, marker, profile):
+    """Both sources remain binding. A lock by itself cannot authorize migration."""
+    from .migration import METADATA, RECEIPT, SOURCE, _legacy_checks
+    from .schema_validation import content_digest, read_document, validate_document
+
+    if marker is None or profile.document["source"]["reference"] != SOURCE:
+        raise SettingsError("reconcile the legacy marker and delivery profile before use")
+    if any((target / path).is_symlink() for path in (SOURCE, RECEIPT)):
+        raise SettingsError("unsafe migration metadata link")
+    receipt = read_document(target / RECEIPT)
+    validate_document(receipt, "migration-receipt")
+    source = read_document(target / SOURCE)
+    if (
+        receipt["profile_digest"] != profile.digest
+        or any(
+            receipt["created"][path]["digest"] != content_digest((target / path).read_bytes())
+            for path in METADATA
+        )
+        or source["marker"] != marker
+        or source["preset"] != {"4": "spec-driven", "5": "genai"}.get(marker.get("level"))
+        or set(source["preserved_paths"]) != set(receipt["preserved"])
+        or "migration:legacy-controls" not in _legacy_checks(profile.document)
+    ):
+        raise SettingsError("reconcile conflicting migration receipt, profile and legacy marker")
+
+
 def _read(target: Path) -> ProjectSettings:
     root = target / ".govkit"
     if root.is_symlink():
@@ -129,6 +155,8 @@ def _read(target: Path) -> ProjectSettings:
             raise SettingsError("invalid marker authority")
     legacy = ProjectSettings(facts_from_marker(marker or {}), marker)
     if not profile_path.exists():
+        if (root / "migration.json").exists() or (root / "migration-source.json").exists():
+            raise SettingsError("restore the migrated profile and receipt before use")
         if resolution_path.exists() or (root / "packs").exists():
             raise SettingsError("missing .govkit/profile.yaml")
         if lock_path.exists():
@@ -157,8 +185,13 @@ def _read(target: Path) -> ProjectSettings:
     if marker is not None:
         if "authority" in doc and legacy.facts.authority["source"] != facts.authority["source"]:
             raise SettingsError("conflicting marker and profile authority")
-        if delivery:
-            raise SettingsError("reconcile the legacy marker and delivery profile before use")
+    if delivery and (
+        marker is not None
+        or doc["source"]["reference"] == ".govkit/migration-source.json"
+        or (root / "migration.json").exists()
+        or (root / "migration-source.json").exists()
+    ):
+        _check_migration(target, marker, profile)
     pdg = facts.authority["source"] == "pdg" or doc.get("integrations", {}).get("pdg", {}).get(
         "publishing"
     )
@@ -178,9 +211,9 @@ def _read(target: Path) -> ProjectSettings:
         if not lock.get("asset_rendering"):
             raise SettingsError("missing delivery resources")
     # A retained legacy installation still governs a partial migration.
-    if marker is not None:
+    if marker is not None and not delivery:
         return legacy
-    return ProjectSettings(facts, profile=profile, lock=lock)
+    return ProjectSettings(facts, marker=marker, profile=profile, lock=lock)
 
 
 def project_settings(

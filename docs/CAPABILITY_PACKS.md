@@ -2,6 +2,30 @@
 
 `govkit pack` resolves desired capabilities to explicitly available packs, previews owned file operations, and pins a portable resource closure. It uses the existing bundled extension distribution and explicit local pack directories. Preview, apply, verification, and check execution perform no registry or release lookup.
 
+## Start from a preset
+
+[Choose a preset](GUIDED_SETUP.md#install-the-full-bundle-directly) to preview and install
+a versioned starter profile, resolution, lock, pinned resources in `.govkit/packs/`,
+native guidance, editable contracts and inactive CI templates together.
+
+| Selection | Additional packs |
+|---|---|
+| `spec-driven@1` | `application-governance`, `architecture-contracts`, `gherkin-delivery`, `agent-governance` and `delivery-assurance` |
+| `genai@1` | Everything above plus `llm-evaluation`, `genai-operations` and, for API and CLI, `llm-application` |
+| `--agent-architecture` | `skill-oriented-agent-architecture` for API and CLI projects that run governed skills |
+| `--pdg` or `--pdg-authority` | One `pdg-integration` pack with the selected reporting or authority templates |
+
+The GenAI default provides an optional exact-match evaluator. A pre-existing
+required exact-match check stays required. Verify installed contract roots
+with `govkit extension list --installed --target .`. A verified lock confirms
+resources. Check repository conformance and CI enforcement separately.
+
+Adding a preset capability requires review. Reapplying a smaller selection
+retains existing capabilities. `govkit upgrade --target .` refreshes the
+accepted profile without choosing a new preset. Keep explicit pins, approved
+sources and project checks when [editing a profile](DECLARATIVE_PROFILES.md#change-an-accepted-profile).
+An existing marker needs [migration review](LEGACY_MIGRATION.md).
+
 ## Select, preview, install
 
 Author or review the project's [declarative profile](DECLARATIVE_PROFILES.md), then save it with `govkit profile apply` or edit `.govkit/profile.yaml` directly. The profile remains project-owned policy. Pack apply requires that the previewed profile matches the accepted target profile.
@@ -166,10 +190,10 @@ govkit calibrate --target .
 ```
 
 - It writes `.govkit/skill_context.yaml` from the profile: the docs area of the project type, the CI provider, the stack, and `llm: true` when the profile selects `llm-evaluation` (ADR 0050).
-- It writes nothing else. There is no checklist on this route, and installed skills are not rendered again.
+- A minimal profile writes only the context. Delivery presets also support the guided calibration decisions or a checklist with `--non-interactive`. The lock stays unchanged.
 - The architecture style, the source root and the PII keywords are detected as in a level install, and a team's edits to them are kept on the next run.
-- `authority` is `none`: a profile has no authority field yet.
-- With a marker the command behaves as before and does not read the profile.
+- `authority.source` defaults to `none`. Only an explicit `pdg` selection enables authority. Reporting alone leaves it off.
+- A legacy marker keeps the existing review process. Mixed installations must agree with the recorded migration before use.
 
 A project that also has a level install:
 

@@ -1,6 +1,6 @@
 # Pack-based presets and the AIPOS feature handoff
 
-**Implementation plan · Increment 2 verified through pack services · Public installer unchanged**
+**Implementation plan · Four increments implemented · Release review pending**
 
 **Baseline** · GovKit 0.26.0, [PR #367](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/367)
 
@@ -230,7 +230,7 @@ Start only after the [shared contract checks](#evidence-required-before-incremen
 ### 1. Capture parity and agree on the inputs
 
 - [x] Record the 0.26.0 wheel's Level 4 and 5 selections and observable outcomes. Extend [legacy resolution tests](../tests/test_legacy_resolution.py) with independent expectations for files, rule content, starters, skills, CI templates, checks and command results. Identify intentional differences such as replacing the marker.
-- [x] Define versioned preset selections, starter policy text, explicit automation semantics, allowed combinations and file ownership. Exercise resolution in memory through [preset selection](../cli/apply_preset.py) and [pack resolution](../cli/pack_resolution.py). Preserve custom profiles and capability independence.
+- [x] Define versioned preset selections, starter policy text, explicit automation semantics, allowed combinations and file ownership. Exercise resolution in memory through [preset selection](../cli/preset_selection.py) and [pack resolution](../cli/pack_resolution.py). Preserve custom profiles and capability independence.
 - [x] Compare both presets on every shared project type, stack, agent and CI provider. Assert that `genai` retains every `spec-driven` capability, required check, skill and applicable gate. Verify the [seven shared checks and five additional checks](decisions/0029-feature-artifact-checks.md) by identifier.
 - [x] Specify the two PDG flags, profile defaults and compatibility rules. Cover all four [flag combinations](#optional-pdg-integration) on each preset. Fail incompatible inputs before writing. Prove `--detect` is read-only and makes no network requests.
 
@@ -264,12 +264,14 @@ Start only after the [shared contract checks](#evidence-required-before-incremen
 
 ### 4. Switch entry points and publish guidance
 
-- [ ] Route [`apply`](../cli/cmd_apply.py) through the verified pack path. Have [`govkit-setup`](../cli/bootstrap/govkit-setup/SKILL.md) show the same preview and explain how GenAI extends the full spec-driven workflow. Identify the included model contracts and offer the optional agent architecture pack when applicable. Obtain approval and verify the result. `govkit setup` still installs only that skill. Retain manual profile selection.
-- [ ] Expose both flags in `apply --help` for both presets. Have the setup skill ask separately about reporting and authority, pass only the approved flags and show the remaining CI steps. Include the [README examples](#optional-readme-section-for-teams-using-the-pdg) and update the command and CI guides.
-- [ ] Implement the [transition rules](#existing-projects-and-rollback). Prove rollback, retained customizations and enforcement before retiring any marker dependency for a migrated project.
-- [ ] Revise the [README](../README.md), [guided setup](../docs/GUIDED_SETUP.md), [delivery workflows](../docs/DELIVERY_WORKFLOWS.md), request guide, command reference, pack and migration guides, and changelog together. Keep relative links correct when moving the draft into the README. Replace marker-only assertions in [README tests](../tests/test_guided_readme.py) and [wheel setup smoke tests](../tests/wheel_setup_smoke.py) while retaining separate legacy coverage.
+- [x] Route [`apply`](../cli/cmd_apply.py) through the verified pack path. Have [`govkit-setup`](../cli/bootstrap/govkit-setup/SKILL.md) show the same preview and explain how GenAI extends the full spec-driven workflow. Identify the included model contracts and offer the optional agent architecture pack when applicable. Obtain approval and verify the result. `govkit setup` still installs only that skill. Retain manual profile selection.
+- [x] Expose both flags in `apply --help` for both presets. Have the setup skill ask separately about reporting and authority, pass only the approved flags and show the remaining CI steps. Include the [README examples](#optional-readme-section-for-teams-using-the-pdg) and update the command and CI guides.
+- [x] Implement the [transition rules](#existing-projects-and-rollback). Prove rollback, retained customizations and enforcement before retiring any marker dependency for a migrated project.
+- [x] Revise the [README](../README.md), [guided setup](../docs/GUIDED_SETUP.md), [delivery workflows](../docs/DELIVERY_WORKFLOWS.md), request guide, command reference, pack and migration guides, and changelog together. Keep relative links correct when moving the draft into the README. Replace marker-only assertions in [README tests](../tests/test_guided_readme.py) and [wheel setup smoke tests](../tests/wheel_setup_smoke.py) while retaining separate legacy coverage.
 
 **Exit** · Direct and guided paths produce equivalent accepted profiles and effective installations. The published examples run against an isolated wheel. No user needs a level, setup skill or handwritten YAML to start a new preset installation.
+
+**Increment 4 record** · [Direct and guided setup](../docs/GUIDED_SETUP.md) now use the same versioned selection and offline installer. `--expected-digest` binds approval to a fully specified preview. `--agent-architecture` opts an API or CLI into the additional contract. Reviewed [preset migration](../docs/LEGACY_MIGRATION.md#review-a-full-preset-migration) retains existing native guidance and legacy controls. See [verification and remaining rollout work](PRESET_PARITY.md#increment-4-public-installation-and-migration).
 
 ## Existing projects and rollback
 

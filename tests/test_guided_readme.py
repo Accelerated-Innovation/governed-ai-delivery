@@ -54,9 +54,7 @@ def test_readme_routes_to_moved_references():
 
 
 @pytest.mark.parametrize("existing", [False, True])
-def test_first_readme_setup_command_is_self_contained(
-    tmp_path, monkeypatch, capsys, existing
-):
+def test_first_readme_setup_command_is_self_contained(tmp_path, monkeypatch, capsys, existing):
     text = README.read_text(encoding="utf-8")
     commands = [
         line
@@ -81,7 +79,13 @@ def test_first_readme_setup_command_is_self_contained(
 def test_direct_readme_install_needs_no_setup_skill(tmp_path, monkeypatch, capsys):
     text = README.read_text(encoding="utf-8")
     blocks = re.findall(r"```bash\n(.*?)\n```", text, re.S)
-    direct, explicit = [shlex.split(b) for b in blocks if b.startswith("govkit apply --agent")]
+    direct, model, explicit, component = [
+        shlex.split(b) for b in blocks if b.startswith("govkit apply --agent")
+    ]
+    assert model[-1] == "genai"
+    assert component[-2:] == ["--target", "apps/api"]
+    assert text.index("aipos-feature-create") < text.index("python -m pip install")
+    assert "aipos-feature-refine" in text and "govkit-request-planning" not in text
     assert direct == ["govkit", "apply", "--agent", "codex", "--preset", "spec-driven"]
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr("sys.argv", [*direct, "--detect"])
@@ -90,7 +94,10 @@ def test_direct_readme_install_needs_no_setup_skill(tmp_path, monkeypatch, capsy
     assert not list(tmp_path.iterdir())
     monkeypatch.setattr("sys.argv", explicit)
     main()
-    assert (tmp_path / ".govkit/marker.json").is_file()
+    assert not (tmp_path / ".govkit/marker.json").exists()
     assert (tmp_path / "GOVKIT_SETUP_REVIEW.md").is_file()
-    assert not (tmp_path / ".govkit/profile.yaml").exists()
+    assert (tmp_path / ".govkit/profile.yaml").exists()
+    assert (tmp_path / ".govkit/packs").is_dir()
+    monkeypatch.setattr("sys.argv", ["govkit", "pack", "verify"])
+    main()
     assert not list(tmp_path.rglob("govkit-setup/SKILL.md"))

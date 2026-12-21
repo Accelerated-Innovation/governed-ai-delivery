@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 
 from . import paths, version
 from .agent_layout import AGENT_LAYOUTS
-from .apply_preset import PRESET_LEVELS, Preset, resolve_preset
+from .apply_preset import apply_preset
 from .compat import is_ui_type, validate_level_type
 from .install_common import (
     copy_governed_or_shared,
@@ -108,7 +108,6 @@ def _ensure_features_dir(target: Path, level: str) -> None:
 def _apply_variant_install(
     target: Path, args: argparse.Namespace, manifest: dict, agent_dir: Path,
     prior_applied_at: str | None, force: bool, baseline: str,
-    preset: Preset | None = None,
 ) -> tuple[dict, RepoProfile | None]:
     """Variant-based manifest path (new format used by all 3 production agents).
 
@@ -116,15 +115,12 @@ def _apply_variant_install(
     `post_install_finalize` and skip one marker read + one repo-tree walk.
     """
     print(f"\nApplying govkit agent '{args.agent}' to {target}\n")
-    selection = argparse.Namespace(**vars(preset)) if preset else args
-    options = resolve_options(manifest, selection)
+    options = resolve_options(manifest, args)
     validate_level_type(options.get("level"), options.get("type"))
     level = options.get("level", "3")
 
     stack_meta, stack_assumption, options, profile = apply_stack_overlay(
-        target, getattr(selection, "stack", None), options, prior_applied_at, force,
-        profile=preset.profile if preset else None,
-        stack_detected=preset.stack_detected if preset else False,
+        target, getattr(args, "stack", None), options, prior_applied_at, force,
     )
 
     print(f"\n  Configuration: {options}\n")
@@ -184,12 +180,24 @@ def cmd_apply(args: argparse.Namespace) -> None:
     if args.target is None and not name:
         print("Error: --target is required without --preset.", file=sys.stderr)
         sys.exit(2)
-    target = Path(args.target or ".").resolve()
+    if not name and any(
+        getattr(args, key, None)
+        for key in ("pdg", "pdg_authority", "agent_architecture", "expected_digest")
+    ):
+        print(
+            "Error: PDG, agent architecture and preview digest options require --preset.",
+            file=sys.stderr,
+        )
+        sys.exit(2)
+    target = Path(args.target or ".")
+    if name and target.is_symlink():
+        print("Error: choose the real project directory instead of a symlink.", file=sys.stderr)
+        sys.exit(1)
+    target = target.resolve()
     if not target.is_dir():
         print(f"Error: target directory '{target}' does not exist.")
         sys.exit(1)
 
-    preset = None
     if not name and getattr(args, "detect", False):
         _cmd_apply_detect_dry_run(target, args)
         return
@@ -200,20 +208,27 @@ def cmd_apply(args: argparse.Namespace) -> None:
     manifest = load_manifest(args.agent)
     if name:
         try:
-            preset = resolve_preset(target, args, manifest)
+            apply_preset(target, args, manifest)
         except (KeyboardInterrupt, EOFError):
             print("\nCancelled. No files written.", file=sys.stderr)
             sys.exit(1)
         except (ValueError, OSError) as exc:
             print(f"Error: {exc}", file=sys.stderr)
             sys.exit(1)
-        if preset is None:
-            return
+        return
 
-    # Every install is level-based, including the first one, which has no
-    # marker yet to trigger the notice on read. A --detect dry run is not.
-    warn_legacy_deprecation()
+    from .project_settings import has_profile_state, project_settings
+
+    # Preserve the ADR 0048 recovery message before attempting full replay.
     stop_on_unreadable_pack_lock(target)
+    if has_profile_state(target):
+        try:
+            if project_settings(target).delivery:
+                raise ValueError("Use govkit upgrade for an accepted delivery profile.")
+        except ValueError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            sys.exit(1)
+    warn_legacy_deprecation()
 
     agent_dir = paths.AGENTS_DIR / args.agent
 
@@ -228,20 +243,28 @@ def cmd_apply(args: argparse.Namespace) -> None:
     # agents; the flat path is retained for custom agents on the old layout.
     if "variants" in manifest:
         marker, profile = _apply_variant_install(
-            target, args, manifest, agent_dir, prior_applied_at, force, baseline, preset,
+            target,
+            args,
+            manifest,
+            agent_dir,
+            prior_applied_at,
+            force,
+            baseline,
         )
     else:
         marker, profile = _apply_legacy_install(
-            target, args, manifest, agent_dir, prior_applied_at, force, baseline,
+            target,
+            args,
+            manifest,
+            agent_dir,
+            prior_applied_at,
+            force,
+            baseline,
         )
 
     post_install_finalize(target, args.agent, marker=marker, profile=profile)
 
     print(f"\nDone. '{args.agent}' spec kit applied to {target}")
-    if preset:
-        print("Next, review GOVKIT_SETUP_REVIEW.md and run govkit calibrate --target . "
-              "from the project directory before starting a feature.")
-        return
     print("\nNext step: add your first feature package.")
     print("  govkit init <feature-name> --target <target>   # scaffold from a starter template")
     print("  or drop a feature folder manually into features/")
@@ -253,28 +276,60 @@ def register(subparsers) -> None:
     p.add_argument("--agent", required=True, help="Agent name (e.g. codex, claude-code, copilot)")
     p.add_argument("--target", help=paths.TARGET_HELP + " (defaults to . with --preset)")
     bundle = p.add_mutually_exclusive_group()
-    bundle.add_argument("--preset", choices=sorted(PRESET_LEVELS),
-                        help="Install the full spec-driven bundle. Review detected choices "
-                             "in a terminal or supply all applicable flags to install directly.")
-    bundle.add_argument("--level", choices=["3", "4", "5"], default=None,
-                        help="Maturity level (prompted without --preset)")
-    p.add_argument("--type", choices=["api", "cli", "ui-react", "ui-angular", "ui-nextjs", "data"], default=None,
-                   help="Project type (default: prompted)")
-    p.add_argument("--ci", choices=["github", "azure"], default=None,
-                   help="CI platform (default: prompted)")
+    bundle.add_argument(
+        "--preset",
+        choices=["spec-driven", "genai"],
+        help="Install spec-driven delivery packs. GenAI includes the full workflow plus model evaluation and guardrails.",
+    )
     p.add_argument(
-        "--stack", default=None,
+        "--pdg",
+        action="store_true",
+        help="Prepare PDG baseline and verification reporting templates for either preset.",
+    )
+    p.add_argument(
+        "--pdg-authority",
+        action="store_true",
+        help="Prepare the independent PDG authority gate for either preset.",
+    )
+    p.add_argument(
+        "--agent-architecture",
+        action="store_true",
+        help="Also select skill-oriented-agent-architecture for an API or CLI.",
+    )
+    p.add_argument(
+        "--expected-digest", help="Approve the exact fully specified --preset --detect preview."
+    )
+    bundle.add_argument(
+        "--level",
+        choices=["3", "4", "5"],
+        default=None,
+        help="Maturity level (prompted without --preset)",
+    )
+    p.add_argument(
+        "--type",
+        choices=["api", "cli", "ui-react", "ui-angular", "ui-nextjs", "data"],
+        default=None,
+        help="Project type (default: prompted)",
+    )
+    p.add_argument(
+        "--ci", choices=["github", "azure"], default=None, help="CI platform (default: prompted)"
+    )
+    p.add_argument(
+        "--stack",
+        default=None,
         help="Stack overlay id (--preset detects or asks. Level defaults: python-fastapi for api/cli, "
-             "python-dbt for data). Run `govkit stack list` to see available stacks.",
+        "python-dbt for data). Run `govkit stack list` to see available stacks.",
     )
     p.add_argument(
-        "--detect", action="store_true",
+        "--detect",
+        action="store_true",
         help="Dry-run: run repo inference, print the proposed config, and exit "
-             "without writing anything to the target",
+        "without writing anything to the target",
     )
     p.add_argument(
-        "--force", action="store_true",
-        help="Override edit-protection and overwrite user-edited governed/shared "
-             "docs (those carrying a govkit:editable header)",
+        "--force",
+        action="store_true",
+        help="Legacy only. Override edit-protection and overwrite user-edited governed/shared "
+        "docs (those carrying a govkit:editable header)",
     )
     p.set_defaults(func=cmd_apply)

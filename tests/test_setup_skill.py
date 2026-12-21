@@ -21,9 +21,7 @@ def test_setup_identity_is_independent_of_any_pack():
     assert metadata["name"] == SKILL.parent.name == "govkit-setup"
     assert metadata["description"]
     assert not any(
-        skill.install_as == SKILL.parent.name
-        for pack in bundled_catalog()
-        for skill in pack.skills
+        skill.install_as == SKILL.parent.name for pack in bundled_catalog() for skill in pack.skills
     )
 
 
@@ -35,12 +33,14 @@ def test_skill_hands_full_bundle_to_apply_after_preview(tmp_path, monkeypatch, c
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr("sys.argv", preview)
     main()
-    assert "No files written" in capsys.readouterr().out
+    output = capsys.readouterr().out
+    assert "No files written" in output
     assert not list(tmp_path.iterdir())
-    monkeypatch.setattr("sys.argv", preview[:-1])
+    digest = re.search(r"Preview digest: ([a-f0-9]{64})", output)[1]
+    monkeypatch.setattr("sys.argv", [*preview[:-1], "--expected-digest", digest])
     main()
-    assert json.loads((tmp_path / ".govkit/marker.json").read_text())["level"] == "4"
-    assert not (tmp_path / ".govkit/pack-lock.json").exists()
+    assert not (tmp_path / ".govkit/marker.json").exists()
+    assert (tmp_path / ".govkit/pack-lock.json").exists()
 
 
 @pytest.fixture
@@ -97,9 +97,7 @@ def test_review_then_apply_example(tmp_path, monkeypatch, recipe, agent, existin
     assert snapshot(tmp_path / "repo") == before  # Decline here, nothing to undo.
     assert not (target / ".govkit").exists()
     if not existing:
-        (target / "GOVKIT_POLICY.md").write_text(
-            "Agree acceptance criteria before coding."
-        )
+        (target / "GOVKIT_POLICY.md").write_text("Agree acceptance criteria before coding.")
     assert (run(1, proposal), run(2, proposal)) == (metadata, packs)
     assert run(3, proposal)["applied"]
     assert not (target / ".govkit/pack-lock.json").exists()
@@ -115,9 +113,7 @@ def test_review_then_apply_example(tmp_path, monkeypatch, recipe, agent, existin
     assert not (target / ".github/workflows").exists()
 
 
-def test_unavailable_check_and_external_replacement_stop_the_recipe(
-    tmp_path, monkeypatch, recipe
-):
+def test_unavailable_check_and_external_replacement_stop_the_recipe(tmp_path, monkeypatch, recipe):
     profile, run = recipe
     target = tmp_path / "existing"
     target.mkdir()

@@ -7,7 +7,7 @@ an empty directory or an existing codebase, start with [guided setup](GUIDED_SET
 
 | I want to… | Start here |
 |---|---|
-| Install the full spec-driven workflow directly | [CLI preset](GUIDED_SETUP.md#install-the-full-bundle-directly) |
+| Install spec-driven or GenAI delivery directly | [CLI presets](GUIDED_SETUP.md#install-the-full-bundle-directly) |
 | Get help choosing and reviewing a configuration | [Guided setup](GUIDED_SETUP.md#install-one-skill) |
 | Write my own profile or try a check that passes and fails | [Manual setup](CAPABILITY_ONBOARDING.md) |
 | Inspect an existing codebase without changing it | [Repository discovery](BROWNFIELD_DISCOVERY.md) |
@@ -17,6 +17,7 @@ an empty directory or an existing codebase, start with [guided setup](GUIDED_SET
 
 ## Plan and check a change
 
+- [Bring a reviewed AIPOS feature into delivery](DELIVERY_WORKFLOWS.md#bring-a-reviewed-feature).
 - [Request workflows](REQUEST_WORKFLOWS.md) cover bugs, enhancements, refactors and features.
 - [Architecture experiments](ARCHITECTURE_EXPERIMENTS.md) help resolve uncertain design choices.
 - [Cross-repository features](CROSS_REPO_FEATURES.md) and [repository scope](REPO_SCOPE_ANALYSIS_GUIDANCE.md) clarify ownership.

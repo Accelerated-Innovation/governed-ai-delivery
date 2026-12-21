@@ -9,187 +9,112 @@
 plan a change against your team’s rules, identify what needs testing and flag
 decisions that still need a person.
 
-Start in an empty project or use the code, standards and tests you already have.
-Python 3.11+ runs the CLI on your development machine. Your project can use any language.
+**Creating or refining a feature?** Product managers can use the [AIPOS plugin and its supported hosts](https://github.com/Accelerated-Innovation/aipos-plugins#install) without installing GovKit.
 
-[Quickstart](#quickstart) · [Capabilities](#choose-what-you-need) · [Existing installations](#existing-installations) · [All guides](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/README.md)
+- **Create** — “Use aipos-feature-create to draft the rules and examples for cancelling an order before it ships.”
+- **Refine** — “Use aipos-feature-refine to review our draft with Product, QA and Engineering. What if the order ships while cancellation is pending?”
+
+Share the reviewed package with Engineering. One `eval_criteria.yaml` can describe deterministic tests and probabilistic evaluations. [Follow the handoff](docs/DELIVERY_WORKFLOWS.md#bring-a-reviewed-feature).
+
+**Setting up a repository?** Choose `spec-driven` for delivery from reviewed specifications. Choose `genai` for the same workflow plus model evaluation and guardrails.
+
+[Quickstart](#quickstart) · [Optional guided setup](#get-setup-guidance) · [Existing installations](#existing-installations) · [All guides](docs/README.md)
 
 ## Quickstart
 
-Open a terminal in your project directory with a Python 3.11+ environment active.
-An empty directory works. In a [monorepo](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/MONOREPO_PATTERN.md),
-start in the app or service you want to configure.
+**These pack-based commands target GovKit 0.27.0 (unreleased).** Check `govkit --version` and `govkit apply --help` for `genai`. Until publication, use a wheel built from this branch or the [0.26.0 instructions](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/62929742f6375b0560536f47d060bdf9ab55b3c4/README.md).
+
+For the published CLI, use Python 3.11+ in an empty project or existing service.
 
 ```bash
-pip install govkit
+python -m pip install govkit
 govkit --help
 ```
 
-Choose one starting point. Examples use Codex. For Claude Code use `--agent claude-code`,
-and for GitHub Copilot use `--agent copilot`.
+Choose **one** command. Use `--agent codex`, `--agent claude-code` or `--agent copilot`. Both presets work without a setup skill or a handwritten profile.
 
-| Your goal | Start here |
-|---|---|
-| Install the full spec-driven workflow | [Use the CLI directly](#install-the-spec-driven-bundle). No setup skill needed. |
-| Get help deciding which rules and capabilities fit | [Ask your coding agent](#get-setup-guidance). The skill explains choices and asks for approval. |
-| Choose individual capabilities yourself | [Write a profile and install packs](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/CAPABILITY_ONBOARDING.md). |
-
-### Install the spec-driven bundle
-
-The `spec-driven` preset requires **govkit 0.26.0 or newer**. Check
-`govkit --version`. If you have an older version, run `python -m pip install --upgrade govkit`
-or use the [equivalent Level 4 command](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/LEGACY_INSTALLATION.md#choose-your-options).
+**Spec-driven delivery**
 
 ```bash
 govkit apply --agent codex --preset spec-driven
 ```
 
-In a **new project**, the CLI asks for project type, applicable stack and CI
-provider. In an **existing codebase**, it proposes detected values and asks
-about missing or ambiguous choices. Confirm before installation. Append
-`--detect` to see the proposed configuration without writing files.
-
-For automation, supply all applicable flags. **This installs immediately.**
+**GenAI delivery**
 
 ```bash
-govkit apply --agent codex --preset spec-driven --type api --stack python-fastapi --ci github
+govkit apply --agent codex --preset genai
 ```
 
-For a standalone UI, choose `ui-react`, `ui-angular` or `ui-nextjs` with
-`--type` and omit `--stack`. Use `--target apps/api` to select one component.
+For API and CLI projects, `genai` includes `llm-application`. Add `--agent-architecture` for `skill-oriented-agent-architecture` if the application runs governed skills. For data projects use `spec-driven`. Standalone UIs omit `--stack`.
 
-You get agent rules, planning skills, architecture contracts, a `features/`
-workspace and CI templates. Review `GOVKIT_SETUP_REVIEW.md` and run
-`govkit calibrate --target .` to adapt the defaults. Then
-[start your first feature](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/DELIVERY_WORKFLOWS.md#the-feature-lifecycle).
-Connect the CI templates separately.
+In a new project, choose the project type, stack and CI provider. In an existing project, review detected values. Add `--detect` for a read-only preview. The CLI asks before installing prompted or detected choices.
+
+### Connect the Product Definition Graph (optional)
+
+Both presets work offline. Choose reporting, authority checks or both.
+
+| Goal | Example command |
+|---|---|
+| Report results | `govkit apply --agent codex --preset spec-driven --pdg` |
+| Check authority | `govkit apply --agent codex --preset genai --pdg-authority` |
+| Prepare both for spec-driven delivery | `govkit apply --agent codex --preset spec-driven --pdg --pdg-authority` |
+| Prepare both for GenAI delivery | `govkit apply --agent codex --preset genai --pdg --pdg-authority` |
+
+Review `GOVKIT_SETUP_REVIEW.md` and connect the selected jobs to GitHub Actions or Azure Pipelines. Configure the repository identity and endpoint in CI. Reporting needs a test command, a publishing identity and an accepted `baseline/*` tag. Authority checks need a separate read-only token and a required, protected gate. Keep credentials in CI.
+
+[Publish a baseline](docs/BASELINE_PUBLISH.md#in-ci) · [Report verification results](docs/VERIFICATION_RUN.md#in-ci) · [Configure the authority gate](ci/README.md#the-pdg-authority-gate-holds-a-credential-so-who-can-edit-it-matters)
+
+### Supply the choices yourself
+
+A fully specified, conflict-free command installs immediately and accepts the [versioned starter policy](docs/GUIDED_SETUP.md#install-the-full-bundle-directly). For a new FastAPI service, run
+
+```bash
+govkit apply --agent claude-code --preset spec-driven --type api --stack python-fastapi --ci github
+```
+
+For an existing [monorepo component](docs/MONOREPO_PATTERN.md), run from the parent directory and continue inside `apps/api`.
+
+```bash
+govkit apply --agent codex --preset genai --target apps/api
+```
+
+### Verify the installation
+
+```bash
+govkit pack verify
+govkit calibrate --target .
+```
+
+Look for **Pack resources verified.** Under `.govkit/`, review `profile.yaml`, `resolution.json`, `pack-lock.json` and `packs/`. Commit the agreed configuration and resources together with the agent rules, skills and project files. Use `GOVKIT_SETUP_REVIEW.md` to review preserved edits and connect the inactive `ci/` templates separately. Tests and evaluations still need to run.
 
 ### Get setup guidance
 
-Install the optional setup skill with govkit 0.25.0 or newer. For help with
-the spec-driven preset, use 0.26.0 or newer. Add `--preview` to see where
-the skill would go.
+For help choosing a preset or reviewing team policy, install just the optional skill.
 
 ```bash
 govkit setup --agent codex
 ```
 
-Already installed the 0.25.0 skill? [Refresh your project copy](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/GUIDED_SETUP.md#refresh-or-remove-the-setup-skill)
-to get the new preset guidance. Open the same directory in your coding agent
-and send the prompt printed by the CLI.
-
 > Use the govkit-setup skill to configure this project. Explain your recommendations and show me the changes before applying them.
 
-**Starting a new project?** Tell the agent what you’re building and what a
-finished change should include. For example, “We’re building an orders API.
-Agree on acceptance criteria before coding. Cover new behavior with tests.”
-The agent can draft your first policy and offer architecture templates.
-You can leave the framework and CI provider undecided.
+After approval the skill uses the same CLI. [Guided setup and recovery](docs/GUIDED_SETUP.md) · [Choose individual capabilities](docs/CAPABILITY_ONBOARDING.md) · [Pack catalog](docs/CAPABILITY_PACKS.md)
 
-**Using an existing project?** The agent looks for documentation, tests and CI
-settings. Confirm which sources your team follows today. For example, “Use
-CONTRIBUTING.md, keep our existing architecture documents and preserve all
-required checks.” The agent can reuse that file directly.
+## Start delivery
 
-The skill helps you decide what to adopt. For the full bundle it uses the
-same `govkit apply` command after your approval. For individual capabilities
-it prepares a profile and previews the selected packs.
+**I already have a feature package.** Bring it into `features/<key>/`. Preserve the reviewed files, check readiness and follow the [delivery workflow](docs/DELIVERY_WORKFLOWS.md#bring-a-reviewed-feature). Skip `govkit init` for this folder.
 
-### Verify a profile and packs
-
-The agent shows the policy, requested capabilities, required checks and files
-that would change. Review the preview before you approve installation.
-
-If you installed packs, check them from the same directory.
+**Start an empty feature folder.** For a new feature, run
 
 ```bash
-govkit pack verify
+govkit init cancel-order --target .
 ```
 
-Look for **Pack resources verified.** Review any additional project-file
-messages. Verification checks the installed packs against their lock.
-Tests, evaluations and CI checks run separately.
-
-[Setup help and recovery](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/GUIDED_SETUP.md) · [How profiles work](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/DECLARATIVE_PROFILES.md)
-
-## Try your first request
-
-If you selected application governance, your agent now has
-`govkit-application-governance` and `govkit-request-planning`.
-Try one of these prompts.
-
-**New project**
-
-> Use govkit-request-planning to plan our first endpoint for creating an order. Propose acceptance criteria and ask me about the decisions we still need to make.
-
-**Existing project**
-
-> Use govkit-request-planning to plan a clearer error message for invalid input. Identify the rules and tests that apply. Leave the code unchanged.
-
-Look for a proposed scope, acceptance criteria, checks to run and open questions.
-[Request workflows](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/REQUEST_WORKFLOWS.md)
-explain how the plan changes for a defect, small enhancement or larger feature.
-
-## Choose what you need
-
-A **profile** records your choices and the policy sources you accept.
-A **pack** supplies the files, skills or checks for a capability.
-Choose capabilities independently and add others later.
-
-| I want to… | Capability | What it provides |
-|---|---|---|
-| Plan changes using team rules | `application-governance` | Agent guidance and request planning |
-| Establish architecture standards | `architecture-contracts` | Editable documents, templates and schemas for the chosen project type and stack |
-| Develop features from acceptance scenarios | `gherkin-delivery` | Gherkin guidance and project-specific planning skills |
-| Evaluate model outputs | `llm-evaluation` | An exact-match check for supplied results and guidance on using it |
-
-For example, a service with established architecture documents can start with
-application governance alone. A new service can add architecture contracts
-when the team wants templates. Review those documents before adopting them as policy.
-
-Use `govkit pack list` to see the installed CLI’s catalog.
-[Explore capability packs](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/CAPABILITY_PACKS.md)
-
-## What changed in my project?
-
-The spec-driven bundle records its settings in `.govkit/marker.json`.
-For a profile-based installation, review these files instead.
-
-| Location | Purpose |
-|---|---|
-| `.govkit/profile.yaml` | Your project’s accepted configuration |
-| `.govkit/resolution.json` | How govkit resolved those selections |
-| `.govkit/pack-lock.json` and `.govkit/packs/` | Pinned versions, ownership and local pack contents |
-| Your agent’s skills directory | The standalone setup skill and any skills supplied by selected packs |
-| `docs/` and `governance/` | Project documents and schemas when selected |
-
-Review the diff, including new files. Commit the accepted policy, profile,
-resolution, lock, pinned resources, installed pack skills and chosen project files
-together so teammates can reproduce the setup. The standalone setup skill is
-optional after installation.
-
-## Where to go next
-
-| Task | Guide |
-|---|---|
-| Inspect an unfamiliar repository without writing files | [Discovery](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/BROWNFIELD_DISCOVERY.md) |
-| Bring your own profile or work without an agent | [Manual setup](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/CAPABILITY_ONBOARDING.md) |
-| Review architecture and evaluation templates | [Architecture reference](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/ARCHITECTURE_REFERENCE.md) |
-| Check a change against project requirements | [Change conformance](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/CHANGE_CONFORMANCE.md) |
-| Introduce checks in GitHub Actions or Azure Pipelines | [CI integration](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/PIPELINE_GENERATION.md) |
-| Review updates to installed resources | [Maintenance](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/MAINTENANCE_ASSESSMENT.md) |
-| Look up a command or troubleshoot a failure | [Commands](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/COMMANDS.md) · [Troubleshooting](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/TROUBLESHOOTING.md) |
+For a GenAI cancellation service, write a Gherkin scenario that blocks cancellation after shipping. Test that the order stays shipped. Separately measure how often the model correctly explains the refusal on reviewed examples. [Record both criteria and verify each result](docs/SHARED_EVALUATION.md).
 
 ## Existing installations
 
-**Already have a profile?** Ask the setup skill to review it. If you change
-capabilities, review both previews before updating the installed packs.
-[Change an accepted profile](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/DECLARATIVE_PROFILES.md#change-an-accepted-profile)
-
-**Have a `.govkit/marker.json` or a flat `.govkit` file?** Your level-based
-installation is still supported. Start with the
-[migration preview and rollback guide](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/LEGACY_MIGRATION.md)
-or keep using the [legacy installer](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/LEGACY_INSTALLATION.md).
+- **Verified profile and packs** — `govkit upgrade --target .` refreshes the accepted selection. [Review profile changes](docs/DECLARATIVE_PROFILES.md#change-an-accepted-profile) to change requirements.
+- **Legacy marker** — GovKit 0.26.0’s `spec-driven` created a Level 4 marker. `govkit upgrade --target .` keeps the legacy installation. To review migration, use `govkit migrate preview --preset spec-driven` for Level 4 or `govkit migrate preview --preset genai` for Level 5. [Review migration and rollback](docs/LEGACY_MIGRATION.md) before making changes.
 
 <details>
 <summary>Deprecation schedule for level-based installations</summary>
