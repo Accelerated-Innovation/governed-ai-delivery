@@ -99,8 +99,23 @@ def cmd_unapply(args: argparse.Namespace) -> None:
 def register(subparsers) -> None:
     parser = subparsers.add_parser(
         "unapply",
-        help="Preview or remove a pack-based installation",
-        description="Preview by default. Use --execute after review. Project templates are kept by default.",
+        help="Preview or remove GovKit from one project, keeping templates by default",
+        description=(
+            "Preview the whole pack-based installation or standalone setup skill.\n"
+            "Restore verified agent edits and keep project templates by default.\n"
+            "Legacy and migrated installations require separate migration guidance."
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=(
+            "Examples\n"
+            "  govkit unapply --target apps/api          Preview one component\n"
+            "  govkit unapply --execute                  Review and confirm in a terminal\n"
+            "  govkit unapply --include-templates        Preview cleanup now or later\n"
+            "  govkit unapply --forget-templates         Preview giving up future cleanup\n\n"
+            "For automation, review --json and repeat the same target and mode with\n"
+            "--execute --expected-digest DIGEST. An earlier approval expires on drift.\n"
+            "Resolve CI dependencies first. This command leaves the Python CLI installed."
+        ),
         allow_abbrev=False,
     )
     parser.add_argument("--target", default=".", help=paths.TARGET_HELP)
@@ -110,7 +125,7 @@ def register(subparsers) -> None:
         dest="mode",
         action="store_const",
         const="include-templates",
-        help="Include verified, untouched templates in removal",
+        help="Remove eligible untouched templates now or after default removal",
     )
     modes.add_argument(
         "--forget-templates",

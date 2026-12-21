@@ -165,7 +165,7 @@ remove a requirement simply to obtain a successful preview.
 ### Apply the reviewed selection
 
 After accepting the proposal, run the following command to save the profile and
-generated resolution. GovKit records their origin in `.govkit/installation.json`.
+generated resolution. Keep `.govkit/installation.json` with the accepted files when present. It records their origin for [reviewed removal](UNAPPLY.md).
 
 <!-- example: profile-apply -->
 ```bash

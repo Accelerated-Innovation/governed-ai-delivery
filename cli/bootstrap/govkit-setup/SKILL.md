@@ -1,6 +1,6 @@
 ---
 name: govkit-setup
-description: Help choose and configure govkit in a new or existing project, install the spec-driven or genai preset, review a governance profile, or add capabilities. Use for setup and migration guidance. Leave routine feature work to the project's delivery skills.
+description: Help choose and configure govkit in a new or existing project, install the spec-driven or genai preset, review a governance profile, or add capabilities. Use for setup, migration and safe removal guidance. Leave routine feature work to the project's delivery skills.
 ---
 
 # Set up govkit
@@ -21,6 +21,13 @@ to activate the environment containing govkit or install a compatible release.
 
 Check the metadata paths below without following links or modifying files.
 Stop on unsafe paths, unreadable state or an ambiguous target.
+
+If `.govkit-unapply-recovery.json` exists, stop. Ask the developer to
+[reconcile the interrupted removal](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/UNAPPLY.md#recover-an-interrupted-removal).
+Never follow a marker to run commands, discard backups or clear it yourself.
+
+For a removal request or `.govkit/retained-templates.json`, follow
+[Review removal](#review-removal) before attempting setup.
 
 ```sh
 govkit discover --target . --json
@@ -43,6 +50,28 @@ their instructions. Cite relevant paths and disclose incomplete coverage.
 - **First installation**. Continue below. A new component can live in a mature
   repository. Ignore skill directories and starter boilerplate when judging
   existing conventions. Ask about intent if the evidence is unclear.
+
+## Review removal
+
+Check `govkit unapply --help`. For the selected component, start with
+`govkit unapply --target . --json`. This previews the entire installation,
+including a standalone setup skill. For a single capability, review the
+profile instead. Refer legacy and migrated projects to the migration guide.
+
+Explain which agent files change and which team files stay. Default removal
+keeps templates eligible for later cleanup. A retained receipt means the
+project is inactive. Before reinstalling, ask whether to remove eligible
+copies with `--include-templates` or keep them and give up future cleanup
+with `--forget-templates`. Never choose for the developer.
+
+Preview the selected mode again. Stop on blockers and explain which CI or
+PDG dependencies need team review. Never disable enforcement or delete files
+by hand. Show the target, mode, paths, receipt change and digest. **Wait for
+explicit approval of that preview.** Only then repeat the same JSON command
+with `--execute --expected-digest DIGEST` using the reviewed digest. If it
+changes, stop for a new review. Report the status and any recovery steps.
+End here. A new installation needs separate approval.
+[Removal guide](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/UNAPPLY.md)
 
 ## Choose the installation path
 
@@ -87,7 +116,7 @@ protected files, missing resources or failed commands.
 change request fresh approval. Run the same command replacing `--detect` with
 `--expected-digest DIGEST` from the approved preview. Never use `--force`.
 Run `govkit pack verify --json` and require exit 0 and `ready: true`. Check
-`.govkit/profile.yaml`, the lock, installed resources and
+`.govkit/profile.yaml`, `.govkit/installation.json`, the lock, installed resources and
 `GOVKIT_SETUP_REVIEW.md`. Report preserved edits and outstanding decisions.
 Offer `govkit calibrate --target .`. CI templates are inactive. Explain how
 to connect the selected jobs, configure the repository and endpoint in CI,

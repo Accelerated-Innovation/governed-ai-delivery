@@ -4,6 +4,9 @@ This directory contains CI pipeline templates for both GitHub Actions and Azure 
 
 ---
 
+When retiring an installation, [review CI callers and required checks](../docs/UNAPPLY.md#disconnect-ci-and-pdg)
+before removing their dependencies. GovKit leaves provider settings and active workflows in place.
+
 ## Preset templates and the PDG
 
 Both presets install inactive templates under `ci/github/` or `ci/azure/`.

@@ -18,7 +18,7 @@ Share the reviewed package with Engineering. One `eval_criteria.yaml` can descri
 
 **Setting up a repository?** Choose `spec-driven` for delivery from reviewed specifications. Choose `genai` for the same workflow plus model evaluation and guardrails.
 
-[Quickstart](#quickstart) · [Optional guided setup](#get-setup-guidance) · [Existing installations](#existing-installations) · [All guides](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/README.md)
+[Quickstart](#quickstart) · [Optional guided setup](#get-setup-guidance) · [Existing installations](#existing-installations) · [Remove GovKit](#remove-govkit-from-a-project) · [All guides](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/README.md)
 
 ## Quickstart
 
@@ -85,7 +85,7 @@ govkit pack verify
 govkit calibrate --target .
 ```
 
-Look for **Pack resources verified.** Under `.govkit/`, review `profile.yaml`, `resolution.json`, `pack-lock.json` and `packs/`. Commit the agreed configuration and resources together with the agent rules, skills and project files. Use `GOVKIT_SETUP_REVIEW.md` to review preserved edits and connect the inactive `ci/` templates separately. Tests and evaluations still need to run.
+Look for **Pack resources verified.** Under `.govkit/`, review `profile.yaml`, `resolution.json`, `pack-lock.json` and `packs/`. Keep `installation.json` when present. It records which files GovKit created. Commit these records with the agent rules, skills and project files. Use `GOVKIT_SETUP_REVIEW.md` to review preserved edits and connect the inactive `ci/` templates separately. Tests and evaluations still need to run.
 
 ### Get setup guidance
 
@@ -126,6 +126,19 @@ Set `GOVKIT_NO_LEGACY_WARNING=1` to suppress the notice.
 [Read the retirement policy](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/LEGACY_MIGRATION.md#deprecation-and-retirement-policy)
 
 </details>
+
+## Remove GovKit from a project
+
+Check `govkit unapply --help` first. The published 0.27.0 CLI lacks this command. From the project or component root, preview what will change. Run the second command only after review.
+
+```bash
+govkit unapply
+govkit unapply --execute
+```
+
+The default restores verified agent edits and keeps project templates. Add `--include-templates` to **both commands** to remove eligible untouched copies now or later. To keep them permanently and discard cleanup history, use `--forget-templates` instead.
+
+Keep the Python CLI installed until cleanup is complete. [Review CI dependencies, older installs and recovery](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/UNAPPLY.md) in the removal guide.
 
 ## Help and contributions
 

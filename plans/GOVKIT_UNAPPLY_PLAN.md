@@ -1,6 +1,6 @@
 # GovKit unapply
 
-**Implementation plan · Increments 1–3 implemented · Increment 4 pending**
+**Implementation plan · All four increments implemented · Release verification pending**
 
 **Baseline** · [GovKit 0.27.0](https://github.com/Accelerated-Innovation/governed-ai-delivery/releases/tag/v0.27.0) · **Proposed release** · 0.28.0, subject to review
 
@@ -151,7 +151,59 @@ The digest binds the target, local observations and decisions. It cannot authent
 
 An isolated wheel restored every original file in a disposable Toolcrib copy at `2aea2d1` after install, upgrade, default removal and delayed cleanup. It preserved the modified stack document, pre-existing identical template and CRLF instructions. The published 0.27.0 manual and preset fixtures blocked removal without writes. Unverified standalone setup stayed intact. GenAI with Azure Pipelines and both PDG options passed removal, forgetting, reinstall and inclusion for each agent. The forgotten gate template survived reinstallation and cleanup. Separate CLI processes refused setup and removal while another writer held the lock, then the approved removal succeeded after release.
 
-Windows, the full repository suite, the portable wheel job and user documentation remain for increment 4.
+### Increment 4 implementation record
+
+The [README](../README.md#remove-govkit-from-a-project) starts with preview
+and confirmation. The [removal guide](../docs/UNAPPLY.md) explains eligibility,
+delayed cleanup, forgetting, reinstallation, CI and PDG dependencies, automation,
+recovery and when to uninstall the CLI. The [setup skill](../cli/bootstrap/govkit-setup/SKILL.md)
+and [CLI help](../cli/cmd_unapply.py) now describe the same choices.
+[Documentation tests](../tests/test_guided_readme.py) run the interactive
+README example and the guide's component-scoped JSON commands.
+
+**Local verification on macOS with Python 3.12**
+
+- Across the full suite and targeted reruns, 9,351 distinct tests passed
+  and 51 skipped. Two path-sensitive upgrade and initialization tests
+  passed when rerun outside a temporary folder named with the GovKit prefix.
+  The Node integration tests passed after their fixture could reach npm.
+  The remaining skips cover 15 Java/Maven, 19 .NET and 14 Go architecture
+  checks with unavailable toolchains, plus three inapplicable agent-format
+  cases. The [CI toolchain job](../.github/workflows/test.yml) covers the
+  missing local toolchains.
+- The [installed wheel matrix](../tests/wheel_unapply_smoke.py) exercises
+  both presets, three agents, direct and guided installation, and empty and
+  established components in 24 combinations. It covers GitHub and Azure,
+  each PDG flag separately and together, optional agent architecture,
+  upgrade, removal and repeat cleanup. Each case runs without a Git
+  repository and compares files, permission modes and empty directories
+  against the original tree, including the parent and sibling.
+- The portable FastAPI and SQLite fixture includes existing CI, mixed line
+  endings, a decision and an identical pre-existing architecture document.
+  After inclusion, the 19 expected additional project files are the approval
+  policy, the import-linter reference, five evaluation documents, eight
+  guides and four planning templates. The test lists their exact paths
+  independently of the installation receipt. A disposable Toolcrib copy at
+  `2aea2d1` also preserved every original file and the team's later stack edit.
+- Additional wheel cases cover standalone setup for every agent, manual
+  profile and pack installation, active CI callers, feature creation,
+  custom skills, later edits, deletion, rename, replacement, missing receipts,
+  equivalent one-step and delayed outcomes, forgetting and reinstallation.
+  The [migration checks](../tests/wheel_migration_smoke.py) verify that
+  removal refuses legacy and migrated projects without writes.
+- A separate interpreter with the published 0.27.0 wheel created setup,
+  manual and both preset fixtures. The candidate preserved unverified setup
+  and blocked unverifiable metadata, including after preset upgrades.
+  CI checks the published wheel against the [fixture hash](../tests/fixtures/unapply-0.27.0.json)
+  before running the candidate and baseline in separate environments.
+
+**Release checks still required.** The Windows wheel path budget passed at
+116 of 116 characters. The [native Windows job](../tests/wheel_windows_smoke.py)
+runs standalone and delayed preset removal with legacy path limits enabled.
+Confirm native Windows, both supported Python CI jobs and the toolchain
+results on the PR before a release decision. Receipt checks cannot prove
+authorship, providers require separate inspection and interrupted changes
+can require manual reconciliation. No package version changed.
 
 ## Release criteria
 

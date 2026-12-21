@@ -37,6 +37,7 @@ Use `govkit --help` for the complete list and `govkit COMMAND --help` for flags.
 | `govkit conform` | Collect local/JSON check results with required-control, execution and evidence states. See [check reports](CONFORMANCE.md) for scope, explicit pack execution and limitations. |
 | `govkit extension` | `extension list` shows bundled extension packs; `extension add <id> --target <path>` copies one into your project's `extensions/<id>/`. |
 | `govkit upgrade` | Refresh accepted packs and preserve edits. Marker-only installations stay on the legacy path. |
+| `govkit unapply` | [Preview repository removal](UNAPPLY.md) in the current project or `--target PATH`. Keep templates by default, remove eligible copies with `--include-templates` or give up cleanup rights with `--forget-templates`. Add `--execute` after review. JSON and unattended execution require `--expected-digest`. |
 | `govkit list` | List available agents and starter templates. |
 | `govkit --version` | Print the installed CLI version. Compare it with the pack lock or legacy marker. |
 

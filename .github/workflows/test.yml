@@ -362,6 +362,26 @@ jobs:
           cd /tmp
           /tmp/wheel-smoke-venv/bin/python -I "$GITHUB_WORKSPACE/tests/wheel_setup_smoke.py"
 
+      - name: Prepare the published 0.27.0 CLI in a separate environment
+        run: |
+          set -euo pipefail
+          python -m venv /tmp/released-govkit
+          python - <<'PY' > /tmp/released-govkit/requirements.txt
+          import json
+          from pathlib import Path
+          fixture = json.loads(Path("tests/fixtures/unapply-0.27.0.json").read_bytes())
+          print("govkit==0.27.0 --hash=sha256:" + fixture["sha256"])
+          PY
+          python -m pip download --only-binary=:all: --no-deps --require-hashes \
+            --dest /tmp/released-govkit -r /tmp/released-govkit/requirements.txt
+          /tmp/released-govkit/bin/python -m pip install /tmp/released-govkit/govkit-*.whl
+
+      - name: Verify repository removal and compatibility with 0.27.0
+        run: |
+          cd /tmp
+          /tmp/wheel-smoke-venv/bin/python -I "$GITHUB_WORKSPACE/tests/wheel_unapply_smoke.py" \
+            --previous-python /tmp/released-govkit/bin/python
+
       - name: Capability packs and independent controls work from the wheel
         run: |
           set -euo pipefail

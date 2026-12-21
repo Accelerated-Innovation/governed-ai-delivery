@@ -18,6 +18,11 @@ with `--target apps/web` and open that directory. A setup run never needs to
 write to the sibling project. For separate repositories, see [cross-repository
 features](CROSS_REPO_FEATURES.md).
 
+To [remove GovKit](UNAPPLY.md) from the service, preview with
+`govkit unapply --target apps/api` and keep that target when you add
+`--execute`. Review callers in the repository root and sibling projects
+separately. The command only inspects the selected component.
+
 ## Legacy bundles
 
 The remaining examples describe the level-based installer, its calibration

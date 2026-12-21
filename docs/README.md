@@ -13,6 +13,7 @@ an empty directory or an existing codebase, start with [guided setup](GUIDED_SET
 | Inspect an existing codebase without changing it | [Repository discovery](BROWNFIELD_DISCOVERY.md) |
 | Configure a single app within a fullstack repository | [Monorepos](MONOREPO_PATTERN.md) |
 | Understand the files govkit installed | [Profiles](DECLARATIVE_PROFILES.md) and [packs](CAPABILITY_PACKS.md) |
+| Remove GovKit or clean up retained templates | [Preview and unapply](UNAPPLY.md) |
 | Convert a level-based installation | [Migration preview and rollback](LEGACY_MIGRATION.md) |
 
 ## Plan and check a change

@@ -4,6 +4,11 @@ A version-1 `.govkit/profile.yaml` records desired capabilities and accepted pro
 
 The profile commands support validation, preview, and metadata materialization. Use the separate [capability pack commands](CAPABILITY_PACKS.md) to resolve/install resources and execute selected controls. Profile commands do not route requests, execute checks, query releases, or migrate a legacy installation. Continue using existing `govkit apply` / `upgrade` commands for legacy installation; those commands do not silently adopt a profile merely because it exists.
 
+For one capability, [change the accepted profile](#change-an-accepted-profile).
+To retire the entire installation, [preview removal](UNAPPLY.md). A profile
+your team wrote directly can block automatic cleanup. Preserve its contents
+and review the reported paths before proceeding.
+
 ## Preview and save
 
 Start with an explicit profile outside the target or author the target's `.govkit/profile.yaml` directly:

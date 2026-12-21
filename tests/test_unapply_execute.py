@@ -655,3 +655,13 @@ def test_interrupt_immediately_after_directory_removal(small, monkeypatch):
     monkeypatch.setattr(unapply_journal.Destinations, "prune", interrupt)
     execute(small, status="rolled-back")
     assert snapshot(small) == before
+
+
+def test_copied_active_receipt_cannot_claim_another_selection(target, tmp_path, catalog):
+    other = tmp_path / "other"
+    other.mkdir()
+    apply_setup(_plan(other, catalog, "genai", agent="copilot"))
+    shutil.copyfile(other / RECEIPT, target / RECEIPT)
+    before = snapshot(target)
+    execute(target, "include-templates", "blocked")
+    assert snapshot(target) == before

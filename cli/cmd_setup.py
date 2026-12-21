@@ -36,7 +36,8 @@ def register(subparsers) -> None:
         "setup",
         help="Install the guided setup skill for one agent in this project",
         description="Install only the optional govkit-setup skill. For a direct "
-                    "spec-driven installation, use govkit apply --preset spec-driven --agent AGENT.",
+                    "spec-driven installation, use govkit apply --preset spec-driven --agent AGENT. "
+                    "Preview removal of the whole project installation with govkit unapply.",
     )
     parser.add_argument("--agent", required=True, choices=sorted(AGENT_LAYOUTS))
     parser.add_argument("--target", default=".", help=paths.TARGET_HELP)

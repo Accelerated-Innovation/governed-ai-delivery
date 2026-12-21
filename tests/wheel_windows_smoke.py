@@ -111,6 +111,9 @@ def windows_install(wheel: Path) -> None:
         subprocess.run(install_skill, cwd=setup, check=True)
         assert (setup / ".github/skills/govkit-setup/SKILL.md").is_file()
         assert [p.name for p in (setup / ".govkit").iterdir()] == ["installation.json"]
+        # Exercise removal through the installed interpreter under the same path limit.
+        removal = Path(__file__).resolve().with_name("wheel_unapply_smoke.py")
+        subprocess.run(command + [str(removal), "--windows"], cwd=root, check=True)
         inspection = subprocess.run(
             command
             + [
