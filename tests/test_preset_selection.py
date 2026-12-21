@@ -311,8 +311,7 @@ def test_review_conflicting_choices_and_reject_unsafe_profile_settings(catalog):
         apply_preset.preview_preset(
             "genai", current=current, catalog=catalog, **{**INPUTS, "ci": "azure"}
         )
-    with pytest.raises(ValueError, match="only supported"):
-        parse_profile(current.document)
+    assert parse_profile(current.document).digest == current.digest
     for key in ("ci", "capabilities"):
         doc = current.document
         if key == "ci":
@@ -320,16 +319,16 @@ def test_review_conflicting_choices_and_reject_unsafe_profile_settings(catalog):
         else:
             doc["capabilities"] = []
         with pytest.raises(ValueError, match="PDG settings require"):
-            parse_profile(doc, preview_pdg=True)
+            parse_profile(doc)
     for invalid in ({"token": "example"}, {"publishing": "true"}):
         doc = current.document
         doc["integrations"]["pdg"] = invalid
         with pytest.raises(ValueError, match="Invalid profile"):
-            parse_profile(doc, preview_pdg=True)
+            parse_profile(doc)
     doc = current.document
     doc["authority"]["source"] = "workflow"
     with pytest.raises(ValueError, match="Invalid profile"):
-        parse_profile(doc, preview_pdg=True)
+        parse_profile(doc)
 
 
 def test_offline_preview_does_not_infer_pdg_from_workflows_or_features(

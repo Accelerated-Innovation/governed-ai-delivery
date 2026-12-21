@@ -30,6 +30,7 @@ from pathlib import Path
 from . import evidence_record, evidence_report, paths
 from .evidence import Outcome, collect_evidence, summarize
 from .marker import read_govkit_marker
+from .project_settings import command_settings, has_profile_state
 
 _LABEL = {
     Outcome.PASS: "\033[32mPASS\033[0m",
@@ -45,6 +46,9 @@ def cmd_evidence(args: argparse.Namespace) -> None:
         print(f"Error: target directory '{target}' does not exist.", file=sys.stderr)
         sys.exit(1)
 
+    # A standalone feature report still needs no legacy marker. Verify declared
+    # profile installations before reading or recording results.
+    settings = command_settings(target) if has_profile_state(target) else None
     feature = getattr(args, "feature", None)
     as_json = getattr(args, "json", False)
     junit = getattr(args, "junit", None) or []
@@ -75,11 +79,11 @@ def cmd_evidence(args: argparse.Namespace) -> None:
     if as_json:
         _usage_error("--json needs --feature: the JSON report describes one feature.")
 
-    # Report the dimensions that describe this project. An unreadable marker
-    # reports everything — narrowing on uncertainty would hide a dimension,
-    # and silence reads as a pass.
-    marker = read_govkit_marker(target) or {}
-    project_type = (marker.get("options") or {}).get("type")
+    if settings is None:
+        marker = read_govkit_marker(target) or {}
+        project_type = (marker.get("options") or {}).get("type")
+    else:
+        project_type = settings.facts.project_type
     verdicts = collect_evidence(
         target,
         fast_max_seconds=args.fast_max_seconds,

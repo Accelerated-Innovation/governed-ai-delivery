@@ -115,13 +115,10 @@ def preview_materialization(
                 action = "protected"
                 try:
                     if relative == _PROFILE:
-                        if (
-                            load_profile(path, preview_pdg=candidate is not None).digest
-                            == profile.digest
-                        ):
+                        if load_profile(path).digest == profile.digest:
                             action, proposed = "preserve", before
                     else:
-                        existing = load_resolution(path, preview_pdg=candidate is not None)
+                        existing = load_resolution(path)
                         if before == (existing.to_json() + "\n").encode("utf-8"):
                             action = "preserve" if before == proposed else "update"
                 except ProfileError:

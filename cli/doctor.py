@@ -5,7 +5,7 @@
 # you may not use this file except in compliance with the License.
 """govkit doctor — read-only governance fit validator.
 
-Loads .govkit/marker.json, builds a RepoProfile, runs registered checks,
+Reads verified project settings or a legacy marker, runs registered checks,
 emits ValidationFindings, and exits non-zero on errors. Designed
 to run in CI alongside `govkit validate` (which covers per-feature
 compliance; doctor covers governance fit).
@@ -17,7 +17,6 @@ directories under cwd so monorepos get checked per-app.
 from __future__ import annotations
 
 import argparse
-import json
 import os
 import re
 import sys
@@ -32,7 +31,8 @@ from . import development_token
 from .agent_layout import AGENT_LAYOUTS
 from .fs import read_text_or_none
 from .headers import GOVKIT_BLOCK_BEGIN, GOVKIT_BLOCK_END
-from .marker import MARKER_DIRNAME, MARKER_FILENAME, read_govkit_marker
+from .marker import MARKER_DIRNAME, MARKER_FILENAME
+from .project_settings import SettingsError, project_settings
 
 Severity = Literal["error", "warning", "info"]
 
@@ -469,7 +469,7 @@ def _check_llm_leakage_in_non_l5(target: Path, marker: dict) -> list[ValidationF
     is named in an installed architecture doc but the install is L<5.
     Indicates the wrong baseline shipped or leakage from L5 templates.
     """
-    if marker.get("level") == "5":
+    if marker.get("level") == "5" or "llm-evaluation" in marker.get("capabilities", ()):
         return []
     arch_dir = target / "docs" / "backend" / "architecture"
     if not arch_dir.is_dir():
@@ -486,19 +486,25 @@ def _check_llm_leakage_in_non_l5(target: Path, marker: dict) -> list[ValidationF
             rel = md.relative_to(target)
         except ValueError:
             rel = md
-        findings.append(ValidationFinding(
-            id="D007",
-            severity="warning",
-            category="level-leakage",
-            file=str(rel).replace("\\", "/"),
-            message=(
-                f"L5-only keywords found in non-L5 install ({', '.join(hits)})"
-            ),
-            suggested_action=(
-                "either upgrade to L5 (`govkit apply --level 5`) or remove these "
-                "sections from the installed doc"
-            ),
-        ))
+        findings.append(
+            ValidationFinding(
+                id="D007",
+                severity="warning",
+                category="level-leakage",
+                file=str(rel).replace("\\", "/"),
+                message=(
+                    f"Model guidance without llm-evaluation ({', '.join(hits)})"
+                    if "capabilities" in marker
+                    else f"L5-only keywords found in non-L5 install ({', '.join(hits)})"
+                ),
+                suggested_action=(
+                    "Review the profile and remove unused model guidance or request llm-evaluation."
+                    if "capabilities" in marker
+                    else "either upgrade to L5 (`govkit apply --level 5`) or remove these "
+                    "sections from the installed doc"
+                ),
+            )
+        )
     return findings
 
 
@@ -519,28 +525,33 @@ def _check_l5_without_llm_deps(target: Path, marker: dict) -> list[ValidationFin
     """D008 — install is L5 (GenAI Operations) but no LLM SDK appears in
     repo dependencies. Likely a mis-configured level.
     """
-    if marker.get("level") != "5":
+    if marker.get("level") != "5" and "llm-evaluation" not in marker.get("capabilities", ()):
         return []
     from .detect import _LLM_MARKERS, build_profile
     profile = build_profile(target)
     if profile.detected_llm_signals:
         return []
-    return [ValidationFinding(
-        id="D008",
-        severity="info",
-        category="level-leakage",
-        file=None,
-        message=(
-            "level is 5 (GenAI Operations) but no LLM SDK detected in repo "
-            f"(checked {_dep_files_checked()} for "
-            f"{len(_LLM_MARKERS)} known SDK markers)"
-        ),
-        suggested_action=(
-            "if this is not actually an LLM service, downgrade with "
-            "`govkit apply --level 4`; otherwise add the LLM SDK dependency or "
-            "ignore this finding (it is info-only)"
-        ),
-    )]
+    selection = "llm-evaluation is selected" if "capabilities" in marker else "level is 5 (GenAI Operations)"
+    return [
+        ValidationFinding(
+            id="D008",
+            severity="info",
+            category="level-leakage",
+            file=None,
+            message=(
+                f"{selection} but no LLM SDK detected in repo "
+                f"(checked {_dep_files_checked()} for "
+                f"{len(_LLM_MARKERS)} known SDK markers)"
+            ),
+            suggested_action=(
+                "Confirm whether the project needs a model SDK or uses a shared model gateway."
+                if "capabilities" in marker
+                else "if this is not actually an LLM service, downgrade with "
+                "`govkit apply --level 4`; otherwise add the LLM SDK dependency or "
+                "ignore this finding (it is info-only)"
+            ),
+        )
+    ]
 
 
 _TESTING_FRAMEWORK_KEYWORDS = (
@@ -881,14 +892,25 @@ def _check_stale_path_scoped_rules(
         from .install_common import resolve_path_scoped_dests
         from .manifest import load_manifest, resolve_variant_files
 
-        manifest = load_manifest(agent)
-        options = {**(marker.get("options") or {}), "level": marker.get("level", "3")}
-        files, _shared, _governed = resolve_variant_files(manifest, options)
-        live_dests = {
-            entry["dest"]
-            for entry in resolve_path_scoped_dests(files, target)
-            if entry.get("path_scoped") and entry.get("dest")
-        }
+        if "installed_paths" in marker:
+            live_dests = {
+                path
+                for path in marker["installed_paths"]
+                if path.endswith("/AGENTS.md") and not path.startswith(".govkit/")
+            }
+            files = [
+                {"path_scoped": True, "dest": "/".join(path.split("/")[-2:])}
+                for path in sorted(live_dests)
+            ]
+        else:
+            manifest = load_manifest(agent)
+            options = {**(marker.get("options") or {}), "level": marker.get("level", "3")}
+            files, _shared, _governed = resolve_variant_files(manifest, options)
+            live_dests = {
+                entry["dest"]
+                for entry in resolve_path_scoped_dests(files, target)
+                if entry.get("path_scoped") and entry.get("dest")
+            }
     except (OSError, ValueError, KeyError, SystemExit):
         # Doctor never fails the run over an unreadable manifest; other
         # checks (D010) already speak to a broken install.
@@ -1125,9 +1147,9 @@ def _check_design_reference_drift(
 
 @_register_check("D021")
 def _check_authority_copy_agrees(target: Path, marker: dict) -> list[ValidationFinding]:
-    """D021 — the authority fact copied into skill_context.yaml matches the marker.
+    """D021 — skill_context.yaml must agree with the verified profile or marker.
 
-    `.govkit/marker.json` is the one source of the opt-in (#296): the
+    The accepted settings are the single source of the opt-in. The
     commands, the merge gate and agent guidance read it. skill_context.yaml
     holds a copy written at install time. A project that opts in by editing
     the marker has a stale copy until the next upgrade, and an opt-in written
@@ -1140,23 +1162,33 @@ def _check_authority_copy_agrees(target: Path, marker: dict) -> list[ValidationF
 
     from .skill_context import authority_source
 
-    text = read_text_or_none(target / MARKER_DIRNAME / "skill_context.yaml")
-    if text is None:
-        return []
+    path = target / MARKER_DIRNAME / "skill_context.yaml"
+    text = None if path.is_symlink() else read_text_or_none(path)
     try:
-        context = yaml.safe_load(text)
+        context = yaml.safe_load(text) if text is not None else None
     except (yaml.YAMLError, ValueError):
-        # A tagged value PyYAML cannot construct raises a plain ValueError
-        # whose text holds the value. The runner prints what a check raises.
-        return []
+        context = None
     if not isinstance(context, dict) or "authority" not in context:
-        return []
+        if "capabilities" not in marker:
+            return []  # The earliest legacy contexts had no authority copy.
+        context = {"authority": None}
 
     recorded = authority_source(marker)
     block = context["authority"]
     copied = block.get("source") if isinstance(block, dict) else None
     if copied == recorded:
         return []
+    if "capabilities" in marker:
+        return [
+            ValidationFinding(
+                id="D021",
+                severity="warning",
+                category="authority",
+                file=".govkit/skill_context.yaml",
+                message=f"The authority copy is missing or disagrees with .govkit/profile.yaml ({recorded}).",
+                suggested_action="Run govkit calibrate --non-interactive to refresh skill context.",
+            )
+        ]
     shown = f"`{copied}`" if copied in ("none", "pdg") else "not `none` or `pdg`"
     return [ValidationFinding(
         id="D021",
@@ -1228,6 +1260,8 @@ def discover_install_targets(cwd: Path) -> list[Path]:
             # marker-as-file shape read_govkit_marker also accepts.
             if MARKER_DIRNAME in dirnames or MARKER_DIRNAME in filenames:
                 targets.append(Path(dirpath))
+                if MARKER_DIRNAME in dirnames:
+                    dirnames.remove(MARKER_DIRNAME)
     except OSError:
         return sorted(set(targets))
     return sorted(set(targets))
@@ -1268,6 +1302,31 @@ def _check_development_token_records(
     ]
 
 
+@_register_check("D023")
+def _check_profile_calibration(target: Path, marker: dict) -> list[ValidationFinding]:
+    if "capabilities" not in marker:
+        return []
+    from .calibrate import stale_decisions
+
+    try:
+        stale = stale_decisions(target, marker["stack"])
+        if not stale:
+            return []
+        message = "Review stale or unresolved calibration decisions: " + ", ".join(stale)
+    except (OSError, ValueError):
+        message = "Cannot read calibration decisions. Restore the record before calibrating."
+    return [
+        ValidationFinding(
+            id="D023",
+            severity="warning",
+            category="calibration",
+            file=".govkit/calibration.json",
+            message=message,
+            suggested_action="Review the current stack and run govkit calibrate.",
+        )
+    ]
+
+
 def run_doctor(target: Path) -> list[ValidationFinding]:
     """Run every registered check against `target` and aggregate findings.
 
@@ -1275,8 +1334,20 @@ def run_doctor(target: Path) -> list[ValidationFinding]:
     Always includes at minimum a marker-missing error if .govkit isn't
     present, so callers know the install can't be validated.
     """
-    marker = read_govkit_marker(target)
-    return inspect_doctor(target, marker)
+    try:
+        settings = project_settings(target, legacy_command=True)
+    except SettingsError as exc:
+        return [
+            ValidationFinding(
+                id="D000",
+                severity="error",
+                category="manifest",
+                message=str(exc),
+                suggested_action="Reconcile project settings.",
+                file=".govkit",
+            )
+        ]
+    return inspect_doctor(target, settings.diagnostics())
 
 
 def inspect_doctor(target: Path, marker: dict | None) -> list[ValidationFinding]:
@@ -1331,23 +1402,10 @@ def _authority_line(target: Path) -> str:
     Not a warning: reporting the common, correct state as a finding trains
     people to skim past the line that matters.
     """
-    marker = target / ".govkit" / "marker.json"
-    if not marker.is_file():
-        return "  authority: none (no marker)"
     try:
-        data = json.loads(marker.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return "  authority: unknown — .govkit/marker.json could not be read"
-    if not isinstance(data, dict):
-        return "  authority: unknown — .govkit/marker.json is not a marker object"
-    # A hand-written `"authority": "pdg"` is valid JSON and reaches here. It
-    # must not cost the whole report: this line is context printed *before*
-    # the findings, so an exception here loses the findings that would have
-    # explained the malformed marker.
-    block = data.get("authority")
-    if block is not None and not isinstance(block, dict):
-        return "  authority: unknown — `authority` in .govkit/marker.json is not an object"
-    source = ((block or {}).get("source") or "none")
+        source = project_settings(target).facts.authority["source"]
+    except SettingsError:
+        return "  authority: unknown — cannot verify the project settings"
     if source == "pdg":
         return (
             "  authority: pdg — `govkit verify-authority --enforce` checks this "
@@ -1414,7 +1472,12 @@ def cmd_doctor(args: argparse.Namespace) -> None:
             except ValueError:
                 rel = target
             print(f"\n=== {rel} ===")
-        print(f"  reading {target / MARKER_DIRNAME / MARKER_FILENAME}")
+        source = (
+            "profile.yaml"
+            if (target / MARKER_DIRNAME / "profile.yaml").is_file()
+            else MARKER_FILENAME
+        )
+        print(f"  reading {target / MARKER_DIRNAME / source}")
         findings = run_doctor(target)
         _print_findings(target, findings)
         if any(f.severity == "error" for f in findings):

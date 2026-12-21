@@ -277,10 +277,14 @@ TAG = "baseline/2026-12-14"
 def bound(marked, monkeypatch):
     """A project whose one commitment the graph answers for `acme/app` at a
     baseline tag this checkout holds."""
+    return bind_baseline(marked("pdg"), monkeypatch)
+
+
+def bind_baseline(target, monkeypatch):
+    """An approved baseline and a graph double for either installation format."""
     from cli import cmd_verify_contract as command
     from cli.behavior_contract import compute_digest
 
-    target = marked("pdg")
     feature = target / "features" / "response-approval"
     feature.mkdir(parents=True)
     (feature / "acceptance.feature").write_text(FEATURE, encoding="utf-8")

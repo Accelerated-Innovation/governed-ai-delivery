@@ -276,7 +276,12 @@ def _resolve_eval_schema(feature_dir: Path, *, marker_reader=None) -> tuple[Path
 
 
 def check_eval_criteria(
-    feature_dir: Path, *, marker_reader=None, validate_instance=None, schema: Path | None = None
+    feature_dir: Path,
+    *,
+    marker_reader=None,
+    validate_instance=None,
+    schema: Path | None = None,
+    require_model_pack: bool = False,
 ) -> tuple[CheckStatus, str]:
     """Check structure and readiness, respecting the project's own schema.
 
@@ -296,6 +301,8 @@ def check_eval_criteria(
             raise DocumentError("expected an evaluation criteria mapping")
         if area not in ("data", "ui"):
             require_ready_criteria(document)
+            if require_model_pack and document.get("mode") == "llm":
+                return CheckStatus.FAIL, "Review adding llm-evaluation to the profile for mode: llm"
     except DocumentError as exc:
         return CheckStatus.FAIL, f"{_EVAL_CRITERIA_YAML}: {exc}"
     issues = [f"missing '{key}' key" for key in ("version", "mode") if key not in document]
@@ -737,6 +744,15 @@ def _named_checks(
     data features skip the evaluation-prediction gate (ADR-0001) — without
     changing any identifier.
     """
+    return artifact_checks(
+        level == "5", marker_type, marker_reader=marker_reader, validate_instance=validate_instance
+    )
+
+
+def artifact_checks(
+    include_model: bool, marker_type: str | None, *, marker_reader=None, validate_instance=None
+):
+    """Shared artifact contract, optionally including the five model checks."""
     prediction_check = (
         _data_prediction_not_required if marker_type == "data" else check_plan_eval_prediction
     )
@@ -756,7 +772,7 @@ def _named_checks(
         check_gherkin_nfr_coverage,
     ]
     names = _L4_CHECK_IDS
-    if level == "5":
+    if include_model:
         checks += [
             check_llm_nfrs,
             check_l5_eval_criteria,
@@ -987,6 +1003,27 @@ LEVEL_3_NOTICE = (
 )
 
 
+def validation_contract(
+    target: Path, level: str | None, *, only_experiments: bool = False
+) -> tuple[str | None, list[str], list]:
+    """Resolve once for both the complete and scoped validation runners."""
+    from .feature_artifacts import selected_checks
+    from .project_settings import has_profile_state, project_settings
+
+    if only_experiments:
+        if has_profile_state(target):
+            project_settings(target, level=level)
+        return level, [], []
+    settings = project_settings(target, level=level, legacy_command=True)
+    if settings.delivery:
+        named = selected_checks(settings.capabilities, settings.facts.project_type)
+        return None, L4_REQUIRED_ARTIFACTS, named
+    level = settings.legacy_level(level)
+    if level == "3":
+        return level, [], []
+    return level, *_named_checks(level, settings.facts.project_type)
+
+
 def run_validation(
     target: Path,
     level: str | None = None,
@@ -1003,13 +1040,14 @@ def run_validation(
         print(f"Error: target directory '{target}' does not exist.")
         return 1
     now = now or datetime.now(timezone.utc)
+    try:
+        level, _, named = validation_contract(target, level, only_experiments=only == "experiments")
+    except ValueError as exc:
+        print(f"Error: {exc}")
+        return 1
+
     if only == "experiments":
         return _run_experiment_checks_only(target, strict, now)
-
-    marker = read_govkit_marker(target) or {}
-    if level is None:
-        level = marker.get("level") or "3"
-
     ext_exit = _run_extension_checks(target, strict)
 
     # L3 (Foundations) ships agent rules + architecture contracts only — there
@@ -1033,9 +1071,8 @@ def run_validation(
         print(f"Error: no features/ directory found in '{target}'.")
         return 1
 
-    _, checks = _build_checks(level, (marker.get("options") or {}).get("type"))
     checks = [
-        *checks,
+        *(fn for _, fn in named),
         lambda fd: check_architecture_experiments(target, fd, strict=strict, now=now),
     ]
 
@@ -1045,7 +1082,7 @@ def run_validation(
         print("No feature directories found to validate.")
         return max(ext_exit, fix_exit, approval_exit)
 
-    level_label = LEVEL_LABELS.get(level, f"L{level}")
+    level_label = LEVEL_LABELS.get(level, "delivery profile")
     print(f"\ngovkit validate — governance compliance check ({level_label})\n")
 
     passed = sum(1 for fd in feature_dirs if _run_feature_checks(fd, checks))

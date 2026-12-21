@@ -2,11 +2,8 @@
 # Licensed under the Apache License, Version 2.0.
 """The feature artifact checks of `govkit validate`, for an installation without a level.
 
-`govkit validate` chooses its feature checks from a legacy level. An installation
-made from a profile has none, so `govkit conform --feature` chooses them from the
-accepted profile instead: `gherkin-delivery` selects the level 4 checks and
-`llm-evaluation` adds the level 5 checks. The check functions and their
-identifiers are `validate`'s own, unchanged.
+Validation and conformance use the same capability selection and bundled
+schema for accepted delivery profiles.
 
 Each check becomes one conformance check, `feature:<identifier>`, for the
 selected feature only. A failure is work for whoever is making the change. A
@@ -120,15 +117,7 @@ def selected_checks(capabilities, project_type: str | None) -> list:
     """Describe the selected feature checks without reading or running a feature."""
     if not selected(capabilities):
         return []
-    level = "5" if ADDS_LLM in capabilities else "4"
-    return validate._named_checks(level, project_type)[1]
-
-
-def checks(target: Path, feature: str, capabilities, project_type: str | None) -> list:
-    """`(identifier, required, check)` for each selected check, or an empty list."""
-    named = selected_checks(capabilities, project_type)
-    if not named:
-        return []
+    named = validate.artifact_checks(ADDS_LLM in capabilities, project_type)[1]
     instance_check = _instance_check(project_type)
 
     def criteria(directory: Path):
@@ -136,15 +125,25 @@ def checks(target: Path, feature: str, capabilities, project_type: str | None) -
         area = TYPE_AREA.get(project_type, "unknown")
         schema = paths.GOVERNANCE_DIR / area / "schemas" / "eval_criteria.schema.json"
         return validate.check_eval_criteria(
-            directory, schema=schema, validate_instance=instance_check
+            directory,
+            schema=schema,
+            validate_instance=instance_check,
+            require_model_pack="delivery-assurance" in capabilities
+            and ADDS_LLM not in capabilities,
         )
 
+    return [(key, criteria if key == CRITERIA else fn) for key, fn in named]
+
+
+def checks(target: Path, feature: str, capabilities, project_type: str | None) -> list:
+    """Adapt the shared selection to conformance outcomes."""
+    named = selected_checks(capabilities, project_type)
     directory = target / "features" / feature
     return [
         (
             PREFIX + name,
             name != FORECAST,
-            _adapt(name, criteria if name == CRITERIA else check, directory, feature),
+            _adapt(name, check, directory, feature),
         )
         for name, check in named
     ]

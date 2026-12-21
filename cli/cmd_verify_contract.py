@@ -84,7 +84,7 @@ def cmd_verify_contract(args: argparse.Namespace) -> None:
         if require:
             print(
                 "expected this project to verify against a PDG "
-                "(--require-authority), but .govkit/marker.json does not set "
+                "(--require-authority), but project settings do not set "
                 "authority.source = pdg",
                 file=sys.stderr,
             )

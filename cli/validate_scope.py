@@ -29,7 +29,6 @@ from pathlib import Path
 from . import known_failures as kf
 from . import validate
 from .features import list_user_features
-from .marker import read_govkit_marker
 from .validate import CheckStatus
 
 KNOWN = "\033[33mKNOWN\033[0m"
@@ -70,7 +69,7 @@ def _feature_results(target, feature_dir, artifacts, named, only_experiments, st
     return results
 
 
-def _repository_results(target, strict, level):
+def _repository_results(target, strict, has_features):
     """Extension, fix-record and approval results as `(kind, title, results)`."""
     from .fixes import FIXES_DIR
 
@@ -80,7 +79,7 @@ def _repository_results(target, strict, level):
         for name, status, message in validate.extension_results(target, strict)
     ]
     sections.append(("extension", "extensions", extensions))
-    if level != "3":
+    if has_features:
         fixes = [
             Result(
                 ("fix", rel, kf.CHECK_FIX, None),
@@ -149,14 +148,16 @@ def run_scoped_validation(
     known = record.entries if record else frozenset()
 
     only_experiments = only == "experiments"
-    marker = {} if only_experiments else (read_govkit_marker(target) or {})
-    if not only_experiments and level is None:
-        level = marker.get("level") or "3"
+    try:
+        level, artifacts, named = validate.validation_contract(
+            target, level, only_experiments=only_experiments
+        )
+    except ValueError as exc:
+        return _error(str(exc))
     has_features = only_experiments or level != "3"
 
     names = list(dict.fromkeys(features))
     feature_dirs: list[Path] = []
-    artifacts, named = [], []
     if has_features:
         features_dir = target / "features"
         # Both legacy runners refuse a target without features/; a scoped
@@ -172,12 +173,8 @@ def run_scoped_validation(
                 + f". Available: {', '.join(available) or 'none'}."
             )
         feature_dirs = [available[name] for name in names] if names else list(available.values())
-        if not only_experiments:
-            artifacts, named = validate._named_checks(
-                level, (marker.get("options") or {}).get("type")
-            )
 
-    sections = [] if only_experiments else _repository_results(target, strict, level)
+    sections = [] if only_experiments else _repository_results(target, strict, has_features)
     blocks = [
         (
             feature_dir,
@@ -233,7 +230,7 @@ def run_scoped_validation(
     elif level == "3":
         print(validate.LEVEL_3_NOTICE)
     else:
-        label = validate.LEVEL_LABELS.get(level, f"L{level}")
+        label = validate.LEVEL_LABELS.get(level, "delivery profile")
         print(f"\ngovkit validate — governance compliance check ({label})\n")
     reported = 0
     for feature_dir, items in blocks:

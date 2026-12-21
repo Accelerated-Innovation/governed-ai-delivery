@@ -93,7 +93,7 @@ def _candidate(revision, project, integrations, desired, current, pdg, pdg_autho
         desired += ("pdg-integration",)
     existing = {item["id"] for item in doc["capabilities"]}
     doc["capabilities"].extend({"id": name} for name in desired if name not in existing)
-    return parse_profile(doc, preview_pdg=True)
+    return parse_profile(doc)
 
 
 def preview_preset(
@@ -155,6 +155,31 @@ def preview_preset(
         pdg,
         pdg_authority or marker_authority == "pdg",
     )
+    review = (
+        not explicit
+        or bool(conflicts)
+        or marker_authority is not None
+        or (
+            current is not None
+            and (
+                profile.digest != current.digest
+                or current.document["source"]["reference"] != f"govkit:preset/{revision}"
+            )
+        )
+    )
+    return preview_selection(profile, revision, catalog, prior_required_checks, review=review)
+
+
+def preview_selection(
+    profile: ProjectProfile,
+    revision: str,
+    catalog: tuple[PackSnapshot, ...],
+    prior_required_checks: tuple[str, ...],
+    *,
+    review: bool,
+) -> PresetPreview:
+    """Resolve exactly the accepted inputs, including team capabilities and pins."""
+    project_type = profile.repository.integrations.project_type
     resolution = resolve_packs(
         profile, bind_catalog(profile, catalog), govkit_version=version.GOVKIT_VERSION
     )
@@ -187,7 +212,7 @@ def preview_preset(
                     gates.add(item.install_to)
     return PresetPreview(
         revision=revision,
-        starter_policy=_POLICY + (_MODEL_POLICY if genai else ""),
+        starter_policy=_POLICY + (_MODEL_POLICY if operations else ""),
         profile=profile,
         resolution=resolution,
         capabilities=capabilities,
@@ -197,18 +222,5 @@ def preview_preset(
         rules=frozenset(rules),
         gates=frozenset(gates),
         starter=starter,
-        requires_review=(
-            not explicit
-            or bool(conflicts)
-            or marker_authority is not None
-            or (
-                current is not None
-                and (
-                    profile.digest != current.digest
-                    or current.document["source"]["reference"] != f"govkit:preset/{revision}"
-                )
-            )
-            or not resolution.ready
-            or bool(resolution.required_checks)
-        ),
+        requires_review=review or not resolution.ready or bool(resolution.required_checks),
     )

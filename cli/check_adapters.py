@@ -385,6 +385,61 @@ def approval_check(context: CheckContext) -> CheckOutcome:
     )
 
 
+def delivery_check(context: CheckContext) -> CheckOutcome:
+    """Run the repository-wide lanes even in the absence of a feature."""
+    from . import feature_artifacts, fixes
+
+    def schema_check(record, target):
+        status, message = offline_instance(target, target / fixes.SCHEMA_REL, record.path)
+        return (
+            [message] if status is validate.CheckStatus.FAIL else [],
+            [message] if status is validate.CheckStatus.WARN else [],
+        )
+
+    target = context.target
+    findings = []
+    proof = evidence(
+        target,
+        ".govkit/profile.yaml",
+        "delivery-checks",
+        "Local eligibility and consistency only. No tests or experiments were run.",
+    )
+
+    def report(code, path, status, message):
+        if status is not validate.CheckStatus.PASS:
+            severity = "error" if status is validate.CheckStatus.FAIL else "warning"
+            findings.append(
+                Finding(
+                    code,
+                    severity,
+                    "delivery",
+                    message,
+                    "Review the record and rerun.",
+                    path,
+                    (proof,),
+                )
+            )
+
+    for record in fixes.discover_fix_records(target):
+        issues, warnings = fixes.validate_fix_record(record, target, schema_validator=schema_check)
+        for message in issues:
+            report("fix", record.rel, validate.CheckStatus.FAIL, message)
+        for message in warnings:
+            report("fix", record.rel, validate.CheckStatus.WARN, message)
+    for directory in list_user_features(target / "features"):
+        if message := feature_artifacts.unsafe(directory):
+            return absent(message, state=State.UNKNOWN)
+        for status, message in validate.check_architecture_experiments(target, directory):
+            report("experiments", f"features/{directory.name}", status, message)
+    return CheckOutcome(
+        State.FAIL if any(f.severity == "error" for f in findings) else State.PASS,
+        Execution.EXECUTED,
+        "Defect records and experiments inspected",
+        tuple(findings),
+        (proof,),
+    )
+
+
 def feature_check(context: CheckContext) -> CheckOutcome:
     marker = read_marker_snapshot(context.target)
     if marker is None:
