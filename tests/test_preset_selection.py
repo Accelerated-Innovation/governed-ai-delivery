@@ -1,17 +1,16 @@
 """Contract for the next presets. Exercise their inputs before switching apply."""
 
-from dataclasses import replace
 from pathlib import PurePosixPath
 
 import pytest
 
 from cli import apply_preset
-from cli.pack_loading import bundled_catalog, load_pack
+from cli.pack_loading import bundled_catalog
 from cli.pack_resolution import resolve_packs
 from cli.profiles import parse_profile
 from cli.version import GOVKIT_VERSION
 from tests.preset_reference import expectations
-from tests.test_capability_packs import make_pack, profile
+from tests.test_capability_packs import profile
 
 REFERENCE = expectations()
 BASE = {
@@ -70,29 +69,9 @@ def test_genai_retains_the_entire_spec_driven_selection(catalog):
     assert "llm-exact-match" not in genai.required_checks
 
 
-@pytest.fixture(scope="module")
-def providers(tmp_path_factory, catalog):
-    """Only stand in for pack identities that Increment 2 still needs to supply."""
-    root = tmp_path_factory.mktemp("proposed")
-    missing = ("agent-governance", "delivery-assurance", "genai-operations", "pdg-integration")
-    return catalog + tuple(load_pack(make_pack(root / name, name)) for name in missing)
-
-
-@pytest.fixture(scope="module")
-def proposed(providers):
-    # Simulate a later revision. Keep the published pack available to pinned profiles.
-    old = next(p for p in providers if p.id == "llm-evaluation")
-    assert [(c.id, c.required) for c in old.checks] == [("llm-exact-match", True)]
-    optional = replace(
-        old, version="1.1.0", digest="f" * 64, checks=(replace(old.checks[0], required=False),)
-    )
-    return (*providers, optional)
-
-
-def test_missing_providers_block_install_and_the_old_evaluator_still_requires_review(
-    catalog, providers
-):
-    incomplete = apply_preset.preview_preset("genai", catalog=catalog, pdg=True, **INPUTS)
+def test_missing_providers_block_install_and_the_old_evaluator_still_requires_review(catalog):
+    old_catalog = tuple(p for p in catalog if not p.asset_set)
+    incomplete = apply_preset.preview_preset("genai", catalog=old_catalog, pdg=True, **INPUTS)
     assert incomplete.missing_providers == {
         "agent-governance",
         "delivery-assurance",
@@ -100,14 +79,15 @@ def test_missing_providers_block_install_and_the_old_evaluator_still_requires_re
         "pdg-integration",
     }
     assert not incomplete.resolution.ready and incomplete.requires_review
-    old = apply_preset.preview_preset("genai", catalog=providers, **INPUTS)
-    assert old.resolution.ready
-    assert "llm-exact-match" in old.required_checks
-    assert old.requires_review
+    old = resolve_packs(profile(["llm-evaluation"]), catalog, govkit_version=GOVKIT_VERSION)
+    assert old.ready and old.required_checks == ("llm-exact-match",)
+    new = apply_preset.preview_preset("genai", catalog=catalog, **INPUTS)
+    assert next(p.version for p in new.resolution.packs if p.id == "llm-evaluation") == "1.1.0"
+    assert "llm-exact-match" not in new.required_checks
 
 
 @pytest.mark.parametrize("case", [key for key in REFERENCE if "|4|" in key])
-def test_matrix_against_observed_installs(case, proposed):
+def test_matrix_against_observed_installs(case, catalog):
     agent, kind, _, ci, stack = case.split("|")
     opts = dict(
         repository="orders",
@@ -115,7 +95,7 @@ def test_matrix_against_observed_installs(case, proposed):
         project_type=kind,
         ci=ci,
         stack=None if stack == "-" else stack,
-        catalog=proposed,
+        catalog=catalog,
     )
     base = apply_preset.preview_preset("spec-driven", **opts)
     assert base.capabilities == BASE
@@ -186,8 +166,8 @@ def test_legacy_replacements_are_real_and_bounded():
         (True, True, {"baseline", "verification-run", "pdg-authority-gate"}),
     ],
 )
-def test_independent_pdg_choices(preset, ci, publish, authority, templates, proposed):
-    options = {**INPUTS, "catalog": proposed, "ci": ci}
+def test_independent_pdg_choices(preset, ci, publish, authority, templates, catalog):
+    options = {**INPUTS, "catalog": catalog, "ci": ci}
     plain = apply_preset.preview_preset(preset, **options)
     result = apply_preset.preview_preset(preset, **options, pdg=publish, pdg_authority=authority)
     assert result.resolution.ready
@@ -208,9 +188,9 @@ def test_independent_pdg_choices(preset, ci, publish, authority, templates, prop
     assert both.profile.document["integrations"]["pdg"]["publishing"] is True
 
 
-def test_versioned_policy_review_and_profile_preservation(proposed):
+def test_versioned_policy_review_and_profile_preservation(catalog):
     preview = apply_preset.preview_preset
-    options = {**INPUTS, "catalog": proposed}
+    options = {**INPUTS, "catalog": catalog}
     base = preview("spec-driven", **options)
     model = preview("genai", **options)
     for candidate in (base, model):
@@ -236,15 +216,15 @@ def test_versioned_policy_review_and_profile_preservation(proposed):
     assert retained.starter == current.starter
 
 
-def test_independent_custom_profile_and_explicit_evaluation(proposed):
+def test_independent_custom_profile_and_explicit_evaluation(catalog):
     accepted = profile(["llm-evaluation"], checks=["llm-exact-match"])
     original = accepted.document
-    result = resolve_packs(accepted, proposed, govkit_version=GOVKIT_VERSION)
+    result = resolve_packs(accepted, catalog, govkit_version=GOVKIT_VERSION)
     assert result.ready
     assert [p.id for p in result.packs] == ["llm-evaluation"]
     assert result.required_checks == ("llm-exact-match",)
     candidate = apply_preset.preview_preset(
-        "genai", **{**INPUTS, "repository": "service"}, catalog=proposed, current=accepted
+        "genai", **{**INPUTS, "repository": "service"}, catalog=catalog, current=accepted
     )
     assert candidate.requires_review
     assert candidate.resolution.ready
@@ -256,36 +236,38 @@ def test_independent_custom_profile_and_explicit_evaluation(proposed):
     assert "authority" not in accepted.document
 
 
-def test_preserve_custom_selections_pins_and_required_checks(proposed, providers):
-    pack = next(p for p in providers if p.id == "llm-evaluation")
+def test_preserve_custom_selections_pins_and_required_checks(catalog):
+    pack = next(p for p in catalog if p.id == "llm-evaluation")
     pin = dict(id=pack.id, version=pack.version, digest=pack.digest, source=pack.source_kind)
     accepted = profile(["loop-engineering", "llm-evaluation"], agent="claude-code", pins=[pin])
     options = {**INPUTS, "agent": "claude-code", "repository": "service", "current": accepted}
-    candidate = apply_preset.preview_preset("genai", catalog=proposed, **options)
+    candidate = apply_preset.preview_preset("genai", catalog=catalog, **options)
     assert candidate.resolution.ready
     assert candidate.profile.document["packs"] == [pin]
     assert pack in candidate.resolution.packs
     assert {"loop-engineering", "llm-evaluation"} <= candidate.capabilities
     assert "llm-exact-match" in candidate.required_checks
+    optional = apply_preset.preview_preset("genai", catalog=catalog, **INPUTS)
+    newer = next(p for p in optional.resolution.packs if p.id == "llm-evaluation")
     failing = apply_preset.preview_preset(
-        "genai", catalog=tuple(p for p in proposed if p != pack), **options
+        "genai", catalog=tuple(newer if p == pack else p for p in catalog), **options
     )
     assert not failing.resolution.ready
     assert failing.resolution.decisions[0].code == "unavailable-pin"
     unpinned = profile(["llm-evaluation"], agent="claude-code")
-    prior = resolve_packs(unpinned, providers, govkit_version=GOVKIT_VERSION)
+    prior = resolve_packs(unpinned, catalog, govkit_version=GOVKIT_VERSION)
     assert prior.required_checks == ("llm-exact-match",)
     with pytest.raises(ValueError, match="llm-exact-match"):
         apply_preset.preview_preset(
             "genai",
-            catalog=proposed,
+            catalog=catalog,
             **{**options, "current": unpinned},
             prior_required_checks=prior.required_checks,
         )
 
 
-def test_marker_authority_never_implies_publishing_or_silently_disappears(proposed):
-    options = {**INPUTS, "catalog": proposed}
+def test_marker_authority_never_implies_publishing_or_silently_disappears(catalog):
+    options = {**INPUTS, "catalog": catalog}
     model = apply_preset.preview_preset("genai", **options, marker_authority="pdg")
     assert model.requires_review
     assert "ci/github/pdg-authority-gate.yml" in model.gates
@@ -321,13 +303,13 @@ def test_bad_inputs_never_write(changes, tmp_path, monkeypatch, catalog):
     assert not list(tmp_path.iterdir())
 
 
-def test_review_conflicting_choices_and_reject_unsafe_profile_settings(proposed):
+def test_review_conflicting_choices_and_reject_unsafe_profile_settings(catalog):
     current = apply_preset.preview_preset(
-        "spec-driven", catalog=proposed, pdg_authority=True, **INPUTS
+        "spec-driven", catalog=catalog, pdg_authority=True, **INPUTS
     ).profile
     with pytest.raises(ValueError, match="conflicting profile"):
         apply_preset.preview_preset(
-            "genai", current=current, catalog=proposed, **{**INPUTS, "ci": "azure"}
+            "genai", current=current, catalog=catalog, **{**INPUTS, "ci": "azure"}
         )
     with pytest.raises(ValueError, match="only supported"):
         parse_profile(current.document)
@@ -351,7 +333,7 @@ def test_review_conflicting_choices_and_reject_unsafe_profile_settings(proposed)
 
 
 def test_offline_preview_does_not_infer_pdg_from_workflows_or_features(
-    tmp_path, monkeypatch, proposed
+    tmp_path, monkeypatch, catalog
 ):
     def offline(*args, **kwargs):
         pytest.fail("No network during preview")
@@ -368,7 +350,7 @@ def test_offline_preview_does_not_infer_pdg_from_workflows_or_features(
     for name in ("spec-driven", "genai"):
         for publish, authority in [(False, False), (True, False), (False, True), (True, True)]:
             result = apply_preset.preview_preset(
-                name, **INPUTS, catalog=proposed, pdg=publish, pdg_authority=authority
+                name, **INPUTS, catalog=catalog, pdg=publish, pdg_authority=authority
             )
             assert ("pdg-integration" in result.capabilities) == (publish or authority)
     assert set(tmp_path.rglob("*")) == before

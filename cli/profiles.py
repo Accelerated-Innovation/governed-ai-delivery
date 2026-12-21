@@ -260,8 +260,8 @@ def parse_profile(document: dict, *, preview_pdg: bool = False) -> ProjectProfil
     )
 
 
-def load_profile(path: Path) -> ProjectProfile:
-    return parse_profile(_read_document(path))
+def load_profile(path: Path, *, preview_pdg: bool = False) -> ProjectProfile:
+    return parse_profile(_read_document(path), preview_pdg=preview_pdg)
 
 
 @dataclass(frozen=True)
@@ -363,7 +363,7 @@ def resolve_profile(
     return ProfileResolution(profile, plan, unknowns, version.GOVKIT_VERSION)
 
 
-def load_resolution(path: Path) -> ProfileResolution:
+def load_resolution(path: Path, *, preview_pdg: bool = False) -> ProfileResolution:
     """Validate and replay a record; serialized output cannot waive policy."""
     data = _read_document(path)
     _validate(data, "resolution")
@@ -376,7 +376,9 @@ def load_resolution(path: Path) -> ProfileResolution:
         for p in data["plan"]["proposals"]
     )
     replay = resolve_profile(
-        parse_profile(data["profile"]), observations=observations, proposals=proposals
+        parse_profile(data["profile"], preview_pdg=preview_pdg),
+        observations=observations,
+        proposals=proposals,
     )
     replay = replace(replay, govkit_version=data["govkit_version"])
     if replay.to_json() != canonical_json(data):

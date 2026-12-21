@@ -1,6 +1,6 @@
 # Pack-based presets and the AIPOS feature handoff
 
-**Implementation plan · Increment 1 verified in memory · Public installer unchanged**
+**Implementation plan · Increment 2 verified through pack services · Public installer unchanged**
 
 **Baseline** · GovKit 0.26.0, [PR #367](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/367)
 
@@ -240,13 +240,15 @@ Start only after the [shared contract checks](#evidence-required-before-incremen
 
 ### 2. Deliver the missing pack resources
 
-- [ ] Extend the manifests, catalog, [pack store](../cli/pack_store.py) and agent renderers. Reuse [typed skills](decisions/0046-planning-skills-in-gherkin-delivery.md), [project file protection](decisions/0047-project-file-resources.md) and stack overlays. Version the renderer if it changes how a lock reproduces installed bytes. Test reading old locks and refusal by unsupported clients.
-- [ ] Implement the pack responsibilities above, including the additional GenAI rules, skills and CI templates. Keep UI variants distinct from backend variants. Include project-specific templates and schemas in the built wheel.
-- [ ] Select `llm-application` in the GenAI preset for API and CLI targets. Keep it independent of `llm-evaluation` so custom profiles can still select evaluation alone. Verify the four model contracts through the installed pack inventory.
-- [ ] Add `pdg-integration` to the bundled catalog and wheel. Reuse the GitHub Actions and Azure Pipelines templates. Select files by provider and requested function. Update template version pins to a release that can read profile-based authority. Verify the selected files without executing them.
-- [ ] Compose a single preview across policy, profile, resolution, lock, resources and generated files. Recheck all sources and destinations before writing. On failure roll back only changes from this operation. Provide recovery steps for interruption and never overwrite intervening edits.
+- [x] Extend the manifests, catalog, [pack store](../cli/pack_store.py) and agent renderers. Reuse [typed skills](decisions/0046-planning-skills-in-gherkin-delivery.md), [project file protection](decisions/0047-project-file-resources.md) and stack overlays. Version the renderer if it changes how a lock reproduces installed bytes. Test reading old locks and refusal by unsupported clients.
+- [x] Implement the pack responsibilities above, including the additional GenAI rules, skills and CI templates. Keep UI variants distinct from backend variants. Include project-specific templates and schemas in the built wheel.
+- [x] Select `llm-application` in the GenAI preset for API and CLI targets. Keep it independent of `llm-evaluation` so custom profiles can still select evaluation alone. Verify the four model contracts through the installed pack inventory.
+- [x] Add `pdg-integration` to the bundled catalog and wheel. Reuse the GitHub Actions and Azure Pipelines templates. Select files by provider and requested function. Update template version pins to a release that can read profile-based authority. Verify the selected files without executing them.
+- [x] Compose a single preview across policy, profile, resolution, lock, resources and generated files. Recheck all sources and destinations before writing. On failure roll back only changes from this operation. Provide recovery steps for interruption and never overwrite intervening edits.
 
 **Exit** · Fresh installations through the pack services produce the expected assets for both presets. An immediate repeat changes no files. Deliberately edited skills, managed blocks and team documents exercise their respective protection rules.
+
+**Increment 2 record** · The [combined setup preview](../cli/preset_install.py) now installs both presets from the bundled catalog. [Verification and recovery](PRESET_PARITY.md#increment-2-pack-installations) cover the pinned renderer, project files, edited instructions, stale inputs and failed writes. The generated CI templates target the proposed 0.27.0 release. Keep them inactive until Increment 3 supplies profile-based authority and the compatible release is available. The public installer and release number remain unchanged.
 
 ### 3. Make delivery work without a marker
 

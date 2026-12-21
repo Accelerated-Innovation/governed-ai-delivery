@@ -74,6 +74,8 @@ class PackSnapshot:
     source_kind: str
     root: Path
     legacy: dict
+    asset_set: str | None = None
+    renderer: str | None = None
 
     def summary(self) -> dict:
         # Roots are local read handles, never portable lock references.

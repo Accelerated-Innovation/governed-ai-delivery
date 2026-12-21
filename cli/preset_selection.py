@@ -5,16 +5,15 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from pathlib import PurePosixPath
 
-from . import feature_artifacts, paths, version
+from . import feature_artifacts, version
 from .agent_layout import AGENT_LAYOUTS
 from .cmd_init import _default_starter_type, _resolve_starter_dir
 from .compat import UI_TYPES, is_ui_type
-from .manifest import load_manifest, resolve_variant_files
-from .overlay import apply_rule_overrides, list_overlays
+from .overlay import list_overlays
 from .pack_models import PackResolution, PackSnapshot
 from .pack_resolution import resolve_packs
+from .preset_assets import bind_catalog
 from .profiles import ProjectProfile, parse_profile
 
 _BASE = (
@@ -58,33 +57,6 @@ class PresetPreview:
         return self.capabilities.difference(self.resolution.available)
 
 
-def _resources(agent, kind, overlay, ci, genai):
-    """Read the existing asset selectors as obligations until pack renderers own them.
-
-    The higher legacy selection sometimes *replaces* whole groups. Keep both
-    sets of destinations. Never run apply, produce a marker or read a project.
-    """
-    manifest = load_manifest(agent)
-    options = {"type": kind, "ci": ci}
-    if overlay:
-        options["stack"] = overlay.id
-    skills, rules, gates = set(), set(), set()
-    for level in ("4", "5") if genai else ("4",):
-        files, _, governed = resolve_variant_files(manifest, {**options, "level": level})
-        gates.update(p for p in governed if p.startswith("ci/"))
-        for entry in apply_rule_overrides(files, overlay, agent):
-            dest = entry["dest"]
-            if dest.startswith(AGENT_LAYOUTS[agent].skills_dir + "/"):
-                skills.add(PurePosixPath(dest).name)
-            elif dest.endswith("/"):
-                source = paths.AGENTS_DIR / agent / entry["src"]
-                rules.update(dest + p.relative_to(source).as_posix() for p in source.rglob("*.md"))
-            else:
-                rules.add(dest)
-    starter = _resolve_starter_dir(_default_starter_type(kind), "5" if genai else "4")
-    return skills, rules, gates, starter.name
-
-
 def _candidate(revision, project, integrations, desired, current, pdg, pdg_authority):
     """Model the profile *if* accepted. Never infer consent or rewrite an accepted source."""
     if current is None:
@@ -121,7 +93,7 @@ def _candidate(revision, project, integrations, desired, current, pdg, pdg_autho
         desired += ("pdg-integration",)
     existing = {item["id"] for item in doc["capabilities"]}
     doc["capabilities"].extend({"id": name} for name in desired if name not in existing)
-    return parse_profile(doc, preview_pdg=True), publishing, authority
+    return parse_profile(doc, preview_pdg=True)
 
 
 def preview_preset(
@@ -174,7 +146,7 @@ def preview_preset(
             desired += ("llm-application",)
     if agent_architecture:
         desired += (_AGENT_ARCHITECTURE,)
-    profile, publishing, authority = _candidate(
+    profile = _candidate(
         revision,
         {"id": repository, "project_type": project_type, "stack": stack},
         {"agent": agent, "ci": ci},
@@ -183,7 +155,9 @@ def preview_preset(
         pdg,
         pdg_authority or marker_authority == "pdg",
     )
-    resolution = resolve_packs(profile, catalog, govkit_version=version.GOVKIT_VERSION)
+    resolution = resolve_packs(
+        profile, bind_catalog(profile, catalog), govkit_version=version.GOVKIT_VERSION
+    )
     capabilities = frozenset(c.id for c in profile.repository.capabilities)
     if resolution.ready and (
         lost := set(prior_required_checks).difference(resolution.required_checks)
@@ -195,17 +169,22 @@ def preview_preset(
     advisory = {feature_artifacts.PREFIX + key for key, _ in checks if key == forecast}
     # Reapplying a smaller preset must retain previously selected operations.
     operations = "genai-operations" in capabilities
-    skills, rules, gates, starter = _resources(agent, project_type, overlay, ci, operations)
+    starter = _resolve_starter_dir(
+        _default_starter_type(project_type), "5" if operations else "4"
+    ).name
+    skills, rules, gates = set(), set(), set()
     for pack in resolution.packs:
         skills.update(
             s.install_as
             for s in pack.skills
             if not s.project_types or project_type in s.project_types
         )
-    if publishing:
-        gates.update({f"ci/{ci}/baseline.yml", f"ci/{ci}/verification-run.yml"})
-    if authority:
-        gates.add(f"ci/{ci}/pdg-authority-gate.yml")
+        if pack.renderer:
+            for item in pack.files:
+                if item.path.startswith("rules/"):
+                    rules.add(item.path.removeprefix("rules/"))
+                if item.install_to and item.install_to.startswith("ci/"):
+                    gates.add(item.install_to)
     return PresetPreview(
         revision=revision,
         starter_policy=_POLICY + (_MODEL_POLICY if genai else ""),

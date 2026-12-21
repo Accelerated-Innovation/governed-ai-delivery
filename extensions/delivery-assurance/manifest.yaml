@@ -1,0 +1,10 @@
+id: delivery-assurance
+name: Delivery Assurance
+version: 1.0.0
+govkit_min_version: 0.26.0
+extension_type: skills
+contract_sets: []
+capability_pack:
+  schema_version: 1
+  provides: [delivery-assurance]
+  asset_set: delivery-assurance-v1

@@ -1,0 +1,10 @@
+id: agent-governance
+name: Agent Governance
+version: 1.0.0
+govkit_min_version: 0.26.0
+extension_type: skills
+contract_sets: []
+capability_pack:
+  schema_version: 1
+  provides: [agent-governance]
+  asset_set: agent-governance-v1

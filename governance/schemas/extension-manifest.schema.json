@@ -12,6 +12,11 @@
           "const": 1,
           "type": "integer"
         },
+        "asset_set": {
+          "enum": ["agent-governance-v1", "delivery-assurance-v1", "genai-operations-v1", "pdg-integration-v1"],
+          "description": "Bundled selector expanded into an explicit resource manifest before installation."
+        },
+        "renderer": { "const": "preset-v1" },
         "provides": {
           "type": "array",
           "items": {

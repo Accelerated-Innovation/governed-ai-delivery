@@ -1,0 +1,11 @@
+id: genai-operations
+name: GenAI Operations
+version: 1.0.0
+govkit_min_version: 0.26.0
+extension_type: skills
+contract_sets: []
+supported_project_types: [api, cli, ui-react, ui-angular, ui-nextjs]
+capability_pack:
+  schema_version: 1
+  provides: [genai-operations]
+  asset_set: genai-operations-v1
