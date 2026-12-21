@@ -73,7 +73,7 @@ def test_first_readme_setup_command_is_self_contained(tmp_path, monkeypatch, cap
     prompt = capsys.readouterr().out.splitlines()[-1]
     assert prompt in text
     assert len(list(tmp_path.rglob("govkit-setup/SKILL.md"))) == 1
-    assert not (tmp_path / ".govkit").exists()
+    assert [p.name for p in (tmp_path / ".govkit").iterdir()] == ["installation.json"]
 
 
 def test_direct_readme_install_needs_no_setup_skill(tmp_path, monkeypatch, capsys):

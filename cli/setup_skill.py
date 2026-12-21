@@ -4,16 +4,15 @@
 
 from __future__ import annotations
 
-import os
 import stat
-from contextlib import suppress
 from pathlib import Path
 
 import yaml
 
 from .agent_layout import AGENT_LAYOUTS
-from .fs import stage_bytes
+from .installation import Installation, preview_history
 from .native_skills import render_native_skill
+from .pack_store import PackOperation, write_operations
 
 NAME = "govkit-setup"
 _SOURCE = Path(__file__).parent / "bootstrap" / NAME / "SKILL.md"
@@ -54,18 +53,15 @@ def _content(agent: str) -> bytes:
     return render_native_skill({"SKILL.md": raw}, NAME, {}, agent)["SKILL.md"]
 
 
-def _check_directories(root: Path, skills_dir: str) -> list[Path]:
+def _check_directories(root: Path, skills_dir: str) -> None:
     if not stat.S_ISDIR(_mode(root) or 0):
         raise ValueError(f"Choose an existing project directory: {root}")
-    parents = []
     path = root
     for component in Path(skills_dir).parts:
         path /= component
         mode = _mode(path)
         if mode is not None and not stat.S_ISDIR(mode):
             raise ValueError(f"Expected a skill directory at {path}")
-        parents.append(path)
-    return parents
 
 
 def _installed(dest: Path, content: bytes) -> bool:
@@ -93,35 +89,35 @@ def setup_skill(target: Path, agent: str, *, preview: bool) -> tuple[str, Path]:
     content = _content(agent)
     dest = root / skills / NAME / "SKILL.md"
     # Check every component before reading an existing skill, even in preview.
-    parents = _check_directories(root, skills)
-    if _installed(dest, content):
-        return "already installed", dest
+    _check_directories(root, skills)
+    installed = _installed(dest, content)
+    history = preview_history(root)
     if preview:
-        return "would install", dest
+        return ("already installed" if installed else "would install"), dest
 
-    created = []
-    try:
-        for path in parents:
-            if _mode(path) is None:
-                path.mkdir()
-                created.append(path)
-        # Reserve a fresh directory. Publish the complete file with an exclusive
-        # link so a competing creator can never have its entry overwritten.
-        dest.parent.mkdir()
-        created.append(dest.parent)
-        staged = stage_bytes(dest, content)
-        try:
-            _check_directories(root, skills)
-            if not stat.S_ISDIR(_mode(dest.parent) or 0) or list(
-                dest.parent.iterdir()
-            ) != [staged]:
-                raise ValueError(f"Setup directory changed: {dest.parent}")
-            os.link(staged, dest)
-        finally:
-            staged.unlink(missing_ok=True)
-    except BaseException:
-        for path in reversed(created):
-            with suppress(OSError):
-                path.rmdir()  # Only empty directories we created.
-        raise
-    return "installed", dest
+    def recheck():
+        _check_directories(root, skills)
+        if _installed(dest, content) != installed:
+            raise ValueError(f"Setup skill changed while installing: {dest}")
+
+    op = PackOperation(
+        dest.relative_to(root).as_posix(),
+        "preserve" if installed else "create",
+        content if installed else None,
+        content,
+        NAME,
+    )
+
+    def verify():
+        _check_directories(root, skills)
+        if not _installed(dest, content):
+            raise ValueError(f"Setup skill verification failed: {dest}")
+
+    write_operations(
+        root,
+        [op],
+        recheck=recheck,
+        verify=verify,
+        tracking=Installation(setup_agent=agent, expected=history),
+    )
+    return ("already installed" if installed else "installed"), dest

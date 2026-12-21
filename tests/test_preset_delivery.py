@@ -54,7 +54,10 @@ def test_marker_free_feature_and_fix(tmp_path, catalog, run, preset):
     run("conform")
     for cmd in [("validate",), ("init", "checkout"), ("fix", "init", "checkout-defect")]:
         assert "override" in run(*cmd, "--level", "3", code=1)
+    history = tmp_path / ".govkit/installation.json"
+    initial = history.read_bytes()
     run("init", "checkout", "--starter", "backend")
+    assert history.read_bytes() == initial
     assert (tmp_path / "features/checkout/acceptance.feature").is_file()
     run("validate", code=1)
     assert "feature:eval-criteria[checkout]" in run("conform", code=1)
@@ -91,7 +94,14 @@ def test_calibration_survives_upgrade_and_ages_after_stack_change(
     run("calibrate")
     previous = record.read_bytes()
     assert len(json.loads(previous)["decisions"]) == 9
+    history = root / "installation.json"
+    calibrated = json.loads(history.read_bytes())
+    assert calibrated["files"][".govkit/calibration.json"]["restoration"] == "preserve"
     run("upgrade")
+    upgraded = json.loads(history.read_bytes())
+    assert upgraded["installation_id"] == calibrated["installation_id"]
+    assert upgraded["files"]["docs/backend/architecture/TECH_STACK.md"]["observed_edit"]
+    assert upgraded["files"][".govkit/profile.yaml"]["restoration"] == "preserve"
     assert "D023" not in run("doctor", code=1)
     run("stack", "apply", "python-dbt", code=1)
     assert "stale" in run("stack", "apply", "go-gin")

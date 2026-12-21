@@ -110,7 +110,7 @@ def windows_install(wheel: Path) -> None:
         assert not list(setup.iterdir())
         subprocess.run(install_skill, cwd=setup, check=True)
         assert (setup / ".github/skills/govkit-setup/SKILL.md").is_file()
-        assert not (setup / ".govkit").exists()
+        assert [p.name for p in (setup / ".govkit").iterdir()] == ["installation.json"]
         inspection = subprocess.run(
             command
             + [

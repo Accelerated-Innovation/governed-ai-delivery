@@ -5,12 +5,12 @@
 from __future__ import annotations
 
 import json
-import os
 import shlex
 from dataclasses import dataclass
 from pathlib import Path
 
-from .fs import stage_bytes as _stage
+from .installation import Installation, preview_history
+from .pack_store import PackOperation, write_operations
 from .profiles import (
     ProfileError,
     ProfileResolution,
@@ -50,11 +50,13 @@ class ProfilePreview:
     overrides: tuple[tuple[str, str | None], ...]
     resolution: ProfileResolution
     operations: tuple[MetadataOperation, ...]
+    history: dict | None
 
     def to_json(self, *, applied: bool = False) -> str:
         return canonical_json(
             {
                 "kind": "profile-preview",
+                "installation": self.history,
                 "schema_version": 1,
                 "applied": applied,
                 "resolution": json.loads(self.resolution.to_json()),
@@ -131,8 +133,9 @@ def preview_materialization(
             tuple((overrides or {}).items()),
             resolution,
             tuple(operations),
+            preview_history(target),
         )
-    except OSError as exc:
+    except (OSError, ValueError) as exc:
         raise ProfileError(f"Cannot preview profile metadata: {exc}") from exc
 
 
@@ -172,43 +175,22 @@ def apply_profile(preview: ProfilePreview) -> None:
         raise ProfileError("Profile has unresolved decisions; reconcile them before applying")
     if any(op.action == "protected" for op in current.operations):
         raise ProfileError(_refusal(current))
-    pending = [op for op in current.operations if op.action != "preserve"]
-    if not pending:
-        return
-    managed = preview.target / ".govkit"
-    created_directory = not managed.exists()
-    staged: list[tuple[MetadataOperation, Path]] = []
-    completed: list[MetadataOperation] = []
-    try:
-        managed.mkdir(exist_ok=True)
-        _check_paths(preview.target)
-        for operation in pending:
-            destination = preview.target / operation.path
-            staged.append((operation, _stage(destination, operation.content)))
-        # Detect intervening changes after staging, before replacing any file.
+
+    def recheck():
         if preview.source.read_bytes() != preview.source_content:
             raise ProfileError("Stale profile source; preview again")
         _check_paths(preview.target)
-        for operation in current.operations:
-            if _existing(preview.target / operation.path) != operation.before:
-                raise ProfileError("Stale metadata destination; preview again")
-        for operation, temporary in staged:
-            os.replace(temporary, preview.target / operation.path)
-            completed.append(operation)
-    except (OSError, ProfileError) as exc:
-        for operation in reversed(completed):
-            destination = preview.target / operation.path
-            if operation.before is None:
-                destination.unlink(missing_ok=True)
-            else:
-                restore = _stage(destination, operation.before)
-                try:
-                    os.replace(restore, destination)
-                finally:
-                    restore.unlink(missing_ok=True)
+
+    operations = [
+        PackOperation(op.path, op.action, op.before, op.content, "profile")
+        for op in current.operations
+    ]
+    try:
+        write_operations(
+            preview.target,
+            operations,
+            recheck=recheck,
+            tracking=Installation(current.resolution.profile, expected=current.history),
+        )
+    except (OSError, ValueError) as exc:
         raise ProfileError(f"Profile metadata was not applied: {exc}") from exc
-    finally:
-        for _, temporary in staged:
-            temporary.unlink(missing_ok=True)
-        if created_directory and managed.is_dir() and not any(managed.iterdir()):
-            managed.rmdir()

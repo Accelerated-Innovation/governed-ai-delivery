@@ -21,6 +21,7 @@ def cmd_setup(args: argparse.Namespace) -> None:
         sys.exit(1)
     print(f"govkit-setup: {result} at {path}")
     if args.preview:
+        print("Pack-based setup records installation history in .govkit/installation.json.")
         print("Preview only. No files written.")
         return
     print(f"Open the project in {args.agent} and send this prompt.")

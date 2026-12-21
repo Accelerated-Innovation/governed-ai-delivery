@@ -1,6 +1,6 @@
 # GovKit unapply
 
-**Implementation plan · Draft for review · No implementation started**
+**Implementation plan · Increment 1 implemented · Increments 2–4 pending**
 
 **Baseline** · [GovKit 0.27.0](https://github.com/Accelerated-Innovation/governed-ai-delivery/releases/tag/v0.27.0) · **Proposed release** · 0.28.0, subject to review
 
@@ -61,7 +61,7 @@ govkit unapply --target apps/api --include-templates --execute --expected-digest
 
 [ADR 0047](decisions/0047-project-file-resources.md) keeps project files outside pack ownership. A template hash in `project_files` proves what the pack supplied. An identical copy that existed before installation also has state `current`. **A matching hash alone cannot authorize deletion.**
 
-Propose a narrow follow-up ADR before enabling template removal. Only `unapply --include-templates` may remove files from a reviewed list of template destinations. Ordinary pack changes, upgrades and verification keep their existing behavior. Exclude arbitrary local pack destinations unless independently classified as eligible. Start with bundled architecture templates (including blank ADR templates), schema copies and inactive CI templates. Treat an actual decision, an adopted policy or a connected workflow as team-owned. A starter inside a pinned pack is managed. A feature copied from it belongs to the team.
+[ADR 0051](decisions/0051-installation-history.md) proposes a narrow exception for template removal. Only `unapply --include-templates` may remove files from a reviewed list of template destinations. Ordinary pack changes, upgrades and verification keep their existing behavior. Exclude arbitrary local pack destinations unless independently classified as eligible. Start with bundled architecture templates (including blank ADR templates), schema copies and inactive CI templates. Treat an actual decision, an adopted policy or a connected workflow as team-owned. A starter inside a pinned pack is managed. A feature copied from it belongs to the team.
 
 ## Coding agent restoration
 
@@ -114,6 +114,16 @@ Keep the pack lock authoritative for its managed inventory. Add two versioned re
 ### Verification during implementation
 
 Extend [preset installation tests](../tests/test_preset_install.py), [project file tests](../tests/test_pack_project_files.py) and [setup skill tests](../tests/test_setup_skill.py) in increment 1. Review [guided installation comparisons](../tests/wheel_setup_smoke.py) for the new receipt, keeping the existing assertions about delivered resources. Add separate preview and execution tests in increments 2 and 3. In increment 4, add `tests/wheel_unapply_smoke.py` to the [wheel job](../.github/workflows/test.yml). Use original filesystem snapshots as the comparison baseline so the test can catch a mistaken ownership decision even when the receipt and preview agree.
+
+### Increment 1 implementation record
+
+The installer now writes [installation history](../governance/schemas/installation.schema.json) in the same transaction as the files it describes. The [retained template schema](../governance/schemas/retained-templates.schema.json) defines the future handoff. This increment does not create retained receipts or expose an `unapply` command.
+
+- Across the focused suites, 1,740 tests passed after updating the onboarding expectations. Preset, manual pack, standalone setup, refresh and calibration tests cover first writes, skipped files, observed edits, unchanged reapplication and rollback. Existing installations gain no retroactive ownership of identical templates.
+- An installed wheel passed all 18 manual onboarding checks, setup checks for all three agents, 37 pack installations and migration checks for three legacy installs and both presets.
+- On a disposable copy of Toolcrib at `2aea2d1`, a Codex `spec-driven` install preserved the original application, CI, decision, CRLF instructions and an identical pre-existing template. A later edit to `TECH_STACK.md` survived upgrade. A second upgrade left the receipt bytes and modification time unchanged.
+
+Windows verification, removal round trips and the full release suite remain pending.
 
 ## Release criteria
 

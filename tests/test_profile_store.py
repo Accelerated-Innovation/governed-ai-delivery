@@ -1,4 +1,4 @@
-"""Preview/apply operates only on the two explicit profile metadata paths."""
+"""Review profile metadata with transactional installation history."""
 
 import json
 import os
@@ -272,3 +272,46 @@ def test_a_protected_resolution_record_is_named_without_the_profile_step(tmp_pat
     message = str(refusal.value)
     assert ".govkit/resolution.json" in message and "protected" in message
     assert "without --profile" not in message
+
+
+def test_manual_profile_tracks_existing_input_and_rejects_stale_history(tmp_path):
+    from cli.installation import RECEIPT, read_receipt
+
+    source, target = setup(tmp_path)
+    path = target / ".govkit/profile.yaml"
+    path.parent.mkdir()
+    path.write_bytes(source.read_bytes())
+    apply_profile(preview_materialization(path, target))
+    receipt = target / RECEIPT
+    record = read_receipt(receipt.read_bytes())
+    assert record["files"][".govkit/profile.yaml"]["restoration"] == "preserve"
+    assert record["files"][".govkit/resolution.json"]["restoration"] == "managed"
+    assert not record["directories"]
+    unchanged = snapshot(target)
+    apply_profile(preview_materialization(path, target))
+    assert snapshot(target) == unchanged
+
+    stale = preview_materialization(path, target)
+    receipt.write_bytes(receipt.read_bytes() + b" ")
+    damaged = snapshot(target)
+    with pytest.raises(ProfileError, match="Stale profile preview"):
+        apply_profile(stale)
+    with pytest.raises(ProfileError, match="installation.json"):
+        apply_profile(preview_materialization(path, target))
+    assert snapshot(target) == damaged
+
+
+def test_history_is_committed_with_the_profile_or_neither(tmp_path, monkeypatch):
+    source, target = setup(tmp_path)
+    initial = snapshot(target)
+    replace = os.replace
+
+    def fail_receipt(src, dst):
+        if dst.name == "installation.json":
+            raise OSError("disk full")
+        replace(src, dst)
+
+    monkeypatch.setattr(os, "replace", fail_receipt)
+    with pytest.raises(ProfileError, match="disk full"):
+        apply_profile(preview_materialization(source, target))
+    assert snapshot(target) == initial and not (target / ".govkit").exists()

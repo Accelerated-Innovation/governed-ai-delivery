@@ -83,6 +83,8 @@ def cmd_pack(args: argparse.Namespace) -> None:
             )
             for decision in preview.resolution.decisions:
                 print(f"Unresolved [{decision.code}]: {decision.message}")
+            if preview.history:
+                print(f"  record installation history if changed in {preview.history['path']}")
             for op in preview.operations:
                 print(f"  {op.action}: {op.path} (owner: {op.owner})")
             for notice in preview.notices:

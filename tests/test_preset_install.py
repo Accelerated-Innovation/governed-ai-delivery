@@ -154,7 +154,13 @@ def test_edited_team_files_survive_and_owned_files_are_protected(tmp_path, catal
     before = _tree(tmp_path)
     again = _plan(tmp_path, catalog, "genai", agent=agent)
     apply_setup(again)
-    assert _tree(tmp_path) == before
+    after = _tree(tmp_path)
+    receipt = ".govkit/installation.json"
+    history = json.loads(after.pop(receipt))
+    before.pop(receipt)
+    assert after == before
+    for path in (".govkit/skill_context.yaml", "ci/github/quality-gate.yml"):
+        assert history["files"][path]["observed_edit"]
     native = next(p for p in tmp_path.rglob("SKILL.md") if ".govkit" not in p.parts)
     for path in [native, guidance] if agent == "codex" else [native]:
         content = path.read_bytes()
@@ -339,9 +345,17 @@ def test_codex_scope_and_symlink_refusal(tmp_path, catalog):
     assert _tree(root) == before
     assert not list(outside.iterdir())
     (root / "ci").unlink()
+    nested = "src/orders/services/AGENTS.md"
+    (root / nested).write_bytes(b"service rules\r\n")
     plan = _plan(root, catalog, agent="codex")
     apply_setup(plan)
-    assert (root / "src/orders/services/AGENTS.md").exists()
+    assert (root / nested).read_bytes().startswith(b"service rules\r\n\n<!-- BEGIN GOVKIT")
+    files = json.loads((root / ".govkit/installation.json").read_bytes())["files"]
+    assert files[nested]["origin"] == "pre-existing"
+    assert files[nested]["separator"] == "\n"
+    assert files[nested]["restoration"] == "managed-block"
+    assert files["AGENTS.md"]["origin"] == "created"
+    assert files["AGENTS.md"]["separator"] == ""
     assert not (root / "services").exists()
     assert not preview_setup(root, plan.selection).pending
 
@@ -415,3 +429,142 @@ def test_partial_setup_stops_before_writing_or_adopting_files(tmp_path, catalog,
     with pytest.raises(PackError, match="Restore|Recover"):
         _plan(tmp_path, catalog)
     assert _tree(tmp_path) == before
+
+
+@pytest.mark.parametrize("original,separator", [(b"", ""), (b"team\r\n", "\n"), (b"team", "\n\n")])
+def test_codex_history_can_reverse_the_exact_append(tmp_path, catalog, original, separator):
+    from cli.installation import RECEIPT, read_receipt
+
+    path = tmp_path / "AGENTS.md"
+    path.write_bytes(original)
+    path.chmod(0o644)
+    apply_setup(_plan(tmp_path, catalog, agent="codex"))
+    receipt = tmp_path / RECEIPT
+    entry = read_receipt(receipt.read_bytes())["files"]["AGENTS.md"]
+    assert entry["restoration"] == "managed-block"
+    assert entry["origin"] == "pre-existing"
+    assert entry["initial_digest"] == hashlib.sha256(original).hexdigest()
+    assert entry["separator"] == separator
+    assert entry["initial_mode"] == entry["installed_mode"]
+    prefix = original + separator.encode()
+    assert path.read_bytes().startswith(prefix + b"<!-- BEGIN GOVKIT")
+    block = path.read_bytes()[len(prefix) :].rstrip(b"\n")
+    assert entry["block_digest"] == hashlib.sha256(block).hexdigest()
+    path.write_bytes(path.read_bytes() + b"later private team note\n")
+    apply_setup(_plan(tmp_path, catalog, agent="codex"))
+    updated = read_receipt(receipt.read_bytes())["files"]["AGENTS.md"]
+    assert updated["separator"] == separator and updated["observed_edit"]
+    assert updated["block_digest"] == entry["block_digest"]
+    assert b"later private team note" not in receipt.read_bytes()
+
+
+def test_bundled_template_origin_modes_and_observed_edits(tmp_path, catalog):
+    from cli.installation import RECEIPT, read_receipt
+
+    existing = "docs/backend/architecture/BOUNDARIES.md"
+    generated = "docs/backend/architecture/TECH_STACK.md"
+    ci = "ci/github/quality-gate.yml"
+    path = tmp_path / existing
+    path.parent.mkdir(parents=True)
+    path.write_bytes(
+        next(op.content for op in _plan(tmp_path, catalog).operations if op.path == existing)
+    )
+    plan = _plan(tmp_path, catalog)
+    apply_setup(plan)
+    receipt = tmp_path / RECEIPT
+    record = read_receipt(receipt.read_bytes())
+    assert record["component"] == "orders"
+    assert record["profile_digest"] == plan.selection.profile.digest
+    assert (
+        record["lock_digest"]
+        == hashlib.sha256((tmp_path / ".govkit/pack-lock.json").read_bytes()).hexdigest()
+    )
+    assert "docs" not in record["directories"] and "features" in record["directories"]
+    assert ".govkit" in record["directories"]
+    files = record["files"]
+    assert files[existing]["origin"] == "pre-existing"
+    assert files[existing]["restoration"] == "preserve"
+    assert files[generated]["source"]["template"] == "architecture"
+    assert files[ci]["source"]["template"] == "ci"
+    schema = "governance/backend/schemas/eval_criteria.schema.json"
+    assert files[schema]["source"]["template"] == "schema"
+    assert files["governance/approval_policy.yaml"]["restoration"] == "preserve"
+    before = receipt.read_bytes(), receipt.stat().st_mtime_ns
+    apply_setup(_plan(tmp_path, catalog))
+    assert before == (receipt.read_bytes(), receipt.stat().st_mtime_ns)
+    file = tmp_path / generated
+    original = file.read_bytes()
+    file.write_bytes(b"team edits")
+    (tmp_path / ci).chmod(0o644)
+    apply_setup(_plan(tmp_path, catalog))
+    file.write_bytes(original)
+    apply_setup(_plan(tmp_path, catalog))
+    for name in (ci, generated):
+        entry = read_receipt(receipt.read_bytes())["files"][name]
+        assert entry["observed_edit"] and entry["restoration"] == "preserve"
+
+
+def test_preset_receipt_failure_restores_the_original_tree(tmp_path, catalog, monkeypatch):
+    (tmp_path / "AGENTS.md").write_bytes(b"team\r\n")
+    original = _tree(tmp_path)
+    plan = _plan(tmp_path, catalog, agent="codex")
+    replace = pack_store.os.replace
+
+    def fail(source, destination):
+        if destination.name == "installation.json":
+            raise OSError("receipt publication failed")
+        replace(source, destination)
+
+    monkeypatch.setattr(pack_store.os, "replace", fail)
+    with pytest.raises(PackError, match="receipt publication failed"):
+        apply_setup(plan)
+    assert _tree(tmp_path) == original
+
+
+def test_existing_install_without_history_does_not_gain_retroactive_ownership(tmp_path, catalog):
+    from cli.installation import RECEIPT, read_receipt
+
+    apply_setup(_plan(tmp_path, catalog, agent="codex"))
+    receipt = tmp_path / RECEIPT
+    receipt.unlink()  # Simulate a 0.27.0 installation without creation evidence.
+    apply_setup(_plan(tmp_path, catalog, agent="codex"))
+    record = read_receipt(receipt.read_bytes())
+    assert record["directories"] == []
+    assert record["files"]["AGENTS.md"]["separator"] is None
+    for name in ("ci/github/quality-gate.yml", "docs/backend/architecture/TECH_STACK.md"):
+        entry = record["files"][name]
+        assert entry["origin"] == "pre-existing"
+        assert entry["restoration"] == "preserve"
+
+
+def test_retained_schema_only_accepts_template_evidence(tmp_path, catalog):
+    from cli.installation import RECEIPT
+    from cli.schema_validation import DocumentError, validate_document
+
+    apply_setup(_plan(tmp_path, catalog))
+    active = json.loads((tmp_path / RECEIPT).read_bytes())
+    name = "docs/backend/architecture/TECH_STACK.md"
+    file = active["files"][name]
+    entry = {
+        k: file[k]
+        for k in ("source", "origin", "observed_edit", "installed_digest", "installed_mode")
+    }
+    retained = {
+        "kind": "retained-templates",
+        "schema_version": 1,
+        "installation_id": active["installation_id"],
+        "component": active["component"],
+        "directories": ["docs"],
+        "files": {name: entry},
+        "checksum": "0" * 64,
+    }
+    validate_document(retained, "retained-templates")
+    for key, value in (
+        ("origin", "pre-existing"),
+        ("observed_edit", True),
+        ("source", {**entry["source"], "template": None}),
+        ("content", "private text"),
+    ):
+        invalid = {**retained, "files": {name: {**entry, key: value}}}
+        with pytest.raises(DocumentError):
+            validate_document(invalid, "retained-templates")

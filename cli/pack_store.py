@@ -20,7 +20,7 @@ from pathlib import Path
 
 from packaging.version import InvalidVersion, Version
 
-from . import version
+from . import installation, version
 from .agent_layout import AGENT_LAYOUTS
 from .fs import stage_bytes
 from .headers import GOVKIT_BLOCK_BEGIN, GOVKIT_BLOCK_END
@@ -73,6 +73,7 @@ class PackPreview:
     catalog: tuple[PackSnapshot, ...]
     resolution: PackResolution
     operations: tuple[PackOperation, ...]
+    history: dict | None
     # What was not installed and why (ADR 0046). Empty for most previews, and
     # then absent from the report.
     notices: tuple[str, ...] = ()
@@ -81,6 +82,7 @@ class PackPreview:
         report = {
             "schema_version": 1,
             "kind": "pack-preview",
+            "installation": self.history,
             "resolution": json.loads(self.resolution.to_json()),
             "operations": [op.summary() for op in self.operations],
         }
@@ -567,6 +569,7 @@ def preview_install(
             catalog,
             resolution,
             tuple(operations),
+            installation.preview_history(target),
             _notices(profile, resolution, left),
         )
     except (OSError, DocumentError) as exc:
@@ -612,18 +615,43 @@ def apply_install(preview: PackPreview) -> None:
                 raise PackError("Stale profile source; preview again")
             _accepted(current)
 
-        write_operations(current.target, current.operations, recheck=recheck)
+        write_operations(
+            current.target,
+            current.operations,
+            recheck=recheck,
+            tracking=installation.Installation(
+                load_profile(current.target / _PROFILE),
+                current.resolution,
+                expected=current.history,
+            ),
+        )
     except (OSError, DocumentError) as exc:
         raise PackError(f"Packs were not applied: {exc}") from exc
 
 
-def write_operations(target, operations, *, recheck, directories=(), verify=None):
+def write_operations(
+    target,
+    operations,
+    *,
+    recheck,
+    directories=(),
+    verify=None,
+    tracking=None,
+):
     """Stage as one unit, recheck before committing and restore only our writes."""
     pending = [op for op in operations if op.action not in _UNWRITTEN]
     if any(op.action == "protected" for op in pending):
         raise PackError("Protected resources require reconciliation before setup")
+    history = installation.begin(target, tracking) if tracking else None
     if not pending and not directories:
-        return
+        if history is None:
+            return
+        before, record = history
+        if before == installation.finish(target, record, tracking, operations, set(), {}, []):
+            recheck()
+            if verify:
+                verify()
+            return
     completed, created, stats = [], [], {}
 
     def ensure(folder):
@@ -659,6 +687,15 @@ def write_operations(target, operations, *, recheck, directories=(), verify=None
                 ensure(target / safe_relative(folder))
             for op in pending:
                 destination = _destination(target, op.path)
+                if tracking and tracking.setup_agent:
+                    # The bootstrap skill reserves a new, exclusive directory.
+                    ensure(destination.parent.parent)
+                    destination.parent.mkdir()
+                    created.append(destination.parent)
+                    unchanged(op)
+                    os.link(staged[op.path], destination)
+                    completed.append(op)
+                    continue
                 ensure(destination.parent)
                 unchanged(op)
                 if op.content is None:
@@ -668,6 +705,34 @@ def write_operations(target, operations, *, recheck, directories=(), verify=None
                 completed.append(op)
             if verify:
                 verify()
+            if history is not None:
+                before, record = history
+                path = installation.RECEIPT
+                destination = _destination(target, path)
+                ensure(destination.parent)
+                content = installation.finish(
+                    target,
+                    record,
+                    tracking,
+                    operations,
+                    {op.path for op in completed},
+                    stats,
+                    created,
+                )
+                receipt = PackOperation(
+                    path, "update" if before else "create", before, content, "govkit"
+                )
+                unchanged(receipt)
+                if content != before:
+                    # Never publish a record that a subsequent installer would reject.
+                    installation.read_receipt(content)
+                    staged_receipt = stage_bytes(Path(staging) / "receipt", content)
+                    if before is not None:
+                        stats[path] = destination.stat()
+                        staged_receipt.chmod(stats[path].st_mode & 0o777)
+                    unchanged(receipt)
+                    os.replace(staged_receipt, destination)
+                    completed.append(receipt)
     except BaseException as exc:
         kept = []
         for op in reversed(completed):

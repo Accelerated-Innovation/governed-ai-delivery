@@ -229,6 +229,9 @@ def test_a_skill_the_level_install_put_there_is_left_and_reported(tmp_path):
     assert _installed(target) == ["sample-always", "sample-plan"]
     lock = json.loads((target / ".govkit/pack-lock.json").read_text())
     assert lock["skills_left"] == ["sample-plan"]
+    history = json.loads((target / ".govkit/installation.json").read_bytes())
+    assert history["skills_left"] == ["sample-plan"]
+    assert existing.relative_to(target).as_posix() not in history["files"]
     assert not any("sample-plan/" in name for name in lock["files"])
     assert verify_lock(target).ready
     # Applying again changes nothing and still leaves it.

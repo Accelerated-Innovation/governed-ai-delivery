@@ -35,6 +35,8 @@ def _print_preview(preview: ProfilePreview, applied: bool) -> None:
         print(f"Accepted contract: {contract.source.reference} ({', '.join(contract.scope)})")
     for decision in record.plan.selections.unresolved:
         print(f"Unresolved [{decision.code}]: {decision.message}")
+    if preview.history:
+        print(f"  record installation history if changed in {preview.history['path']}")
     for operation in preview.operations:
         print(f"  {operation.action}: {operation.path}")
 

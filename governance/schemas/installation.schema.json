@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GovKit installation history",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "installation_id",
+    "component",
+    "directories",
+    "checksum",
+    "kind",
+    "installed_with",
+    "agents",
+    "capabilities",
+    "profile_digest",
+    "lock_digest",
+    "files"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "installation_id": {"type": "string", "format": "uuid"},
+    "component": {"type": "string", "minLength": 1},
+    "directories": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+    "checksum": {"$ref": "#/$defs/digest"},
+    "kind": {"const": "installation"},
+    "installed_with": {"type": "string", "minLength": 1},
+    "agents": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"enum": ["claude-code", "codex", "copilot"]}
+    },
+    "capabilities": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+    "profile_digest": {"$ref": "#/$defs/optionalDigest"},
+    "lock_digest": {"$ref": "#/$defs/optionalDigest"},
+    "files": {"type": "object", "additionalProperties": {"$ref": "#/$defs/file"}},
+    "skills_left": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}}
+  },
+  "$defs": {
+    "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "optionalDigest": {"type": ["string", "null"], "pattern": "^[a-f0-9]{64}$"},
+    "mode": {"type": ["integer", "null"], "minimum": 0, "maximum": 4095},
+    "file": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "origin",
+        "kind",
+        "owner",
+        "first_action",
+        "initial_exists",
+        "initial_digest",
+        "initial_mode",
+        "installed_digest",
+        "installed_mode",
+        "observed_edit",
+        "restoration"
+      ],
+      "properties": {
+        "origin": {"enum": ["created", "pre-existing", "unknown"]},
+        "kind": {"enum": ["project", "pack", "metadata", "skill", "block", "rule", "team"]},
+        "owner": {"type": "string", "minLength": 1},
+        "first_action": {"enum": ["create", "write", "update", "left", "current", "preserve", "remove"]},
+        "initial_exists": {"type": ["boolean", "null"]},
+        "initial_digest": {"$ref": "#/$defs/optionalDigest"},
+        "initial_mode": {"$ref": "#/$defs/mode"},
+        "installed_digest": {"$ref": "#/$defs/optionalDigest"},
+        "installed_mode": {"$ref": "#/$defs/mode"},
+        "observed_edit": {"type": "boolean"},
+        "restoration": {"enum": ["preserve", "managed-block", "template", "managed"]},
+        "separator": {"enum": [null, "", "\n", "\n\n"]},
+        "block_digest": {"$ref": "#/$defs/digest"},
+        "source": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["pack", "version", "resource", "digest", "template"],
+          "properties": {
+            "pack": {"type": "string", "minLength": 1},
+            "version": {"type": "string", "minLength": 1},
+            "resource": {"type": "string", "minLength": 1},
+            "digest": {"$ref": "#/$defs/digest"},
+            "template": {"enum": ["architecture", "schema", "ci", null]}
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"kind": {"const": "project"}}},
+          "then": {"required": ["source"]}
+        },
+        {
+          "if": {"properties": {"restoration": {"const": "template"}}},
+          "then": {
+            "properties": {
+              "kind": {"const": "project"},
+              "origin": {"const": "created"},
+              "initial_exists": {"const": false},
+              "observed_edit": {"const": false},
+              "source": {"properties": {"template": {"type": "string"}}},
+              "installed_digest": {"type": "string"},
+              "installed_mode": {"type": "integer"}
+            }
+          }
+        },
+        {
+          "if": {"properties": {"restoration": {"const": "managed-block"}}},
+          "then": {
+            "required": ["block_digest", "separator"],
+            "properties": {"kind": {"const": "block"}}
+          }
+        }
+      ]
+    }
+  }
+}

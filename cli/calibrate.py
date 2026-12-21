@@ -567,7 +567,11 @@ def _calibrate_from_profile(target: Path, args: argparse.Namespace) -> bool:
     except (PackError, ProfileError, DocumentError, OSError, ValueError) as exc:
         print(f"Error: the profile at {target / _PROFILE} cannot be used: {exc}", file=sys.stderr)
         return False
-    written = write_skill_context_from_profile(target, accepted)
+    try:
+        written = write_skill_context_from_profile(target, accepted)
+    except (OSError, ValueError) as exc:
+        print(f"Error: cannot update calibration: {exc}", file=sys.stderr)
+        return False
     print(f"  skill context written from the accepted profile: {written}")
     if getattr(args, "non_interactive", False) or getattr(args, "only", None):
         print("  no checklist: this project has no level install to calibrate")
@@ -876,6 +880,7 @@ def _calibrate_delivery(target, settings, steps, non_interactive):
 
     import yaml
 
+    from .installation import Installation
     from .pack_store import PackOperation, _existing, write_operations
     from .project_settings import project_settings
     from .schema_validation import canonical_json, parse_document
@@ -922,5 +927,5 @@ def _calibrate_delivery(target, settings, steps, non_interactive):
         if project_settings(target) != settings:
             raise ValueError("Project settings changed during calibration. Run again.")
 
-    write_operations(target, operations, recheck=recheck)
+    write_operations(target, operations, recheck=recheck, tracking=Installation(settings.profile))
     print(f"  {len(steps)} step(s) written to {path}. Refreshed {context_path}.")

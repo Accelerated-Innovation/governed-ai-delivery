@@ -91,8 +91,11 @@ If you installed an earlier skill, [refresh the project copy](#refresh-or-remove
 to add preset guidance. You can also use [manual setup](CAPABILITY_ONBOARDING.md)
 to select individual packs.
 
-The command installs the skill from the local Python package. It leaves
-project policy, agent instruction files, application code and CI alone.
+The command installs the skill from the local Python package. In a project
+without a legacy marker it records the skill in `.govkit/installation.json`.
+Keep that receipt with the project. It distinguishes files GovKit created
+from files already present. Setup alone leaves the profile and packs
+unconfigured. It leaves project policy, agent instructions, code and CI alone.
 It needs no existing govkit profile, Git history or network connection.
 
 ## Review a proposal with the skill

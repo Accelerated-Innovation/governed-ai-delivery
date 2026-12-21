@@ -2,7 +2,7 @@
 (#352, increment C4, ADR 0050).
 
 A project set up with `govkit profile` and `govkit pack` has no marker. The
-command then writes `.govkit/skill_context.yaml` only: no checklist, no
+command refreshes the skill context and its receipt, with no checklist, no
 recorded decision and no rendering of installed skills.
 """
 
@@ -67,13 +67,13 @@ def _context(target):
 # --- the profile route -------------------------------------------------------------
 
 
-def test_a_profile_only_project_gets_its_skill_context_and_nothing_else(tmp_path, capsys):
+def test_profile_calibration_writes_only_context_and_receipt(tmp_path, capsys):
     write_profile(tmp_path, _profile(capabilities=("llm-evaluation",)))
     before = _tree(tmp_path)
     _calibrate(tmp_path)
     after = _tree(tmp_path)
-    assert sorted(set(after) - set(before)) == [CONTEXT]
-    assert {k: v for k, v in after.items() if k != CONTEXT} == before
+    assert set(after) - set(before) == {CONTEXT, ".govkit/installation.json"}
+    assert before.items() <= after.items()
     context = _context(tmp_path)
     assert context["docs_area"] == "backend"
     assert context["ci"] == "github-actions"
@@ -136,6 +136,8 @@ def test_the_packs_skills_are_not_rendered_again_and_the_lock_still_verifies(tmp
     before = _tree(tmp_path)
     _calibrate(tmp_path)
     after = _tree(tmp_path)
+    receipt = ".govkit/installation.json"
+    assert after.pop(receipt) != before.pop(receipt)
     assert {k: v for k, v in after.items() if k != CONTEXT} == before
     assert verify_lock(tmp_path).ready
 
