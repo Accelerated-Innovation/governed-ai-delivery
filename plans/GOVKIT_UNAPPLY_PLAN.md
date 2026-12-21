@@ -1,6 +1,6 @@
 # GovKit unapply
 
-**Implementation plan · Increment 1 implemented · Increments 2–4 pending**
+**Implementation plan · Increments 1–2 implemented · Increments 3–4 pending**
 
 **Baseline** · [GovKit 0.27.0](https://github.com/Accelerated-Innovation/governed-ai-delivery/releases/tag/v0.27.0) · **Proposed release** · 0.28.0, subject to review
 
@@ -124,6 +124,18 @@ The installer now writes [installation history](../governance/schemas/installati
 - On a disposable copy of Toolcrib at `2aea2d1`, a Codex `spec-driven` install preserved the original application, CI, decision, CRLF instructions and an identical pre-existing template. A later edit to `TECH_STACK.md` survived upgrade. A second upgrade left the receipt bytes and modification time unchanged.
 
 Windows verification, removal round trips and the full release suite remain pending.
+
+### Increment 2 implementation record
+
+The [CLI](../cli/cmd_unapply.py) now previews all three modes, including retained-only cleanup. The [planner](../cli/unapply.py) produces the human report and [versioned JSON](../governance/schemas/unapply-preview.schema.json) from the same path decisions. Preview exits nonzero when blocked. Execution, approval digests on the command line and force flags are unavailable.
+
+- The [template catalog](../cli/unapply_templates.py) verifies eligible architecture and schema copies against bundled resources and CI templates against a provider and version allowlist. The default preview calculates the retained receipt in memory. It never writes it. On inactive projects, forgetting proposes retiring only the receipt.
+- [Dependency inspection](../cli/unapply_dependencies.py) checks local workflow and pipeline files, generated integrations, literal local action and template references, selected gates and PDG calls. Dynamic expressions, external repositories, provider settings and required checks need separate review.
+- The focused suites passed 1,299 tests, including 74 [preview tests](../tests/test_unapply.py). Snapshots check file bytes, permission bits, empty directories and modification times. They exercise all three agents, both presets, manual profiles and packs, setup alone, delayed cleanup, shared instructions, stale or invalid evidence, links and component boundaries.
+- The [manual pack fixture](../tests/fixtures/unapply-0.27.0.json) captures files from the published 0.27.0 wheel. Offline wheel checks also covered standalone setup and both published presets before and after upgrade. Unverified active metadata blocks cleanup. Upgrading does not grant ownership of existing templates.
+- On a disposable Toolcrib copy, the proposed Codex restoration matched the original CRLF bytes. The edited stack document and the identical pre-existing architecture template stayed protected in all modes.
+
+The digest binds the target, local observations and decisions. It cannot authenticate a copied receipt. Execution must rebuild the plan from disk and independently recheck the destinations. Windows, recovery tests and full release verification remain pending.
 
 ## Release criteria
 

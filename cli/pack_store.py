@@ -385,6 +385,22 @@ def _read_lock(target: Path):
     """Replay the lock from pinned resource closure; native edits stay inspectable."""
     path = _destination(target, _LOCK)
     document = read_document(path)
+
+    def pinned(entry):
+        root = f".govkit/packs/{entry['id']}/{entry['digest']}"
+        _destination(target, root + "/manifest.yaml")
+        return load_pack(target / root, source_kind=entry["source"])
+
+    files, owners = replay_lock(
+        document, pinned, retained=lambda profile: _retained_native(target, profile)
+    )
+    if path.read_bytes() != (canonical_json(document) + "\n").encode():
+        raise PackError("Lock metadata was edited; reconcile it explicitly")
+    return document, files, owners
+
+
+def replay_lock(document, pinned, *, retained=None):
+    """Independently derive destinations from verified pins supplied by the reader."""
     validate_document(document, "pack-lock")
     try:
         Version(document["govkit_version"])
@@ -393,9 +409,7 @@ def _read_lock(target: Path):
     profile = parse_profile(document["profile"])
     catalog = []
     for entry in document["packs"]:
-        root = f".govkit/packs/{entry['id']}/{entry['digest']}"
-        _destination(target, root + "/manifest.yaml")
-        pack = load_pack(target / root, source_kind=entry["source"])
+        pack = pinned(entry)
         if pack.digest != entry["digest"] or pack.id != entry["id"]:
             raise PackError(f"Pinned resource digest mismatch: {entry['id']}")
         if Version(version.GOVKIT_VERSION) < Version(pack.govkit_min_version):
@@ -411,15 +425,13 @@ def _read_lock(target: Path):
         resolution,
         skill_rendering=document.get("skill_rendering"),
         left=tuple(document.get("skills_left", ())),
-        retained=_retained_native(target, profile),
+        retained=retained(profile) if retained else frozenset(),
     )
     if canonical_json(document) != canonical_json(expected):
         raise PackError(
             "Lock does not match its pinned manifests/profile/ownership; reconcile it explicitly"
         )
-    if path.read_bytes() != (canonical_json(expected) + "\n").encode():
-        raise PackError("Lock metadata was edited; reconcile it explicitly")
-    return document, files, owners
+    return files, owners
 
 
 _BEGIN = GOVKIT_BLOCK_BEGIN.encode()

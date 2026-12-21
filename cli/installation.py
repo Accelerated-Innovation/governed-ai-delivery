@@ -44,32 +44,32 @@ def _digest(data):
     return None if data is None else content_digest(data)
 
 
-def _encode(record):
+def encode_receipt(record):
     payload = canonical_json(record).encode()
     return (canonical_json({**record, "checksum": content_digest(payload)}) + "\n").encode()
 
 
-def read_receipt(content: bytes) -> dict:
+def read_receipt(content: bytes, *, retained: bool = False) -> dict:
     """Require canonical bytes, including the checksum. It detects damage, not authorship."""
     try:
         record = json.loads(content)
-        validate_document(record, "installation")
+        validate_document(record, "retained-templates" if retained else "installation")
         record.pop("checksum")
-        if content != _encode(record):
+        if content != encode_receipt(record):
             raise ValueError("non-canonical or edited receipt")
         for path in (*record["files"], *record["directories"]):
             safe_relative(path)
         for entry in record["files"].values():
             if "source" in entry:
                 safe_relative(entry["source"]["resource"])
-            if entry["origin"] == "created" and (
+            if not retained and entry["origin"] == "created" and (
                 entry["initial_exists"] is not False
                 or entry["first_action"] not in ("create", "write")
             ):
                 raise ValueError("Inconsistent creation history")
         return record
     except (TypeError, KeyError, ValueError, RecursionError) as exc:
-        raise PackError(f"Reconcile invalid {RECEIPT} before installing") from exc
+        raise PackError(f"Reconcile invalid {RETAINED if retained else RECEIPT}") from exc
 
 
 def _mode(path):
@@ -324,4 +324,4 @@ def finish(target, record, scope, operations, written, stats, created):
         if prior:
             old_mode = stat.S_IMODE(prior.st_mode)
         _observe(files, op, sources, old_mode, mode, changed)
-    return _encode(record)
+    return encode_receipt(record)
