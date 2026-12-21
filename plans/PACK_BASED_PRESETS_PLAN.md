@@ -19,6 +19,7 @@ Review the [shared evaluation contract](#contract-decisions-to-review) first. It
 | What does a preset mean? | A versioned starting selection of capabilities. Teams can customize the resulting profile. Updating GovKit never resets a customized profile to today's preset. |
 | How does a developer start? | Keep `govkit apply --agent codex --preset spec-driven`. Add `--preset genai`. The optional setup skill explains the choices and calls the same CLI. |
 | What must each deliver? | Preserve Level 4 behavior in `spec-driven`. Build `genai` from that same selection plus the Level 5 additions. Both work without a level or marker. |
+| Which architecture packs come with `genai`? | Include `llm-application` by default for API and CLI projects so model preflight can run after setup. Keep `skill-oriented-agent-architecture` optional. |
 | What does a product manager install? | The separate [AIPOS plugin](https://github.com/Accelerated-Innovation/aipos-plugins#install). Keep feature authoring outside GovKit. Engineers can also bring an existing specification. |
 | What does a feature measure? | Preserve deterministic tests and probabilistic evaluations together in `eval_criteria.yaml`. Select evidence per criterion. The preset alone cannot decide how to test a feature. |
 | How do teams adopt the change? | New installs use packs. Existing installations keep working. Teams choose when to preview and approve migration. Level retirement remains a separate decision. |
@@ -87,7 +88,7 @@ A fully specified command would accept only the published defaults for that pres
 
 ### What gets installed
 
-**Composition rule** 路 Resolve the same versioned `spec-driven` selection for both presets. For `genai`, add `llm-evaluation` and the proposed `genai-operations` pack in the same resolution. Never run two installs. Fail resolution if an addition removes or weakens a base requirement.
+**Composition rule** 路 Start with the same versioned `spec-driven` selection. For `genai`, add `llm-evaluation` and the proposed `genai-operations` pack. For API and CLI targets, also add `llm-application` by default. Resolve the full selection once and fail if an addition removes or weakens a base requirement.
 
 Both presets require reviewed behavior, Gherkin scenarios, non-functional requirements, architecture preflight, planning, tests and evidence. Add GenAI preflight and model checks where applicable. A deterministic feature in a GenAI repository still follows the full spec-driven workflow. Manual profiles may continue to select individual capabilities independently.
 
@@ -97,7 +98,12 @@ Both presets require reviewed behavior, Gherkin scenarios, non-functional requir
 | Both | `agent-governance` (proposed) | Agent instructions, scoped rules, ADR authoring, PR authoring and fix-record skills for each supported layout. |
 | Both | `delivery-assurance` (proposed) | Approval policy starter, feature and defect support, applicable CI templates, evidence and boundary checks. Reuse the existing gate catalog and starters. |
 | GenAI additions | `llm-evaluation` and `genai-operations` (proposed addition) | LLM feature checks, GenAI instructions and starters. For API and CLI add gateway, guardrail, evaluation, observability and multi-agent rules plus GenAI preflight, evaluation-suite planning and multi-agent design. Include applicable DeepEval, Promptfoo, guardrail and multi-agent CI templates. |
-| As needed | `llm-application`, `skill-oriented-agent-architecture` | Keep both independently selectable. Explain their applicability before setup finishes. When preflight requires a contract, locate its verified root or stop with instructions to add it. |
+| GenAI default for API and CLI | [`llm-application`](../extensions/llm-application/manifest.yaml) | Supply provider-neutral contracts for model access, guardrails, evaluation and observability. GenAI preflight for `mode: llm` reads them from the verified pack without a second install. |
+| Optional for API and CLI | [`skill-oriented-agent-architecture`](../extensions/skill-oriented-agent-architecture/manifest.yaml) | Offer this pack when the application uses governed runtime skills or agent control boundaries, including a single agent. Add it only after explicit selection. |
+
+Both architecture packs support API and CLI targets. Omit them on standalone UIs and retain the UI-specific GenAI workflow. In a monorepo, install the model contracts in the service that calls the model.
+
+**Preflight** 路 From the target directory, run `govkit extension list --installed --target .` to locate verified contracts. If a required contract is missing or conflicting, stop and explain how to review the profile change. A model call alone does not require the optional agent architecture pack.
 
 **Evaluator decision** 路 The [current evaluation pack](../extensions/llm-evaluation/manifest.yaml) requires `llm-exact-match`. Make that evaluator optional in a new pack revision selected by `genai`. Exact matching is one deterministic check. It cannot satisfy a probabilistic criterion. Keep LLM artifact checks mandatory where applicable. Preserve existing locks and explicit requirements. Block any upgrade that would silently remove a required check, including for unpinned profiles. Test both with and without an explicit evaluator. Running executable checks remains opt-in.
 
@@ -150,7 +156,7 @@ Put a short role-based choice **above** Python and pip prerequisites. Replace 鈥
 >
 > Share the reviewed feature package with Engineering. A single `eval_criteria.yaml` can describe both deterministic tests and probabilistic evaluations. [Follow the handoff into delivery](../docs/DELIVERY_WORKFLOWS.md).
 >
-> **Setting up a repository?** Choose `spec-driven` for delivery from reviewed specifications. Choose `genai` for the same workflow plus model evaluation and guardrails. One command installs everything in the selected preset.
+> **Setting up a repository?** Choose `spec-driven` for delivery from reviewed specifications. Choose `genai` for the same workflow plus model evaluation and guardrails. For API and CLI projects, `genai` includes `llm-application` automatically. Add `skill-oriented-agent-architecture` separately if your application runs governed agent skills.
 
 Follow with a compact engineering quickstart.
 
@@ -175,6 +181,7 @@ Start only after the [shared contract checks](#evidence-required-before-incremen
 
 - [ ] Extend the manifests, catalog, [pack store](../cli/pack_store.py) and agent renderers. Reuse [typed skills](decisions/0046-planning-skills-in-gherkin-delivery.md), [project file protection](decisions/0047-project-file-resources.md) and stack overlays. Version the renderer if it changes how a lock reproduces installed bytes. Test reading old locks and refusal by unsupported clients.
 - [ ] Implement the pack responsibilities above, including the additional GenAI rules, skills and CI templates. Keep UI variants distinct from backend variants. Include project-specific templates and schemas in the built wheel.
+- [ ] Select `llm-application` in the GenAI preset for API and CLI targets. Keep it independent of `llm-evaluation` so custom profiles can still select evaluation alone. Verify the four model contracts through the installed pack inventory.
 - [ ] Compose a single preview across policy, profile, resolution, lock, resources and generated files. Recheck all sources and destinations before writing. On failure roll back only changes from this operation. Provide recovery steps for interruption and never overwrite intervening edits.
 
 **Exit** 路 Fresh installations through the pack services produce the expected assets for both presets. An immediate repeat changes no files. Deliberately edited skills, managed blocks and team documents exercise their respective protection rules.
@@ -190,7 +197,7 @@ Start only after the [shared contract checks](#evidence-required-before-incremen
 
 ### 4. Switch entry points and publish guidance
 
-- [ ] Route [`apply`](../cli/cmd_apply.py) through the verified pack path. Update [`govkit-setup`](../cli/bootstrap/govkit-setup/SKILL.md) to explain that GenAI includes the full spec-driven workflow, review the same preview, obtain approval and verify the result. `govkit setup` still installs only that skill. Retain manual profile selection.
+- [ ] Route [`apply`](../cli/cmd_apply.py) through the verified pack path. Have [`govkit-setup`](../cli/bootstrap/govkit-setup/SKILL.md) show the same preview and explain how GenAI extends the full spec-driven workflow. Identify the included model contracts and offer the optional agent architecture pack when applicable. Obtain approval and verify the result. `govkit setup` still installs only that skill. Retain manual profile selection.
 - [ ] Implement the [transition rules](#existing-projects-and-rollback). Prove rollback, retained customizations and enforcement before retiring any marker dependency for a migrated project.
 - [ ] Revise the [README](../README.md), [guided setup](../docs/GUIDED_SETUP.md), [delivery workflows](../docs/DELIVERY_WORKFLOWS.md), request guide, command reference, pack and migration guides, and changelog together. Keep relative links correct when moving the draft into the README. Replace marker-only assertions in [README tests](../tests/test_guided_readme.py) and [wheel setup smoke tests](../tests/wheel_setup_smoke.py) while retaining separate legacy coverage.
 
@@ -208,6 +215,8 @@ Start only after the [shared contract checks](#evidence-required-before-incremen
 
 Extend [reviewed migration and rollback](../docs/LEGACY_MIGRATION.md#idempotence-and-rollback) with the complete preset selections. Compare proposed controls with installed controls. Carry forward calibration, custom extensions, active CI, approval policy and any PDG authority requirements. Keep the marker and legacy checks until explicit reconciliation establishes equivalent behavior. A successful pack verification alone cannot establish this.
 
+For a Level 5 API or CLI migration, preview the new `llm-application` default. Reconcile any existing copy before adding a pack to avoid conflicting roots. Preserve prior selections of `skill-oriented-agent-architecture`. Never enable or remove it as a side effect of migration.
+
 Recheck the approved migration digest, record ownership and test a failed write plus rollback after a user edit. Restore owned changes only when safe. Leave project-owned files intact. Keep `--level` available under the [published retirement policy](../docs/LEGACY_MIGRATION.md#deprecation-and-retirement-policy) and track remaining dependencies in [#220](https://github.com/Accelerated-Innovation/governed-ai-delivery/issues/220).
 
 ## Release criteria
@@ -216,6 +225,8 @@ Recheck the approved migration digest, record ownership and test a failed write 
 |---|---|
 | Shared contract | Attach the [prerequisite results](#evidence-required-before-increment-1) from all three repositories for the same schema and fixture versions. |
 | GenAI inheritance | Remove `acceptance.feature` from an otherwise valid GenAI feature. Passing model scores must leave delivery blocked. Restore the file and fail a required model check. Both failures must be visible independently. |
+| GenAI defaults | Check that direct and guided `genai` setup both include `llm-application` in the preview, profile and verified lock for new API and CLI projects. Run model preflight without a separate install. Confirm neither architecture pack is added to standalone UIs or a fresh `spec-driven` install. |
+| Optional agent architecture | Start with a model-only API and confirm `skill-oriented-agent-architecture` is absent. Exercise a feature that needs governed runtime skills. Verify preflight identifies the missing contract, then explicitly select the pack and confirm both packs resolve once. |
 | Supported combinations | Compare Codex, Claude Code and Copilot across GitHub and Azure, all compatible API and CLI stacks and all three UI variants. Include both data stacks for `spec-driven`. Reject `genai` with data and standalone UI with a stack. |
 | First install | Reproduce the `test003-gksetup` configuration in a clean fixture with Claude Code, FastAPI and GitHub. Repeat in an edited service and under a monorepo target. Check all ten rule files, six original skills, eight GitHub templates, all nine calibration decisions, idempotence and untouched siblings. |
 | Setup and recovery | Compare guided and direct installs. Snapshot before detection, cancelled prompts, missing inputs, stale previews, protected edits, unsafe links and interrupted writes. Prove recovery and both legacy migration paths. |
