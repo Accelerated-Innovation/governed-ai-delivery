@@ -66,6 +66,16 @@
             "github",
             "azure"
           ]
+        },
+        "pdg": {
+          "type": "object",
+          "properties": {
+            "publishing": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          "additionalProperties": false
         }
       },
       "required": [],
@@ -132,6 +142,19 @@
         ]
       },
       "uniqueItems": true
+    },
+    "authority": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "enum": [
+            "none",
+            "pdg"
+          ],
+          "default": "none"
+        }
+      },
+      "additionalProperties": false
     }
   },
   "required": [
