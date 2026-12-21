@@ -248,7 +248,7 @@ def test_inactive_pdg_templates_and_review(
         path = tmp_path / "ci" / ci / name
         assert path.exists() == enabled
         if enabled:
-            assert "govkit~=0.27.0" in path.read_text()
+            assert f"govkit~={lock['govkit_version']}" in path.read_text()
             assert yaml.safe_load(path.read_text())
             if name == "pdg-authority-gate.yml":
                 assert ".govkit/profile.yaml" in path.read_text()

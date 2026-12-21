@@ -200,10 +200,14 @@ def test_reviewed_evaluations_across_upgrade(tmp_path, catalog, run, preset, mon
     ] == ids
     record = tmp_path / "govkit-evidence-record.json"
     recorded = record.read_bytes()
-    monkeypatch.setattr(version, "GOVKIT_VERSION", "0.27.0")
+    from packaging.version import Version
+
+    current = Version(version.GOVKIT_VERSION)
+    upgrade = f"{current.major}.{current.minor}.{current.micro + 1}"
+    monkeypatch.setattr(version, "GOVKIT_VERSION", upgrade)
     run("upgrade")
     assert (
-        json.loads((tmp_path / ".govkit/pack-lock.json").read_bytes())["govkit_version"] == "0.27.0"
+        json.loads((tmp_path / ".govkit/pack-lock.json").read_bytes())["govkit_version"] == upgrade
     )
     assert criteria.read_bytes() == raw and record.read_bytes() == recorded
     after = json.loads(run("evidence", "--feature", name, "--json", code=1))

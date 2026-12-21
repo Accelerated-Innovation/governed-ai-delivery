@@ -1,7 +1,7 @@
 id: pdg-integration
 name: PDG Integration
 version: 1.0.0
-govkit_min_version: 0.26.0
+govkit_min_version: 0.27.0
 extension_type: skills
 contract_sets: []
 capability_pack:

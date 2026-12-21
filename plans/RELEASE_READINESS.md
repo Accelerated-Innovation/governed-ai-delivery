@@ -6,6 +6,17 @@ boundary is approved, announced and integrated through [PR #221](https://github.
 [implementation plan](declarative-governance-implementation-plan.md#10-release-candidate-definition-of-done);
 it does not change release scope, approve publication or start a deprecation clock.
 
+## Interim release 0.27.0 — pack-based presets and evaluation handoff (2026-12-21)
+
+**0.27.0** includes the [shared evaluation contract](../docs/SHARED_EVALUATION.md)
+and [verified pack installation](PRESET_PARITY.md#increment-4-public-installation-and-migration)
+from #370 and #371. Both presets use an accepted profile and lock. The four new
+preset packs require 0.27.0. The 18 CI templates that install GovKit now use
+`govkit~=0.27.0`. Existing marker installations keep their upgrade path.
+
+The legacy support window and open criteria for protected enforcement (#147)
+and consenting-team pilots (#142) are unchanged.
+
 ## Interim release 0.26.0 — spec-driven installation presets (2026-12-20)
 
 **0.26.0** adds the `spec-driven` preset to `govkit apply` through
@@ -16,7 +27,7 @@ minimum versions and the legacy deprecation schedule are unchanged.
 
 The exclusions for protected enforcement (#147) and consenting-team pilots
 (#142) still apply. The open release candidate criteria below remain open.
-Publication is pending.
+Published as [v0.26.0](https://github.com/Accelerated-Innovation/governed-ai-delivery/releases/tag/v0.26.0).
 
 ## Interim release 0.25.0 — guided setup and contracts through packs (2026-12-19)
 
