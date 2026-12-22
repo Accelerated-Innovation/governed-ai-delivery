@@ -117,7 +117,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install dependencies
-        run: python -m pip install govkit~=0.28.0
+        run: python -m pip install govkit~=0.28.1
 
       - name: Detect features requiring LLM evaluation
         id: detect-llm

@@ -47,7 +47,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Install GovKit for schema validation
-        run: python -m pip install govkit~=0.28.0
+        run: python -m pip install govkit~=0.28.1
 
       - name: Validate all eval_criteria.yaml instances
         run: |
@@ -159,7 +159,7 @@ jobs:
         run: |
           set -euo pipefail
           python -m pip install --upgrade pip
-          python -m pip install govkit~=0.28.0
+          python -m pip install govkit~=0.28.1
 
       - name: Check architecture experiment evidence
         if: steps.detect.outputs.found == 'yes'
