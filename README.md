@@ -129,7 +129,7 @@ Set `GOVKIT_NO_LEGACY_WARNING=1` to suppress the notice.
 
 ## Remove GovKit from a project
 
-Check `govkit unapply --help` first. The published 0.27.0 CLI lacks this command. From the project or component root, preview what will change. Run the second command only after review.
+Use **GovKit 0.28.0 or newer**. From the project or component root, preview what will change. Run the second command only after review.
 
 ```bash
 govkit unapply

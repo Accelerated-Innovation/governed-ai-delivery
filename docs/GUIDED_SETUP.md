@@ -178,7 +178,8 @@ identical files leaves their timestamps intact. To refresh a different copy,
 compare it with a fresh installation in a temporary directory, move the original
 outside the skill search path, then rerun the command in the intended project.
 
-If you installed only the skill, run `govkit unapply` from that project.
+With GovKit 0.28.0 or newer, run `govkit unapply` from the project
+where you installed only the skill.
 Review the verified skill and receipt, then use `govkit unapply --execute`.
 Keep any pre-existing or changed skill for review.
 

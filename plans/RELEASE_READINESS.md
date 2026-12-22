@@ -6,6 +6,19 @@ boundary is approved, announced and integrated through [PR #221](https://github.
 [implementation plan](declarative-governance-implementation-plan.md#10-release-candidate-definition-of-done);
 it does not change release scope, approve publication or start a deprecation clock.
 
+## Interim release 0.28.0 — safe repository removal (2026-12-22)
+
+**0.28.0** adds [reviewed repository removal](../docs/UNAPPLY.md) for
+pack-based installations and standalone setup in
+[PR #374](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/374).
+The [implementation record](GOVKIT_UNAPPLY_PLAN.md#increment-4-implementation-record)
+covers recovery, delayed cleanup and compatibility with 0.27.0.
+The [implementation checks](https://github.com/Accelerated-Innovation/governed-ai-delivery/actions/runs/50929555969)
+passed, including the Windows jobs. All 18 CI templates that install GovKit
+now use `govkit~=0.28.0`. Pack minimums, the legacy support window and open
+criteria for protected enforcement (#147) and consenting-team pilots (#142)
+are unchanged.
+
 ## Interim release 0.27.0 — pack-based presets and evaluation handoff (2026-12-21)
 
 **0.27.0** includes the [shared evaluation contract](../docs/SHARED_EVALUATION.md)

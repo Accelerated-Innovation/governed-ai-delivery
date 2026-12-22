@@ -5,9 +5,10 @@ Use `govkit unapply` to retire one pack-based installation or a standalone
 Git. You need the CLI, the project files and their installation records.
 No setup skill, network connection, agent name or preset is required.
 
-**Check availability** with `govkit unapply --help`. The 0.27.0 release
-on PyPI predates this command. See [older installations](#older-installations)
-if you applied GovKit with that release or have a legacy marker. To change
+**Use GovKit 0.28.0 or newer.** Check `govkit --version` and run
+`python -m pip install --upgrade govkit` if needed. See
+[older installations](#older-installations) if you applied GovKit with
+0.27.0 or have a legacy marker. To change
 just one capability, [edit the accepted profile](DECLARATIVE_PROFILES.md#change-an-accepted-profile).
 
 ## Preview first
