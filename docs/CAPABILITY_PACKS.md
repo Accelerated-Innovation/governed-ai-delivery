@@ -264,7 +264,7 @@ Missing or modified pinned resources invalidate the lock; restore the committed 
 
 ## The loop-engineering pack
 
-`loop-engineering` is an opt-in pack of guidance for an agent that works in rounds, on one feature or on a pull request. Select it by adding the `loop-engineering` capability to the accepted profile, then preview and apply as above.
+`loop-engineering` is an opt-in pack of guidance for an agent that works in rounds, on one feature or on a pull request. Select it by adding the `loop-engineering` capability to the accepted profile, then preview and apply as above. On a project installed with `govkit apply --preset`, also add [what a preset project adds](CHANGE_CONFORMANCE.md#what-a-preset-project-adds) to the profile. Without it the loop's first answer is `escalate`.
 
 It supports Claude Code only, from pack version 2.0.0 (maintainer decision of 2026-12-09): the guidance was written for Claude Code and tried only there. `govkit pack list` shows the agents each pack supports.
 

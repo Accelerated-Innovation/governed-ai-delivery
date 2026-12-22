@@ -27,6 +27,7 @@ Claude Code only, from version 2.0.0. The guidance was written for Claude Code a
 - A test command that writes JUnit XML.
 - A request file, a base commit and an accepted policy checkout, as `govkit conform` requires. See `docs/CHANGE_CONFORMANCE.md` in GovKit.
 - An accepted policy that covers every path the loop will change, the tests directory included, and a person who names the required checks the loop may execute. Without these the first answer is escalate, and a loop cannot clear it.
+- On a project installed with `govkit apply --preset`, two entries in the accepted profile: an architecture contract with its scope, and the conformance configuration. The preset writes neither. See "What a preset project adds" in `docs/CHANGE_CONFORMANCE.md` in GovKit.
 
 ## What it is not
 

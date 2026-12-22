@@ -72,6 +72,42 @@ having no *additional* path-derived risks; it never erases request risks.
 Unclassified changes block and make unmeasured risks visible. A broad rule such as
 `.` is a consequential accepted policy choice, not automatic source-code analysis.
 
+#### What a preset project adds
+
+`govkit apply --preset` writes the accepted profile. It does not choose what your
+architecture rules cover or which commands run, so `govkit conform --request` needs
+two entries under `policy` in `.govkit/profile.yaml`:
+
+```yaml
+policy:
+  # Keep the source and required_capabilities that the preset wrote.
+  contracts:
+  - source: {reference: docs/backend/architecture/BOUNDARIES.md, authority: accepted}
+    scope: [src]
+  conformance: {reference: policy/conformance.json, authority: accepted}
+```
+
+- **`contracts`** names an architecture document and the paths it covers. Use a document your project has. A UI or data project has other documents and folders.
+- **`conformance`** names the configuration described above. Its `constraints` need one entry whose `source` is the same document, with `paths` that cover the contract's scope and the text those paths may not contain. Without that entry the contract stays unmeasured.
+
+Without a contract, `change:architecture` is `UNKNOWN` and a run with `--feature`
+answers `escalate`. GovKit does not add a contract for you: which rule is measured,
+and where, is a decision for your team.
+
+Then save the profile, refresh the packs and check a request:
+
+```sh
+govkit profile apply --target .
+govkit pack apply --target .
+govkit pack verify --target .
+govkit request plan request.json --target .
+```
+
+The preset's own sources, such as `govkit:preset/genai@1` and `govkit:policy/genai@1`,
+are read from the installed GovKit release. You add no file for them. This needs
+GovKit 0.28.1 or newer: 0.27.0 and 0.28.0 report these sources as unavailable, so a
+preset project cannot reach `done` there, whatever its profile adds.
+
 #### An artifact reference for the judged feature
 
 An artifact reference may hold one placeholder, `{feature}`, so that one accepted

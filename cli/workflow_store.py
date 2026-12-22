@@ -9,6 +9,7 @@ from pathlib import Path, PurePosixPath
 from .agent_layout import AGENT_LAYOUTS
 from .pack_loading import PackError, contained_file
 from .pack_store import verified_lock_document
+from .preset_sources import bundled_source
 from .profiles import load_profile, parse_profile
 from .schema_validation import (
     DocumentError,
@@ -91,10 +92,12 @@ def _context(target, profile, request):
     requested = request.document["references"]
     for reference in _source_refs(profile, request):
         digest, origin, limitations = None, "unverified", []
+        content = bundled_source(profile, reference)
+        method = "local-reference-snapshot" if content is None else "bundled-reference-snapshot"
         try:
-            path = contained_file(target, reference)
-            with path.open("rb") as stream:
-                content = stream.read(65537)
+            if content is None:
+                with contained_file(target, reference).open("rb") as stream:
+                    content = stream.read(65537)
             if len(content) > 65536:
                 raise DocumentError("Reference exceeds observation byte limit")
             digest, origin = content_digest(content), "local-check"
@@ -120,7 +123,7 @@ def _context(target, profile, request):
             {
                 "source": reference,
                 "scope": list(request.document["scope"]),
-                "method": "local-reference-snapshot",
+                "method": method,
                 "origin": origin,
                 "digest": digest,
                 "limitations": limitations
