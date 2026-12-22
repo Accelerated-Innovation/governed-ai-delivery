@@ -6,6 +6,17 @@ boundary is approved, announced and integrated through [PR #221](https://github.
 [implementation plan](declarative-governance-implementation-plan.md#10-release-candidate-definition-of-done);
 it does not change release scope, approve publication or start a deprecation clock.
 
+## Interim release 0.28.1 — request planning on preset installs (2026-12-22)
+
+**0.28.1** fixes request planning and change conformance on projects installed
+with `govkit apply --preset` (#376) in
+[PR #377](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/377).
+The PR's checks passed, including the Windows jobs. A preset project still adds
+[its architecture contract and conformance configuration](../docs/CHANGE_CONFORMANCE.md#what-a-preset-project-adds).
+All 18 CI templates that install GovKit now use `govkit~=0.28.1`. Pack minimums,
+the legacy support window and open criteria for protected enforcement (#147)
+and consenting-team pilots (#142) are unchanged.
+
 ## Interim release 0.28.0 — safe repository removal (2026-12-22)
 
 **0.28.0** adds [reviewed repository removal](../docs/UNAPPLY.md) for

@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.28.1] — 2026-12-22
+
 ### Fixed
 
 - `govkit request plan` and `govkit conform --request` work on a project
@@ -20,6 +22,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - State the architecture contract and conformance configuration a preset project
   adds before it runs `govkit conform --request` or the `loop-engineering` pack.
+
+### Compatibility
+
+- All 18 GitHub Actions and Azure Pipelines templates that install GovKit now
+  use `govkit~=0.28.1`. Existing pack minimum versions are unchanged.
+- A request plan saved from a preset project before this release is reported as
+  needing reassessment, because its sources now resolve.
 
 ## [0.28.0] — 2026-12-22
 
