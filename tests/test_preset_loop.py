@@ -171,6 +171,8 @@ def _answer(tmp_path, catalog, preset, *, contracts=True, source="# routes\n"):
     write(target, "src/service.py", "# before\n")
     write(target, ".gitignore", f"junit.xml\n{evidence_record.NAME}\n")
     git(target, "init", "-q")
+    git(target, "config", "user.email", "test@example.invalid")
+    git(target, "config", "user.name", "Test")
     git(target, "add", ".")
     git(target, "commit", "-qm", "feature")
     base = git(target, "rev-parse", "HEAD")
