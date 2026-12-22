@@ -11,7 +11,7 @@ before removing their dependencies. GovKit leaves provider settings and active w
 
 Both presets install inactive templates under `ci/github/` or `ci/azure/`.
 Review `GOVKIT_SETUP_REVIEW.md` and any edited templates before connecting jobs.
-The templates install `govkit~=0.27.0` to support the accepted profile. Setup never requests credentials, activates a workflow,
+The templates install `govkit~=0.28.0` to support the accepted profile. Setup never requests credentials, activates a workflow,
 creates a tag or contacts a graph.
 
 | Option | Templates | CI steps |

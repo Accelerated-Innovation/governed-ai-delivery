@@ -8,6 +8,36 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.28.0] — 2026-12-22
+
+### Safe repository removal
+
+Run `govkit unapply` in a project or component to preview removal, then
+`govkit unapply --execute` to review and confirm. The default restores
+verified coding agent edits and keeps project templates.
+[Removal guide](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/v0.28.0/docs/UNAPPLY.md) · [Implementation #374](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/374)
+
+### Added
+
+- Use `--include-templates` to remove eligible untouched copies immediately
+  or later. Use `--forget-templates` to keep the copies and give up future
+  cleanup. Resolve retained templates before reinstalling.
+- Installation receipts record first writes for both presets, manual profiles
+  and packs, and standalone setup. GovKit preserves pre-existing templates,
+  team edits and feature work.
+- JSON previews and approved execution support automation. GovKit checks for
+  changed files and CI dependencies, rolls back caught failures and leaves
+  recovery information if a run is interrupted.
+
+### Compatibility
+
+- Older installations can lack the evidence needed for automatic removal.
+  Upgrading cannot recreate missing history. Legacy and migrated installations
+  keep their existing commands.
+- All 18 GitHub Actions and Azure Pipelines templates that install GovKit now
+  use `govkit~=0.28.0`. Existing pack minimum versions are unchanged.
+- Keep the Python CLI installed until repository cleanup is complete.
+
 ## [0.27.0] — 2026-12-21
 
 ### Pack-based presets and the AIPOS feature handoff
