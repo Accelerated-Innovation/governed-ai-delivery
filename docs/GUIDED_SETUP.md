@@ -69,7 +69,7 @@ No workflows are enabled by setup.
 
 To check a change with `govkit conform --request`, or to use the `loop-engineering`
 pack, first add [an architecture contract and a conformance configuration](CHANGE_CONFORMANCE.md#what-a-preset-project-adds)
-to the profile.
+to the profile. On a preset project this needs GovKit 0.28.1 or newer.
 
 ## Install one skill
 

@@ -104,7 +104,9 @@ govkit request plan request.json --target .
 ```
 
 The preset's own sources, such as `govkit:preset/genai@1` and `govkit:policy/genai@1`,
-are read from the installed GovKit release. You add no file for them.
+are read from the installed GovKit release. You add no file for them. This needs
+GovKit 0.28.1 or newer: 0.27.0 and 0.28.0 report these sources as unavailable, so a
+preset project cannot reach `done` there, whatever its profile adds.
 
 #### An artifact reference for the judged feature
 
