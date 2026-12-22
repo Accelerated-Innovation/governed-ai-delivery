@@ -47,6 +47,8 @@ LLM impact requires the independent `llm-evaluation` capability and its pinned e
 
 Acceptance can be recorded inline or reused through an accepted local reference. References have `kind` (`acceptance`, `nfr`, `contract`, `established-behavior`, `regression-test`, `experiment`), `reference`, `authority`, and an optional content `digest`. Files are read within the target, without symlink traversal, up to 64 KiB each. Missing or changed sources used by the plan are unresolved; an unavailable unrelated contract is informational. Source digests record observations, not authenticated authority or passing evidence.
 
+**Preset sources.** A preset profile names `govkit:preset/<revision>` as its source and `govkit:policy/<revision>` as its policy source. Planning reads these from the installed GovKit release, not from a project file, and records the method `bundled-reference-snapshot`. This applies only to the sources the profile itself names. A revision the release does not ship, or a preset named only by a request, is unavailable. See [what a preset project adds](CHANGE_CONFORMANCE.md#what-a-preset-project-adds) before running conformance.
+
 **Experiment references.** A reference with kind `experiment` names a `features/<feature>/experiments.yaml` record ([architecture experiments](ARCHITECTURE_EXPERIMENTS.md)). Material architectural uncertainty never takes the short path:
 - A defect or bounded request that references an experiment routes to `full-feature`. The plan records the non-blocking decision `experiment-escalated`. Architecture work keeps its workflow.
 - The plan adds the `experiment-record` artifact, which [change conformance](CHANGE_CONFORMANCE.md) validates.

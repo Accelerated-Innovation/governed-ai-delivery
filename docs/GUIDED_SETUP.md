@@ -67,6 +67,10 @@ Verify with `govkit pack verify`, review `GOVKIT_SETUP_REVIEW.md` and run
 `govkit validate` separately and [connect selected CI jobs](../ci/README.md#preset-templates-and-the-pdg).
 No workflows are enabled by setup.
 
+To check a change with `govkit conform --request`, or to use the `loop-engineering`
+pack, first add [an architecture contract and a conformance configuration](CHANGE_CONFORMANCE.md#what-a-preset-project-adds)
+to the profile.
+
 ## Install one skill
 
 Use the same Python 3.11+ environment and CLI as above.

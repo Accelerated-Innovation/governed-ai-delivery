@@ -8,6 +8,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- `govkit request plan` and `govkit conform --request` work on a project
+  installed with `govkit apply --preset`. The preset's own `govkit:preset/...`
+  and `govkit:policy/...` sources are now read from the installed release. They
+  were treated as missing project files, so a feature could never reach `done`.
+  [#376](https://github.com/Accelerated-Innovation/governed-ai-delivery/issues/376)
+
+### Documentation
+
+- State the architecture contract and conformance configuration a preset project
+  adds before it runs `govkit conform --request` or the `loop-engineering` pack.
+
 ## [0.28.0] — 2026-12-22
 
 ### Safe repository removal

@@ -14,25 +14,20 @@ from .overlay import list_overlays
 from .pack_models import PackResolution, PackSnapshot
 from .pack_resolution import resolve_packs
 from .preset_assets import bind_catalog
+from .preset_sources import (
+    BASE,
+    MODEL,
+    MODEL_POLICY,
+    MODEL_SERVICE,
+    POLICY,
+    policy_reference,
+    preset_reference,
+)
+from .preset_sources import revision as preset_revision
 from .profiles import ProjectProfile, parse_profile
 
-_BASE = (
-    "application-governance",
-    "architecture-contracts",
-    "gherkin-delivery",
-    "agent-governance",
-    "delivery-assurance",
-)
-_MODEL = ("llm-evaluation", "genai-operations")
 _SERVICES = {"api", "cli"}
 _AGENT_ARCHITECTURE = "skill-oriented-agent-architecture"
-_POLICY = (
-    "Review behavior, Gherkin scenarios, non-functional requirements and architecture "
-    "before implementation. Plan the work, test it and record evidence. Obtain team "
-    "approval for decisions. Forecasts are advisory. CI templates stay inactive. "
-    "No external checks, publishing or credentials are enabled by default."
-)
-_MODEL_POLICY = " Review GenAI preflight and model evaluation evidence where applicable."
 
 
 @dataclass(frozen=True)
@@ -60,7 +55,7 @@ class PresetPreview:
 def _candidate(revision, project, integrations, desired, current, pdg, pdg_authority):
     """Model the profile *if* accepted. Never infer consent or rewrite an accepted source."""
     if current is None:
-        source = {"reference": f"govkit:preset/{revision}", "authority": "accepted"}
+        source = {"reference": preset_reference(revision), "authority": "accepted"}
         doc = {
             "schema_version": 1,
             "source": source,
@@ -69,7 +64,7 @@ def _candidate(revision, project, integrations, desired, current, pdg, pdg_autho
             "authority": {"source": "none"},
             "capabilities": [],
             "policy": {
-                "source": {**source, "reference": f"govkit:policy/{revision}"},
+                "source": {**source, "reference": policy_reference(revision)},
                 "required_capabilities": list(desired),
             },
         }
@@ -138,12 +133,12 @@ def preview_preset(
     elif not overlay or project_type not in overlay.supported_types:
         raise ValueError(f"Choose a compatible --stack for {project_type}")
 
-    revision = f"{name}@1"
-    desired = _BASE
+    revision = preset_revision(name)
+    desired = BASE
     if genai:
-        desired += _MODEL
+        desired += MODEL
         if project_type in _SERVICES:
-            desired += ("llm-application",)
+            desired += MODEL_SERVICE
     if agent_architecture:
         desired += (_AGENT_ARCHITECTURE,)
     profile = _candidate(
@@ -163,7 +158,7 @@ def preview_preset(
             current is not None
             and (
                 profile.digest != current.digest
-                or current.document["source"]["reference"] != f"govkit:preset/{revision}"
+                or current.document["source"]["reference"] != preset_reference(revision)
             )
         )
     )
@@ -212,7 +207,7 @@ def preview_selection(
                     gates.add(item.install_to)
     return PresetPreview(
         revision=revision,
-        starter_policy=_POLICY + (_MODEL_POLICY if operations else ""),
+        starter_policy=POLICY + (MODEL_POLICY if operations else ""),
         profile=profile,
         resolution=resolution,
         capabilities=capabilities,
