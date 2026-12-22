@@ -12,6 +12,7 @@ import yaml
 
 from . import pack_store, skill_context, version
 from .extension_inventory import installed_extensions
+from .installation import Installation
 from .pack_loading import PackError, bundled_catalog
 from .pack_store import PackOperation, PackPreview, _destination, _existing
 from .preset_selection import PresetPreview, preview_selection
@@ -53,6 +54,7 @@ class SetupPreview:
         return canonical_json(
             {
                 "kind": "preset-preview",
+                "installation": self.packs.history,
                 "preset": self.selection.revision,
                 "starter_policy": self.selection.starter_policy,
                 "profile": self.selection.profile.document,
@@ -310,15 +312,15 @@ def apply_setup(preview: SetupPreview) -> None:
 
     try:
         recheck()
-        if not preview.pending:
-            verify()
-            return
         pack_store.write_operations(
             preview.target,
             preview.operations,
             recheck=recheck,
             directories=preview.directories,
             verify=verify,
+            tracking=Installation(
+                preview.selection.profile, preview.packs.resolution, expected=preview.packs.history
+            ),
         )
     except (OSError, DocumentError) as exc:
         raise PackError(f"Setup failed. Review the target and preview again: {exc}") from exc

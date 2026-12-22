@@ -51,6 +51,7 @@ from .cmd_request import register as _register_request
 from .cmd_setup import register as _register_setup
 from .cmd_stack import register as _register_stack
 from .cmd_telemetry import register as _register_telemetry
+from .cmd_unapply import register as _register_unapply
 from .cmd_upgrade import register as _register_upgrade
 from .cmd_validate import register as _register_validate
 from .cmd_validate_contract import register as _register_validate_contract
@@ -67,6 +68,7 @@ from .version import GOVKIT_VERSION
 _REGISTRARS = (
     _register_setup,
     _register_apply,
+    _register_unapply,
     _register_list,
     _register_profile,
     _register_pack,

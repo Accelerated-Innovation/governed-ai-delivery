@@ -128,3 +128,94 @@ def test_unavailable_check_and_external_replacement_stop_the_recipe(tmp_path, mo
     assert any(op["action"] == "protected" for op in run(1, proposal, 1)["operations"])
     assert run(2, proposal, 1)["resolution"]["decisions"]
     assert snapshot(target) == before
+
+
+@pytest.mark.parametrize("agent", AGENT_LAYOUTS)
+def test_bootstrap_history_tracks_first_install_and_handoff(tmp_path, agent):
+    from cli.installation import RECEIPT, read_receipt
+    from cli.preset_install import apply_setup
+    from cli.setup_skill import setup_skill
+    from tests.test_preset_install import _plan
+
+    result, path = setup_skill(tmp_path, agent, preview=False)
+    assert result == "installed"
+    relative = path.relative_to(tmp_path).as_posix()
+    receipt = tmp_path / RECEIPT
+    original = read_receipt(receipt.read_bytes())
+    assert original["agents"] == [agent]
+    assert original["profile_digest"] is None and original["lock_digest"] is None
+    assert set(original["files"]) == {relative}
+    assert original["files"][relative]["origin"] == "created"
+    initial = snapshot(tmp_path)
+    setup_skill(tmp_path, agent, preview=False)
+    assert snapshot(tmp_path) == initial
+
+    apply_setup(_plan(tmp_path, bundled_catalog(), agent=agent))
+    updated = read_receipt(receipt.read_bytes())
+    assert updated["installation_id"] == original["installation_id"]
+    assert updated["files"][relative] == original["files"][relative]
+    assert updated["lock_digest"] and updated["profile_digest"]
+    assert set(original["directories"]) <= set(updated["directories"])
+
+
+def test_preexisting_identical_setup_skill_is_never_claimed(tmp_path):
+    from cli.installation import RECEIPT, read_receipt
+    from cli.setup_skill import _content, setup_skill
+
+    skill = tmp_path / ".agents/skills/govkit-setup/SKILL.md"
+    skill.parent.mkdir(parents=True)
+    skill.write_bytes(_content("codex"))
+    before = snapshot(tmp_path)
+    assert setup_skill(tmp_path, "codex", preview=False)[0] == "already installed"
+    assert before.items() <= snapshot(tmp_path).items()
+    record = read_receipt((tmp_path / RECEIPT).read_bytes())
+    entry = record["files"][skill.relative_to(tmp_path).as_posix()]
+    assert entry["origin"] == "pre-existing" and entry["restoration"] == "preserve"
+    assert record["directories"] == [".govkit"]
+
+
+def test_setup_cannot_overwrite_pending_template_history(tmp_path):
+    from cli.installation import RETAINED
+    from cli.setup_skill import setup_skill
+
+    pending = tmp_path / RETAINED
+    pending.parent.mkdir()
+    pending.write_bytes(b"unresolved cleanup state")
+    original = snapshot(tmp_path)
+    for preview in (True, False):
+        with pytest.raises(ValueError, match="retained templates"):
+            setup_skill(tmp_path, "codex", preview=preview)
+        assert snapshot(tmp_path) == original
+        assert not (tmp_path / ".agents").exists()
+
+
+def test_setup_refuses_linked_history_and_rolls_back_a_failed_receipt(tmp_path, monkeypatch):
+    import os
+
+    from cli.installation import RECEIPT
+    from cli.setup_skill import setup_skill
+
+    root = tmp_path / "project"
+    root.mkdir()
+    external = tmp_path / "outside.json"
+    external.write_text("untouched")
+    receipt = root / RECEIPT
+    receipt.parent.mkdir()
+    receipt.symlink_to(external)
+    with pytest.raises(ValueError, match="linked"):
+        setup_skill(root, "copilot", preview=False)
+    assert external.read_text() == "untouched"
+    assert not (root / ".github").exists()
+    receipt.unlink()
+
+    replace = os.replace
+
+    def fail_receipt(src, dst):
+        if dst == receipt:
+            raise OSError("receipt write failed")
+        replace(src, dst)
+
+    monkeypatch.setattr(os, "replace", fail_receipt)
+    with pytest.raises(OSError, match="receipt write failed"):
+        setup_skill(root, "copilot", preview=False)
+    assert list(root.rglob("*")) == [receipt.parent]

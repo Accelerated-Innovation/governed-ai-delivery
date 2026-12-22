@@ -21,6 +21,7 @@ def cmd_setup(args: argparse.Namespace) -> None:
         sys.exit(1)
     print(f"govkit-setup: {result} at {path}")
     if args.preview:
+        print("Pack-based setup records installation history in .govkit/installation.json.")
         print("Preview only. No files written.")
         return
     print(f"Open the project in {args.agent} and send this prompt.")
@@ -35,7 +36,8 @@ def register(subparsers) -> None:
         "setup",
         help="Install the guided setup skill for one agent in this project",
         description="Install only the optional govkit-setup skill. For a direct "
-                    "spec-driven installation, use govkit apply --preset spec-driven --agent AGENT.",
+                    "spec-driven installation, use govkit apply --preset spec-driven --agent AGENT. "
+                    "Preview removal of the whole project installation with govkit unapply.",
     )
     parser.add_argument("--agent", required=True, choices=sorted(AGENT_LAYOUTS))
     parser.add_argument("--target", default=".", help=paths.TARGET_HELP)

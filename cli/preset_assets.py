@@ -180,12 +180,17 @@ def _delivery_assets(groups, context, target, layers, keywords):
         )
 
 
-def _template(group, path):
+def template_bytes(path):
+    """The exact CI template bytes distributed for pack-based installation."""
     data = contained_file(paths.REPO_ROOT, path).read_bytes()
     if path.endswith("/pdg-authority-gate.yml"):
         data = data.replace(b".govkit/marker.json", b".govkit/profile.yaml")
         data = data.replace(b"leaves `authority` absent", b"sets `authority.source` to `none`")
-    group.add(path, data, project=True)
+    return data
+
+
+def _template(group, path):
+    group.add(path, template_bytes(path), project=True)
 
 
 def _optional_evaluator(pack):

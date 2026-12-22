@@ -4,6 +4,11 @@ A version-1 `.govkit/profile.yaml` records desired capabilities and accepted pro
 
 The profile commands support validation, preview, and metadata materialization. Use the separate [capability pack commands](CAPABILITY_PACKS.md) to resolve/install resources and execute selected controls. Profile commands do not route requests, execute checks, query releases, or migrate a legacy installation. Continue using existing `govkit apply` / `upgrade` commands for legacy installation; those commands do not silently adopt a profile merely because it exists.
 
+For one capability, [change the accepted profile](#change-an-accepted-profile).
+To retire the entire installation, [preview removal](UNAPPLY.md). A profile
+your team wrote directly can block automatic cleanup. Preserve its contents
+and review the reported paths before proceeding.
+
 ## Preview and save
 
 Start with an explicit profile outside the target or author the target's `.govkit/profile.yaml` directly:
@@ -18,7 +23,7 @@ govkit profile preview --target ./service
 govkit profile apply --target ./service
 ```
 
-The target must already exist. Preview reads the input and the two metadata destinations and writes nothing, including when the target has no `.govkit/` directory. Apply recomputes the preview and writes only `.govkit/profile.yaml` and `.govkit/resolution.json`. It does not create an installation marker or touch contracts, agent instructions, CI, a lock, or application files.
+The target must already exist. Preview reads the input, metadata destinations and existing installation receipt without writing anything. Apply recomputes the preview and saves `.govkit/profile.yaml` and `.govkit/resolution.json`. On a project without a legacy marker it also records [installation history](../plans/decisions/0051-installation-history.md) in `.govkit/installation.json`. It leaves contracts, agent instructions, CI, pack locks and application files alone.
 
 The preview identifies `create`, `preserve`, `update`, and `protected` operations. An existing semantically identical profile is preserved byte for byte, including comments. A different destination profile is protected: reconcile/edit that project-owned profile explicitly and preview again. Generated resolution records can be refreshed only when their content is a valid canonical record that replays consistently. Hand-edited, malformed, or unrelated content is protected; there is no force-overwrite option. Repeated application preserves unchanged files and modification times.
 

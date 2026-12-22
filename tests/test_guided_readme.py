@@ -1,5 +1,6 @@
 """Keep the public quickstart runnable and the former README sections reachable."""
 
+import json
 import re
 import shlex
 from pathlib import Path
@@ -29,10 +30,12 @@ def test_readme_routes_to_moved_references():
     index = DOCS / "README.md"
     assert index in direct
     assert DOCS / "GUIDED_SETUP.md" in direct
+    assert DOCS / "UNAPPLY.md" in direct & set(destinations(index))
     assert DOCS / "CAPABILITY_ONBOARDING.md" in direct
     linked = direct | set(destinations(index))
     for name in (
         "GUIDED_SETUP",
+        "UNAPPLY",
         "CAPABILITY_ONBOARDING",
         "PROJECT_TYPES",
         "ARCHITECTURE_REFERENCE",
@@ -73,7 +76,7 @@ def test_first_readme_setup_command_is_self_contained(tmp_path, monkeypatch, cap
     prompt = capsys.readouterr().out.splitlines()[-1]
     assert prompt in text
     assert len(list(tmp_path.rglob("govkit-setup/SKILL.md"))) == 1
-    assert not (tmp_path / ".govkit").exists()
+    assert [p.name for p in (tmp_path / ".govkit").iterdir()] == ["installation.json"]
 
 
 def test_direct_readme_install_needs_no_setup_skill(tmp_path, monkeypatch, capsys):
@@ -101,3 +104,56 @@ def test_direct_readme_install_needs_no_setup_skill(tmp_path, monkeypatch, capsy
     monkeypatch.setattr("sys.argv", ["govkit", "pack", "verify"])
     main()
     assert not list(tmp_path.rglob("govkit-setup/SKILL.md"))
+
+
+def test_readme_removal_previews_then_requires_confirmation(tmp_path, monkeypatch, capsys):
+    commands = re.findall(
+        r"^govkit unapply .*$|^govkit unapply$", README.read_text(encoding="utf-8"), re.M
+    )
+    preview, execute = map(shlex.split, commands)
+    assert preview == ["govkit", "unapply"] and execute == [*preview, "--execute"]
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("sys.argv", ["govkit", "setup", "--agent", "codex"])
+    main()
+    capsys.readouterr()
+    skill = tmp_path / ".agents/skills/govkit-setup/SKILL.md"
+    assert "govkit unapply --target . --json" in skill.read_text(encoding="utf-8")
+    monkeypatch.setattr("sys.argv", preview)
+    main()
+    assert "Preview only" in capsys.readouterr().out and skill.exists()
+    monkeypatch.setattr("sys.argv", execute)
+    monkeypatch.setattr("sys.stdin.isatty", lambda: True)
+    monkeypatch.setattr("sys.stdout.isatty", lambda: True)
+    answers = iter(["no", "yes"])
+    monkeypatch.setattr("builtins.input", lambda _: next(answers))
+    main()
+    assert "declined" in capsys.readouterr().out and skill.exists()
+    main()
+    assert "completed" in capsys.readouterr().out and not list(tmp_path.iterdir())
+
+
+def test_guide_automation_example_uses_the_reviewed_component(tmp_path, monkeypatch, capsys):
+    guide = (DOCS / "UNAPPLY.md").read_text(encoding="utf-8")
+    preview, execute = [
+        shlex.split(cmd) for cmd in re.findall(r"^govkit unapply .*--json.*$", guide, re.M)
+    ]
+    monkeypatch.chdir(tmp_path)
+    project = tmp_path / "apps/api"
+    project.mkdir(parents=True)
+    for target in (project, tmp_path):
+        monkeypatch.setattr(
+            "sys.argv", ["govkit", "setup", "--agent", "copilot", "--target", str(target)]
+        )
+        main()
+    capsys.readouterr()
+    monkeypatch.setattr("sys.argv", preview)
+    main()
+    plan = json.loads(capsys.readouterr().out)
+    assert plan["ready"] and plan["mode"] == "include-templates"
+    assert Path(plan["target"]) == project
+    approved = [plan["digest"] if arg == "$DIGEST" else arg for arg in execute]
+    monkeypatch.setattr("sys.argv", approved)
+    main()
+    result = json.loads(capsys.readouterr().out)
+    assert result["committed"] and result["status"] == "completed"
+    assert not list(project.iterdir()) and (tmp_path / ".govkit/installation.json").is_file()

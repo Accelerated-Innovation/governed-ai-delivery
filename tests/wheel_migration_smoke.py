@@ -15,7 +15,8 @@ from cli.workflows import parse_request
 
 
 def run_pilot(workspace, agent, level, preset=None):
-    target = workspace / "consumer"
+    # Use the physical temporary root, including on macOS where /var is a link.
+    target = workspace.resolve() / "consumer"
     target.mkdir()
     command = [sys.executable, "-I", "-m", "cli.govkit"]
     installed = subprocess.run(
@@ -88,6 +89,24 @@ def run_pilot(workspace, agent, level, preset=None):
             if p.is_file()
         }
 
+    def refuse_removal():
+        before = snapshot()
+        args = command + ["unapply", "--target", str(target), "--include-templates", "--json"]
+        preview = subprocess.run(args, capture_output=True, text=True)
+        assert preview.returncode == 1 and snapshot() == before
+        plan = json.loads(preview.stdout)
+        assert not plan["ready"] and "LEGACY_MIGRATION.md" in str(plan["diagnostics"]), plan[
+            "diagnostics"
+        ]
+        result = subprocess.run(
+            args + ["--execute", "--expected-digest", plan["digest"]],
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 1 and json.loads(result.stdout)["status"] == "blocked"
+        assert snapshot() == before
+
+    refuse_removal()
     before = snapshot()
     draft = migration.preview_migration(target, preset=preset)
     assert not draft.document["ready"] and snapshot() == before
@@ -121,6 +140,7 @@ def run_pilot(workspace, agent, level, preset=None):
     )
     for name in ("marker.json", "migration-source.json", "migration.json"):
         assert stat.S_IMODE((target / ".govkit" / name).stat().st_mode) == 0o600
+    refuse_removal()
     current = snapshot()
     again = subprocess.run(command + args, capture_output=True, text=True)
     assert again.returncode == 0, again.stderr

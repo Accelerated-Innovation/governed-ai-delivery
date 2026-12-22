@@ -362,7 +362,11 @@ def resolve_profile(
 
 def load_resolution(path: Path) -> ProfileResolution:
     """Validate and replay a record; serialized output cannot waive policy."""
-    data = _read_document(path)
+    return parse_resolution(_read_document(path))
+
+
+def parse_resolution(data: dict) -> ProfileResolution:
+    """Replay an already captured resolution without rereading the target."""
     _validate(data, "resolution")
     observations = tuple(
         Observation(_source(o["source"]), o["summary"], tuple(o["scope"]), o["confidence"])

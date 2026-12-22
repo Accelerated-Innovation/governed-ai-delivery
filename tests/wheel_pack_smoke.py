@@ -383,7 +383,7 @@ for agent in AGENT_LAYOUTS:
         assert stopped.returncode == 1 and "cannot be read" in stopped.stderr, stopped
         assert not stack_document.exists()
 # The skill context from the accepted profile (#352, ADR 0050): no marker, and
-# only that one file is written.
+# calibration records its output while preserving the installed pack files.
 with tempfile.TemporaryDirectory() as directory:
     target = Path(directory) / "consumer"
     (target / ".govkit").mkdir(parents=True)
@@ -413,6 +413,12 @@ with tempfile.TemporaryDirectory() as directory:
     after = {p.relative_to(target): p.read_bytes() for p in target.rglob("*") if p.is_file()}
     context_path = Path(".govkit/skill_context.yaml")
     assert set(after) - set(before) == {context_path}
+    history = Path(".govkit/installation.json")
+    old_record = json.loads(before.pop(history))
+    new_record = json.loads(after.pop(history))
+    assert new_record["installation_id"] == old_record["installation_id"]
+    assert new_record["lock_digest"] == old_record["lock_digest"]
+    assert new_record["files"][context_path.as_posix()]["first_action"] == "create"
     assert {k: v for k, v in after.items() if k != context_path} == before
     context = yaml.safe_load(after[context_path])
     assert context["docs_area"] == "backend" and context["ci"] == "azure-pipelines"

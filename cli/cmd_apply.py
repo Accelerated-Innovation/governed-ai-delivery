@@ -217,7 +217,15 @@ def cmd_apply(args: argparse.Namespace) -> None:
             sys.exit(1)
         return
 
+    # A new installation cannot overlap an interrupted removal or retained templates.
+    from .installation import preview_history
     from .project_settings import has_profile_state, project_settings
+
+    try:
+        preview_history(target)
+    except (OSError, ValueError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        sys.exit(1)
 
     # Preserve the ADR 0048 recovery message before attempting full replay.
     stop_on_unreadable_pack_lock(target)

@@ -2,6 +2,13 @@
 
 For profile and pack issues, see [guided setup troubleshooting](GUIDED_SETUP.md#troubleshooting), [profile ownership](DECLARATIVE_PROFILES.md) and [pack verification](CAPABILITY_PACKS.md#portable-resources-and-ownership).
 
+## Removal and reinstallation
+
+- **Unknown command** — Check `govkit unapply --help` in the active environment. The original 0.27.0 release predates [repository removal](UNAPPLY.md).
+- **Blocked preview** — Keep the lock and receipts. Review the reported [managed files and CI dependencies](UNAPPLY.md#resolve-a-blocked-preview).
+- **Retained templates** — [Clean up or forget the remaining copies](UNAPPLY.md#clean-up-later) before reinstalling.
+- **Recovery marker** — Preserve the temporary journal and [reconcile the interruption](UNAPPLY.md#recover-an-interrupted-removal) before further writes.
+
 ## Windows installation paths
 
 Use a short virtualenv path, such as `C:\venvs\govkit`, especially on machines

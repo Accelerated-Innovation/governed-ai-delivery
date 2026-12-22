@@ -149,7 +149,7 @@ resources:
 | `left` | The file was edited, was there before the pack, or cannot be read or written. `apply` does not touch it |
 
 - `left` never stops an apply and is not an error.
-- A project file is never deleted, also when its pack is no longer selected.
+- Pack changes and upgrades leave project files in place even after deselection. Only [approved template cleanup](UNAPPLY.md#what-changes) can remove eligible copies. A `current` state alone proves no ownership.
 - `govkit pack verify` lists each project file with its state and does not count an edited or missing one as drift.
 - To take the pack's version of an edited file, delete the file and apply again.
 - A file written this way is not accepted project policy. Reference it from the profile's `policy.contracts` for that.

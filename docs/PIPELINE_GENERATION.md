@@ -65,7 +65,7 @@ bytes/modes/timestamps. Reconcile inputs and preview again after a change.
 `.govkit/pipeline-lock.json` records replayable generation inputs and content.
 An existing unmanaged file, edited template or invalid/edited metadata remains
 protected. There is no force-overwrite option. Provider switches require explicit
-reconciliation of the existing integration; generation does not remove it.
+reconciliation of the existing integration. Generation leaves it in place. Before [removing GovKit](UNAPPLY.md#disconnect-ci-and-pdg), review and retire generated entry points and their callers with the CI owner.
 Unmodified generated files can update after a newly approved preview. Repeated
 generation of the same state preserves bytes and timestamps.
 

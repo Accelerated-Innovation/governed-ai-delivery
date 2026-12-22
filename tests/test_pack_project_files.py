@@ -2,7 +2,7 @@
 
 The pack writes it when it is absent and replaces it only while it is
 unedited. An edited or pre-existing file is left, and never stops the apply.
-Synthetic packs only: no bundled pack states the keys yet.
+Synthetic packs exercise changes of provider and version independently of bundled packs.
 """
 
 import json
@@ -182,7 +182,7 @@ def test_a_file_that_was_there_before_the_pack_is_left(tmp_path):
 
 
 def test_a_file_that_already_holds_the_packs_bytes_is_current(tmp_path):
-    """C-D12: it cannot be told apart from one the pack wrote, and is treated so."""
+    """ADR 0047 retains the same update policy even though history records the origin."""
     target = tmp_path / "consumer"
     (target / "docs/backend/architecture").mkdir(parents=True)
     (target / BOUNDARIES).write_text(V1)
@@ -445,3 +445,43 @@ def test_a_file_in_a_folder_that_cannot_be_written_is_left(tmp_path, held):
         assert (target / COMMON).is_file()
     finally:
         folder.chmod(0o755)
+
+
+@pytest.mark.parametrize("initial,first", [(None, "write"), (V1, "current"), ("custom\n", "left")])
+def test_history_retains_first_origin_even_after_provider_changes(tmp_path, initial, first):
+    from cli.installation import RECEIPT, read_receipt
+
+    path = tmp_path / "consumer" / BOUNDARIES
+    if initial is not None:
+        path.parent.mkdir(parents=True)
+        path.write_text(initial)
+    target, plan = _preview(tmp_path)
+    apply_install(plan)
+    record = read_receipt((target / RECEIPT).read_bytes())
+    entry = record["files"][BOUNDARIES]
+    assert entry["first_action"] == first
+    assert entry["initial_exists"] == (initial is not None)
+    assert entry["origin"] == ("created" if initial is None else "pre-existing")
+    assert entry["restoration"] == "preserve"  # A local pack has no cleanup entitlement.
+    assert entry["source"]["template"] is None
+    _, update = _preview(tmp_path, boundaries=V2, version="1.1.0")
+    apply_install(update)
+    updated = read_receipt((target / RECEIPT).read_bytes())["files"][BOUNDARIES]
+    assert updated["first_action"] == first
+    assert updated["origin"] == entry["origin"]
+    if initial in (None, V1):
+        assert updated["installed_digest"] == content_digest(V2.encode())
+        assert updated["source"]["version"] == "1.1.0"
+    else:
+        assert updated["installed_digest"] is None
+
+    _, fewer = _preview(
+        tmp_path,
+        version="2.0.0",
+        resources=[
+            {"path": "guide.md", "kind": "advisory"},
+        ],
+    )
+    apply_install(fewer)
+    assert read_receipt((target / RECEIPT).read_bytes())["files"][BOUNDARIES] == updated
+    assert BOUNDARIES not in _lock(target).get("project_files", {})

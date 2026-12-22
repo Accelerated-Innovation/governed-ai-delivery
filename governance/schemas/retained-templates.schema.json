@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GovKit retained template evidence",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "installation_id",
+    "component",
+    "directories",
+    "checksum",
+    "kind",
+    "files"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "installation_id": {"type": "string", "format": "uuid"},
+    "component": {"type": "string", "minLength": 1},
+    "directories": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+    "checksum": {"$ref": "#/$defs/digest"},
+    "kind": {"const": "retained-templates"},
+    "files": {
+      "type": "object",
+      "additionalProperties": {"$ref": "#/$defs/file"},
+      "minProperties": 1
+    }
+  },
+  "$defs": {
+    "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "file": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["origin", "observed_edit", "installed_digest", "installed_mode", "source"],
+      "properties": {
+        "origin": {"const": "created"},
+        "observed_edit": {"const": false},
+        "installed_digest": {"$ref": "#/$defs/digest"},
+        "installed_mode": {"type": "integer", "minimum": 0, "maximum": 4095},
+        "source": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["pack", "version", "resource", "digest", "template"],
+          "properties": {
+            "pack": {"type": "string", "minLength": 1},
+            "version": {"type": "string", "minLength": 1},
+            "resource": {"type": "string", "minLength": 1},
+            "digest": {"$ref": "#/$defs/digest"},
+            "template": {"enum": ["architecture", "schema", "ci"]}
+          }
+        }
+      }
+    }
+  }
+}

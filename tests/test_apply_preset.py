@@ -306,7 +306,7 @@ def test_reviewed_setup_matches_direct_install(tmp_path, apply, preset, provider
         if target == guided:
             assert _run(target, "setup", "--agent", "codex")[0] == 0
             preview = apply(*options, "--detect", preset=False)
-            assert not (target / ".govkit").exists()
+            assert [p.name for p in (target / ".govkit").iterdir()] == ["installation.json"]
             options.extend(approval(preview))
         apply(*options, preset=False)
     lock = verified_lock_document(guided)
@@ -332,6 +332,8 @@ def test_reviewed_setup_matches_direct_install(tmp_path, apply, preset, provider
 def test_additive_review_and_stale_approval(tmp_path, apply, first, second):
     args = ["--type", "api", "--stack", "python-fastapi", "--ci", "github"]
     apply(*args, first)
+    history = tmp_path / ".govkit/installation.json"
+    initial = json.loads(history.read_bytes())
     before = (tmp_path / ".govkit/pack-lock.json").read_bytes()
     approved = approval(apply(*args, second, "--detect"))
     apply(*args, second, code=2)
@@ -340,6 +342,12 @@ def test_additive_review_and_stale_approval(tmp_path, apply, first, second):
     assert "exact reviewed" in apply(*args, second, *approved, code=1)
     assert (tmp_path / ".govkit/pack-lock.json").read_bytes() == before
     apply(*args, second, *approval(apply(*args, second, "--detect")))
+    updated = json.loads(history.read_bytes())
+    assert updated["installation_id"] == initial["installation_id"]
+    assert updated["lock_digest"] != initial["lock_digest"]
+    gate = updated["files"]["ci/github/quality-gate.yml"]
+    assert gate["origin"] == "created" and gate["observed_edit"]
+    assert gate["restoration"] == "preserve"
     assert path.read_text() == "team policy"
     review = (tmp_path / "GOVKIT_SETUP_REVIEW.md").read_text()
     assert "Reporting selected. Authority selected." in review

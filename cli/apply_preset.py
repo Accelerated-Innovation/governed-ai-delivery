@@ -10,11 +10,12 @@ from pathlib import Path
 
 from .compat import is_ui_type
 from .detect import build_profile, framework_stacks
+from .installation import RECEIPT, preview_history, read_receipt
 from .overlay import list_overlays
 from .pack_loading import bundled_catalog
 from .preset_install import apply_setup, preview_setup
 from .preset_selection import preview_preset
-from .project_settings import project_settings
+from .project_settings import has_pack_state, project_settings
 from .schema_validation import canonical_json, content_digest
 
 _UI = {"nextjs": "ui-nextjs", "react-vite": "ui-react", "angular": "ui-angular"}
@@ -78,11 +79,13 @@ def _show_plan(plan):
     if internal:
         print(f"  create {internal} pinned resources in .govkit/packs/")
     if not plan.pending:
-        print("No file changes needed.")
+        print("No file changes needed for the selected resources.")
+    print(f"  record installation history if changed in {RECEIPT}")
 
 
 def apply_preset(target: Path, args: argparse.Namespace, manifest: dict) -> None:
     """Resolve once, review the actual operations and recheck before committing."""
+    preview_history(target)  # Explain pending cleanup before reporting incomplete metadata.
     settings = project_settings(target)
     current = settings.profile
     if settings.marker is not None:
@@ -100,14 +103,22 @@ def apply_preset(target: Path, args: argparse.Namespace, manifest: dict) -> None
             "Review this custom profile with govkit profile preview and govkit pack preview."
         )
     root = target / ".govkit"
-    if (
-        not current
-        and root.exists()
-        and any(
-            path.name != "tokens" or path.is_symlink() or not path.is_dir()
-            for path in root.iterdir()
-        )
-    ):
+
+    def bootstrap_only(path):
+        if path.is_symlink():
+            return False
+        if path.name == "packs":
+            return not has_pack_state(root)
+        if path.name == "calibration.json":
+            return path.is_file()
+        if path.name == "tokens":
+            return path.is_dir()
+        if path == target / RECEIPT and path.is_file():
+            receipt = read_receipt(path.read_bytes())
+            return receipt["profile_digest"] is None and receipt["lock_digest"] is None
+        return False
+
+    if not current and root.exists() and any(not bootstrap_only(path) for path in root.iterdir()):
         raise ValueError("Reconcile incomplete .govkit metadata before applying a preset.")
     accepted = current.document if current else {}
     integrations = accepted.get("integrations", {})

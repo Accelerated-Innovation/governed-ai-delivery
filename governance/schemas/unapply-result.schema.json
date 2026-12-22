@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GovKit removal result v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "kind", "target", "mode", "digest", "status", "committed",
+               "receipt_transition", "applied", "diagnostics", "recovery"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "kind": {"const": "unapply-result"},
+    "target": {"type": "string", "minLength": 1},
+    "mode": {"enum": ["default", "include-templates", "forget-templates"]},
+    "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "status": {"enum": ["completed", "no-op", "declined", "invalid", "stale", "blocked",
+                        "failed", "rolled-back", "recovery-required"]},
+    "committed": {"type": "boolean"},
+    "receipt_transition": {"enum": ["none", "retire-active", "retain-templates", "retire-retained"]},
+    "applied": {"$ref": "#/$defs/paths"},
+    "diagnostics": {"type": "array", "items": {"type": "string"}},
+    "recovery": {
+      "oneOf": [
+        {"type": "null"},
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["journal", "paths"],
+          "properties": {
+            "journal": {"type": "string", "minLength": 1},
+            "paths": {"$ref": "#/$defs/paths"}
+          }
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"committed": {"const": false}}},
+      "then": {"properties": {"applied": {"maxItems": 0}, "receipt_transition": {"const": "none"}}}
+    },
+    {
+      "if": {"properties": {"status": {"const": "recovery-required"}}},
+      "then": {"properties": {"recovery": {"type": "object"}}},
+      "else": {"properties": {"recovery": {"type": "null"}}}
+    }
+  ],
+  "$defs": {"paths": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}}}
+}

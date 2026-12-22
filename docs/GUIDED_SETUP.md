@@ -91,8 +91,11 @@ If you installed an earlier skill, [refresh the project copy](#refresh-or-remove
 to add preset guidance. You can also use [manual setup](CAPABILITY_ONBOARDING.md)
 to select individual packs.
 
-The command installs the skill from the local Python package. It leaves
-project policy, agent instruction files, application code and CI alone.
+The command installs the skill from the local Python package. In a project
+without a legacy marker it records the skill in `.govkit/installation.json`.
+Keep that receipt with the project. It distinguishes files GovKit created
+from files already present. Setup alone leaves the profile and packs
+unconfigured. It leaves project policy, agent instructions, code and CI alone.
 It needs no existing govkit profile, Git history or network connection.
 
 ## Review a proposal with the skill
@@ -140,7 +143,12 @@ preflight. For engineering scope and check selection see [request planning](REQU
 
 ## Return to an existing installation
 
-Run `govkit pack verify` before requesting changes. If you want a new capability,
+If only `.govkit/retained-templates.json` remains, the installation is inactive.
+[Finish cleanup or forget the retained templates](UNAPPLY.md#clean-up-later)
+before reinstalling. If `.govkit-unapply-recovery.json` exists, stop and
+[reconcile the interrupted removal](UNAPPLY.md#recover-an-interrupted-removal).
+
+For an active installation, run `govkit pack verify` before requesting changes. If you want a new capability,
 ask the agent to show the smallest [profile change](DECLARATIVE_PROFILES.md#change-an-accepted-profile)
 and the proposed pack operations. Review them before editing the accepted profile.
 
@@ -170,7 +178,11 @@ identical files leaves their timestamps intact. To refresh a different copy,
 compare it with a fresh installation in a temporary directory, move the original
 outside the skill search path, then rerun the command in the intended project.
 
-To remove the standalone skill, review the corresponding `govkit-setup/` directory
-above and remove only that directory when it contains no work you need to keep.
-It is separate from the pack lock. The profile, pinned packs and other skills stay
-installed. A teammate can reinstall the standalone skill at any time.
+If you installed only the skill, run `govkit unapply` from that project.
+Review the verified skill and receipt, then use `govkit unapply --execute`.
+Keep any pre-existing or changed skill for review.
+
+**With a profile or packs, this removes the whole installation.** If you
+only want to retire the setup skill, leave the packs in place and review the
+individual skill file with your team. [Review scope and ownership](UNAPPLY.md)
+before changing shared agent files.

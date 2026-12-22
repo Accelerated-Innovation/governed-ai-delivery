@@ -56,7 +56,10 @@ def test_only_skill_installed_at_selected_root(
     assert "Use the govkit-setup skill" in result
     after = snapshot(tmp_path)
     assert before.items() <= after.items()
-    assert set(after) - set(before) == {expected.relative_to(tmp_path).as_posix()}
+    additions = {expected.relative_to(tmp_path).as_posix()}
+    if not existing:  # The existing fixture carries a legacy marker.
+        additions.add((root / ".govkit/installation.json").relative_to(tmp_path).as_posix())
+    assert set(after) - set(before) == additions
     assert (
         yaml.safe_load(expected.read_text(encoding="utf-8").split("---", 2)[1])["name"]
         == "govkit-setup"

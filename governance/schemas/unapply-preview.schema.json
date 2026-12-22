@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GovKit read-only removal preview v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "kind", "target", "mode", "state", "ready", "installation_id",
+    "component", "agents", "capabilities", "receipt_transition", "summary",
+    "dependencies", "unverified", "operations", "diagnostics", "digest"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "kind": {"const": "unapply-preview"},
+    "target": {"type": "string", "minLength": 1},
+    "mode": {"enum": ["default", "include-templates", "forget-templates"]},
+    "state": {"enum": ["empty", "active", "retained", "invalid"]},
+    "ready": {"type": "boolean"},
+    "installation_id": {"type": ["string", "null"], "format": "uuid"},
+    "component": {"type": ["string", "null"]},
+    "agents": {"$ref": "#/$defs/strings"},
+    "capabilities": {"$ref": "#/$defs/strings"},
+    "receipt_transition": {
+      "enum": ["none", "retire-active", "retain-templates", "keep-retained", "retire-retained"]
+    },
+    "summary": {
+      "type": "object",
+      "required": ["remove", "restore", "preserve", "skip", "blocked"],
+      "maxProperties": 5,
+      "additionalProperties": {"type": "integer", "minimum": 0}
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "references"],
+        "additionalProperties": false,
+        "properties": {
+          "path": {"type": "string", "minLength": 1},
+          "references": {"$ref": "#/$defs/strings"}
+        }
+      }
+    },
+    "unverified": {"$ref": "#/$defs/strings"},
+    "diagnostics": {"$ref": "#/$defs/strings"},
+    "operations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "action", "kind", "reason"],
+        "properties": {
+          "path": {"type": "string", "minLength": 1},
+          "action": {"enum": ["remove", "restore", "preserve", "skip", "blocked"]},
+          "kind": {"enum": ["file", "directory", "pack", "block", "rule", "skill", "metadata", "team", "project", "template", "receipt", "pipeline"]},
+          "reason": {"type": "string", "minLength": 1},
+          "after_digest": {"$ref": "#/$defs/digest"}
+        }
+      }
+    },
+    "digest": {"$ref": "#/$defs/digest"}
+  },
+  "$defs": {
+    "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "strings": {"type": "array", "items": {"type": "string", "minLength": 1}}
+  }
+}

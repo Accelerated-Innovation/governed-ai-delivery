@@ -5,6 +5,11 @@ preserves legacy files and adds profile metadata, pinned capability resources an
 native guidance. This is ordinary governance adoption; it does not refactor the
 application or approve an architecture transition.
 
+**Removing GovKit?** [Repository removal](UNAPPLY.md) refuses legacy,
+mixed and migrated installations. To undo a migration, see
+[idempotence and rollback](#idempotence-and-rollback). Rollback preserves
+the original legacy installation.
+
 ## Review a full preset migration
 
 GovKit 0.26.0 installed `spec-driven` with a Level 4 marker. A marker-only

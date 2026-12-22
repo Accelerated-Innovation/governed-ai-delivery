@@ -11,6 +11,8 @@ import pytest
 
 from cli import paths
 from cli.agent_layout import AGENT_LAYOUTS
+from cli.installation import RECEIPT, read_receipt
+from cli.schema_validation import content_digest
 
 
 def snapshot(target):
@@ -79,7 +81,11 @@ def test_documented_profile_apply_only_materializes_metadata(tmp_path):
     result = run_example("profile-apply", target)
     assert result.returncode == 0, result.stderr
     after = snapshot(target)
-    assert set(after) - set(before) == {".govkit/profile.yaml", ".govkit/resolution.json"}
+    metadata = {".govkit/profile.yaml", ".govkit/resolution.json"}
+    assert set(after) - set(before) == metadata | {RECEIPT}
+    receipt = read_receipt(after[RECEIPT][0])
+    assert set(receipt["files"]) == metadata
+    assert receipt["lock_digest"] is None
     assert {p: after[p] for p in before} == before
 
 
@@ -100,6 +106,11 @@ def test_documented_pack_apply_installs_only_selected_skills(tmp_path, agent, pr
     result = run_example("pack-apply", target, agent=agent, provider=provider)
     assert result.returncode == 0, result.stderr
     after = snapshot(target)
+    initial = read_receipt(before.pop(RECEIPT)[0])
+    receipt = read_receipt(after[RECEIPT][0])
+    assert receipt["installation_id"] == initial["installation_id"]
+    assert receipt["profile_digest"] == initial["profile_digest"]
+    assert receipt["lock_digest"] == content_digest(after[".govkit/pack-lock.json"][0])
     assert {p: after[p] for p in before} == before
     skills = target / AGENT_LAYOUTS[agent].skills_dir
     guide = (paths.REPO_ROOT / "docs/CAPABILITY_ONBOARDING.md").read_text()

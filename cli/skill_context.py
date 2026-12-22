@@ -541,9 +541,28 @@ def write_skill_context(target: Path, marker: dict, profile: RepoProfile | None 
 
 
 def write_skill_context_from_profile(target: Path, accepted: ProjectProfile) -> Path:
-    """Write .govkit/skill_context.yaml for a project with no marker, from
-    its accepted profile (ADR 0050). Nothing else is written or rendered."""
-    return _write(target, build_skill_context_from_facts(target, facts_from_profile(accepted)))
+    """Refresh context and its installation record without rendering agent files."""
+    from .installation import Installation
+    from .pack_store import PackOperation, _existing, write_operations
+    from .profiles import load_profile
+
+    path = ".govkit/skill_context.yaml"
+    before = _existing(target, path)
+    data = build_skill_context_from_facts(target, facts_from_profile(accepted))
+    content = yaml.safe_dump(data, sort_keys=False, default_flow_style=False).encode()
+    action = "create" if before is None else "preserve" if before == content else "update"
+
+    def recheck():
+        if load_profile(target / ".govkit/profile.yaml") != accepted:
+            raise ValueError("Profile changed during calibration")
+
+    write_operations(
+        target,
+        [PackOperation(path, action, before, content, "govkit")],
+        recheck=recheck,
+        tracking=Installation(accepted),
+    )
+    return target / path
 
 
 def _write(target: Path, data: dict) -> Path:

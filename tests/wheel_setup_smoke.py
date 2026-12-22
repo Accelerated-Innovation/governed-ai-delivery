@@ -12,6 +12,9 @@ import yaml
 
 from cli import setup_skill
 from cli.agent_layout import AGENT_LAYOUTS
+from cli.installation import RECEIPT, read_receipt
+
+receipt = Path(RECEIPT)
 
 assert Path(setup_skill.__file__).is_relative_to(sys.prefix)
 executable = Path(sys.executable).with_name("govkit.exe" if sys.platform == "win32" else "govkit")
@@ -49,8 +52,10 @@ def exercise(workspace, agent, existing):
     assert "Use the govkit-setup skill" in run(*setup)
     installed = snapshot(target)
     assert initial.items() <= installed.items()
-    assert set(installed) - set(initial) == {skill.relative_to(target)}
-    assert not (target / ".govkit").exists()
+    assert set(installed) - set(initial) == {skill.relative_to(target), receipt}
+    original = read_receipt(installed[receipt][0])
+    assert original["profile_digest"] is None
+    assert set(original["files"]) == {skill.relative_to(target).as_posix()}
 
     # Simulate the developer confirming the source and approving the reviewed files.
     text = skill.read_text(encoding="utf-8")
@@ -78,7 +83,10 @@ def exercise(workspace, agent, existing):
     assert not (target / ".govkit/marker.json").exists()
 
     complete = snapshot(target)
-    assert installed.items() <= complete.items()
+    assert all(complete[p] == installed[p] for p in installed if p != receipt)
+    updated = read_receipt(complete[receipt][0])
+    assert updated["installation_id"] == original["installation_id"]
+    assert updated["lock_digest"] and updated["profile_digest"]
     assert "already installed" in run(*setup)
     request = workspace / "request.json"
     request.write_text(run("request", "template"))
@@ -123,14 +131,18 @@ def exercise_preset(workspace, agent, preset):
         extra = ["--expected-digest", digest] if target == guided else []
         subprocess.run([*command, *extra], cwd=target, check=True, capture_output=True)
         subprocess.run([executable, "pack", "verify"], cwd=target, check=True, capture_output=True)
-        assert before.items() <= snapshot(target).items()
+        after = snapshot(target)
+        assert all(after[p] == before[p] for p in before if p != receipt)
+        history = read_receipt(after[receipt][0])
+        assert history["lock_digest"] and history["profile_digest"]
+        assert (skill.as_posix() in history["files"]) == (target == guided)
         assert (target / "features").is_dir()
         assert (target / "GOVKIT_SETUP_REVIEW.md").is_file()
         assert not (target / ".govkit/marker.json").exists()
         lock = json.loads((target / ".govkit/pack-lock.json").read_bytes())
         assert ("llm-application" in {p["id"] for p in lock["packs"]}) == (preset == "genai")
-    assert {p: content for p, (content, _) in snapshot(guided).items() if p != skill} == {
-        p: content for p, (content, _) in snapshot(direct).items()
+    assert {p: data for p, (data, _) in snapshot(guided).items() if p not in (skill, receipt)} == {
+        p: content for p, (content, _) in snapshot(direct).items() if p != receipt
     }
     assert not (direct / skill).exists()
 

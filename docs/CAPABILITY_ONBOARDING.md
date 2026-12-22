@@ -164,7 +164,8 @@ remove a requirement simply to obtain a successful preview.
 
 ### Apply the reviewed selection
 
-After accepting the proposal, save only the profile and generated resolution:
+After accepting the proposal, run the following command to save the profile and
+generated resolution. Keep `.govkit/installation.json` with the accepted files when present. It records their origin for [reviewed removal](UNAPPLY.md).
 
 <!-- example: profile-apply -->
 ```bash
