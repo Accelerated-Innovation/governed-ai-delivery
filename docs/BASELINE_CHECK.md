@@ -2,7 +2,7 @@
 
 `govkit baseline check` compares each feature's definition in your working tree with the same feature at your repository's baseline tag. It reads files and Git. It writes nothing, creates no tag and opens no connection.
 
-You do not need a Product Definition Graph to use it. A project with no `baseline/*` tag is unaffected by anything on this page.
+You do not need a Product Definition Graph to use it. A project with no `baseline/*` tag is unaffected by anything on this page, with one exception: when it reports verification results, [the agent says that a first baseline is needed](#what-an-agent-is-told).
 
 ## What a baseline is
 
@@ -86,7 +86,7 @@ The behavior-contract rule, the spec-planning and implementation-plan skills (ba
 2. A definition change after the baseline needs a new baseline, which is a person's step. The agent never creates, moves or deletes a baseline tag, and never runs `govkit baseline publish` unless the person says so.
 3. Run `govkit baseline check` before building. On exit 1 the agent stops and tells the person. Exit 0 is stated as what it is: no compared scenario or criterion differs.
 
-There is one exception. When no tag is printed and `.govkit/profile.yaml` contains `publishing: true`, which `govkit apply --pdg` writes, the project reports results that cannot be counted yet. If planning added or changed a definition, the agent tells the person that no baseline tag was found and that a person needs to tag the first one after the definitions are merged. The agent does not tag it. A project without that setting is told nothing.
+There is one exception. When no tag is printed and `.govkit/profile.yaml` contains `publishing: true`, which `govkit apply --pdg` writes, the project reports results that cannot be counted yet. If the clone may lack tags, the agent asks the person to fetch them and looks again. If there is still no tag and planning added or changed a definition, the agent tells the person that no baseline tag was found and that a person needs to tag the first one after the definitions are merged. The agent does not tag it. A project without that setting is told nothing.
 
 In the behavior-contract rule the section has its own condition. The rule's opening says so, because the rest of that rule applies only to a project that uses a graph.
 

@@ -95,7 +95,8 @@ def test_rendered_pack_assets_match_the_release(case, catalog):
             )
             if name == "AGENTS.md":
                 assert block_body_is_edited(files[name].decode()) is False
-                content = upsert_govkit_block(None, extract_block_body(content.decode())).encode()
+                text = content.decode()
+                content = upsert_govkit_block(text, extract_block_body(text)).encode()
         if name == "models/staging/AGENTS.md":
             # The release hashed the body before expanding {{pii_keywords}}.
             # The rendered bytes must match except for the corrected hash.

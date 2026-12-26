@@ -93,6 +93,8 @@ class TestTheBlock:
         assert "`.govkit/profile.yaml` contains `publishing: true`" in flat
         assert "a person needs to tag the first one" in flat
         assert "Do not tag it yourself" in flat
+        # Tags missing from the clone are fetched and looked up again first.
+        assert flat.index("then run the command above again") < flat.index("tag the first one")
 
     @pytest.mark.parametrize("publish", [True, False])
     def test_the_exception_reads_what_a_profile_records(self, publish):

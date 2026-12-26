@@ -111,7 +111,8 @@ def _released_hash(path):
     if content != installed and path.name == "AGENTS.md":
         # The managed block records its body's digest, so write the block again.
         assert block_body_is_edited(installed.decode()) is False
-        content = upsert_govkit_block(None, extract_block_body(content.decode())).encode()
+        text = content.decode()
+        content = upsert_govkit_block(text, extract_block_body(text)).encode()
     return hashlib.sha256(content).hexdigest()
 
 
