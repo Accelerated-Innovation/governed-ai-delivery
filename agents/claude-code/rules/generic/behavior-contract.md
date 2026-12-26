@@ -157,6 +157,15 @@ Run `git tag --list 'baseline/*'`. If it prints nothing — the default, and
 where most projects are — **skip this section**: nothing in it applies, and
 you should not mention it.
 
+One exception: no tag is printed and `.govkit/profile.yaml` contains
+`publishing: true`. The project then reports its results, and they cannot be
+counted until a first baseline exists. When planning added or changed a
+feature's `acceptance.feature` or `eval_criteria.yaml`, tell the person that
+no baseline tag was found, and that once these definitions are reviewed and
+merged, a person needs to tag the first one. If the clone may lack tags, say
+to run `git fetch --tags` first. Do not tag it yourself, and skip the rest of
+this section.
+
 If it prints a tag, the nearest `baseline/*` tag behind the current commit is
 the baseline: the feature definitions that the project's results are counted
 against. A definition is a feature's `acceptance.feature` and

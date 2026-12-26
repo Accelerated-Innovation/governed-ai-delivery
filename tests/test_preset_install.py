@@ -13,6 +13,7 @@ from cli.headers import block_body_is_edited, extract_block_body, upsert_govkit_
 from cli.pack_loading import PackError, bundled_catalog
 from cli.preset_install import apply_setup, preview_setup
 from tests.preset_reference import expectations
+from tests.release_differences import without_first_baseline
 
 REFERENCE = expectations()
 
@@ -80,6 +81,7 @@ def test_rendered_pack_assets_match_the_release(case, catalog):
     } == set(rules)
     for name, digest in rules.items():
         content = files[name].replace(b"\r\n", b"\n")
+        content = without_first_baseline(content)
         if b"`authority.source`" in content:
             # Only the verified profile lookup and refusal on invalid state may
             # differ from the released rule. Compare the rest byte for byte.

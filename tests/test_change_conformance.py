@@ -20,8 +20,13 @@ from tests.test_workflows import install, request
 
 
 def git(target, *args):
+    # Background maintenance repacks a repository when an object happens to land
+    # in its sampled folder, which changes .git while a test compares it.
     return subprocess.run(
-        ["git", "-C", str(target), *args], check=True, capture_output=True, text=True
+        ["git", "-c", "maintenance.auto=false", "-C", str(target), *args],
+        check=True,
+        capture_output=True,
+        text=True,
     ).stdout.strip()
 
 
