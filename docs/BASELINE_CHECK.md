@@ -97,7 +97,7 @@ In the behavior-contract rule the section has its own condition. The rule's open
 - **Data-form criteria are not compared.** They have no identifiers. A change to one leaves the check at exit 0.
 - **A tag above `Feature:` is not compared.** It is in no scenario's digest, so a change to that line alone leaves the check at exit 0.
 - **At most 50 identifiers are named for one feature.** The rest are counted. There is no JSON form yet.
-- **The agent's own lookup is plain Git.** In a shallow clone `git tag --list` can print nothing for a project that has a baseline, and the agent then skips the section. The command itself says when the clone is shallow.
+- **The agent's own lookup is plain Git.** In a shallow clone `git tag --list` can print nothing for a project that has a baseline, and the agent then skips the section. Only in a project that reports results does it ask for the tags to be fetched first. The command itself says when the clone is shallow.
 - **`nfrs.md` and `plan.md` are not compared.**
 - **It is not a gate.** An equal answer says the definitions match the tag. It does not say that anyone reviewed the tag, or that tests ran.
 - **Partly connected.** `govkit verification-run build` uses the same comparison against the nearest baseline tag, or the tag it is given, and exits 3 on drift. `govkit conform --feature` makes this comparison for its feature when the repository has a baseline tag ([change conformance](CHANGE_CONFORMANCE.md#the-definition-and-the-baseline-tag)). The `verification-run.yml` templates name no baseline: the build finds it this way.
