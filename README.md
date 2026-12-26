@@ -60,6 +60,8 @@ Both presets work offline. Choose reporting, authority checks or both.
 | Prepare both for spec-driven delivery | `govkit apply --agent codex --preset spec-driven --pdg --pdg-authority` |
 | Prepare both for GenAI delivery | `govkit apply --agent codex --preset genai --pdg --pdg-authority` |
 
+`--pdg` installs inactive CI templates and does not contact the graph. Once you activate and configure them, CI updates the graph at two points. Pushing a `baseline/*` tag, or running the baseline job by hand on one, asks it to index that baseline. Each push to the default branch sends that build's verification results after the tests run, provided the feature definitions match an indexed baseline. Pull request builds send nothing.
+
 Review `GOVKIT_SETUP_REVIEW.md` and connect the selected jobs to GitHub Actions or Azure Pipelines. Configure the repository identity and endpoint in CI. Reporting needs a test command, a publishing identity and an accepted `baseline/*` tag. Authority checks need a separate read-only token and a required, protected gate. Keep credentials in CI.
 
 [Publish a baseline](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/BASELINE_PUBLISH.md#in-ci) · [Report verification results](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/VERIFICATION_RUN.md#in-ci) · [Configure the authority gate](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/ci/README.md#the-pdg-authority-gate-holds-a-credential-so-who-can-edit-it-matters)
