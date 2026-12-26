@@ -7,11 +7,11 @@ from pathlib import Path
 
 import pytest
 
-from cli.headers import block_body_is_edited, extract_block_body, upsert_govkit_block
+from cli.headers import block_body_is_edited
 from cli.manifest import load_manifest, resolve_variant_files
 from tests import preset_reference
 from tests.preset_reference import expectations, observe
-from tests.release_differences import without_first_baseline
+from tests.release_differences import with_current_block_hash, without_first_baseline
 
 BASELINE = json.loads(
     (Path(__file__).parent / "fixtures" / "legacy-resolution-baseline.json").read_text()
@@ -109,10 +109,8 @@ def _released_hash(path):
     installed = path.read_bytes().replace(b"\r\n", b"\n")
     content = without_first_baseline(installed)
     if content != installed and path.name == "AGENTS.md":
-        # The managed block records its body's digest, so write the block again.
         assert block_body_is_edited(installed.decode()) is False
-        text = content.decode()
-        content = upsert_govkit_block(text, extract_block_body(text)).encode()
+        content = with_current_block_hash(content)
     return hashlib.sha256(content).hexdigest()
 
 

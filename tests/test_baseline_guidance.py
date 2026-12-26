@@ -93,6 +93,7 @@ class TestTheBlock:
         assert "`.govkit/profile.yaml` contains `publishing: true`" in flat
         assert "a person needs to tag the first one" in flat
         assert "Do not tag it yourself" in flat
+        assert "If the fetch fails, say that you cannot tell whether a baseline exists" in flat
         # Tags missing from the clone are fetched and looked up again first.
         assert flat.index("then run the command above again") < flat.index("tag the first one")
 
