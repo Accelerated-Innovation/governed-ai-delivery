@@ -9,10 +9,10 @@
 plan a change against your team’s rules, identify what needs testing and flag
 decisions that still need a person.
 
-**Creating or refining a feature?** Product managers can use the [AIPOS plugin and its supported hosts](https://github.com/Accelerated-Innovation/aipos-plugins#install) without installing GovKit.
+**Creating or refining a feature?** Product managers can use the [GovKit specification plugin for Claude Code](https://github.com/Accelerated-Innovation/govkit-spec-plugins#install) with a plain brief. No separate discovery tools or GovKit CLI installation are required.
 
-- **Create** — “Use aipos-feature-create to draft the rules and examples for cancelling an order before it ships.”
-- **Refine** — “Use aipos-feature-refine to review our draft with Product, QA and Engineering. What if the order ships while cancellation is pending?”
+- **Create** — `/govkit-specs:govkit-feature-create Draft the rules and examples for cancelling an order before it ships.`
+- **Refine** — `/govkit-specs:govkit-feature-refine Review our draft with Product, QA and Engineering. What if the order ships while cancellation is pending?`
 
 Share the reviewed package with Engineering. One `eval_criteria.yaml` can describe deterministic tests and probabilistic evaluations. [Follow the handoff](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/DELIVERY_WORKFLOWS.md#bring-a-reviewed-feature).
 

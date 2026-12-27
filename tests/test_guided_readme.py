@@ -87,8 +87,8 @@ def test_direct_readme_install_needs_no_setup_skill(tmp_path, monkeypatch, capsy
     ]
     assert model[-1] == "genai"
     assert component[-2:] == ["--target", "apps/api"]
-    assert text.index("aipos-feature-create") < text.index("python -m pip install")
-    assert "aipos-feature-refine" in text and "govkit-request-planning" not in text
+    assert text.index("govkit-feature-create") < text.index("python -m pip install")
+    assert "govkit-feature-refine" in text and "govkit-request-planning" not in text
     assert direct == ["govkit", "apply", "--agent", "codex", "--preset", "spec-driven"]
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr("sys.argv", [*direct, "--detect"])
@@ -157,3 +157,13 @@ def test_guide_automation_example_uses_the_reviewed_component(tmp_path, monkeypa
     result = json.loads(capsys.readouterr().out)
     assert result["committed"] and result["status"] == "completed"
     assert not list(project.iterdir()) and (tmp_path / ".govkit/installation.json").is_file()
+
+
+def test_public_specification_entry_points():
+    for path in ("README.md", "cli/bootstrap/govkit-setup/SKILL.md"):
+        text = (ROOT / path).read_text(encoding="utf-8")
+        assert "https://github.com/Accelerated-Innovation/govkit-spec-plugins#install" in text
+        assert "/govkit-specs:govkit-feature-create" in text
+        assert "/govkit-specs:govkit-feature-refine" in text
+        assert "aipos-plugins" not in text
+        assert "plain brief" in text

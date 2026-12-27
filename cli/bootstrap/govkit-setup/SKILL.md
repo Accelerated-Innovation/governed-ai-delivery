@@ -228,6 +228,7 @@ Verification does not demonstrate CI enforcement or passing checks.
 
 When helpful on a profile-only project, offer `govkit calibrate` separately to
 write `.govkit/skill_context.yaml`. For a first feature, point Product to
-[the separate AIPOS plugin](https://github.com/Accelerated-Innovation/aipos-plugins#install)
-for `aipos-feature-create` and `aipos-feature-refine`. Preserve existing
+[the public GovKit specification plugin for Claude Code](https://github.com/Accelerated-Innovation/govkit-spec-plugins#install)
+for `/govkit-specs:govkit-feature-create` and `/govkit-specs:govkit-feature-refine`.
+Start with a plain brief or a local draft. Preserve existing
 packages and readiness decisions. Skip `govkit init` for an existing folder.

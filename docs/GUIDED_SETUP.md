@@ -141,8 +141,8 @@ pinned pack resources and native pack skills together. See
 
 ## Try the installed skills
 
-Product can [create and refine a feature in AIPOS](DELIVERY_WORKFLOWS.md#bring-a-reviewed-feature)
-without GovKit. Bring the reviewed package into the project before architecture
+Product can [create and refine a feature in Claude Code](DELIVERY_WORKFLOWS.md#bring-a-reviewed-feature)
+without the CLI or a discovery service. Bring the reviewed package into the project before architecture
 preflight. For engineering scope and check selection see [request planning](REQUEST_WORKFLOWS.md).
 
 ## Return to an existing installation
@@ -178,9 +178,13 @@ For Windows installation paths and validation errors, see [troubleshooting](TROU
 ## Refresh or remove the setup skill
 
 Updating the Python CLI leaves project copies unchanged. Repeating setup with
-identical files leaves their timestamps intact. To refresh a different copy,
-compare it with a fresh installation in a temporary directory, move the original
-outside the skill search path, then rerun the command in the intended project.
+identical files leaves their timestamps intact. For Claude Code, start with
+`govkit setup --agent claude-code --preview`. On conflict, compare your copy
+with a fresh installation in a temporary project. With the owner's approval,
+move the entire old directory outside the skills path and keep it as a backup.
+Preview again, then run `govkit setup --agent claude-code`. Review the diff
+and installation history and reconcile local edits before using the new copy.
+Use the same agent and target as the original installation.
 
 With GovKit 0.28.0 or newer, run `govkit unapply` from the project
 where you installed only the skill.
