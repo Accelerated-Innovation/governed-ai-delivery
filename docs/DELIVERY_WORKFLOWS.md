@@ -6,12 +6,12 @@ scope and [change conformance](CHANGE_CONFORMANCE.md) to check a change.
 
 ## Bring a reviewed feature
 
-1. **Draft.** Product can use [AIPOS](https://github.com/Accelerated-Innovation/aipos-plugins#install)
-   on a host supported by that plugin, without installing GovKit. Use
-   [aipos-feature-create](https://github.com/Accelerated-Innovation/aipos-plugins/blob/main/plugins/aipos/skills/aipos-feature-create/SKILL.md)
+1. **Draft.** Product can use [the GovKit specification plugin](https://github.com/Accelerated-Innovation/govkit-spec-plugins#install)
+   on a host supported by that plugin, with a plain brief. No separate discovery tools or GovKit CLI installation are required. Use
+   [govkit-feature-create](https://github.com/Accelerated-Innovation/govkit-spec-plugins/blob/main/plugins/govkit-specs/skills/govkit-feature-create/SKILL.md)
    with the opportunity or brief. Capture rules, examples and measurable constraints.
 2. **Refine.** Product, QA and Engineering use
-   [aipos-feature-refine](https://github.com/Accelerated-Innovation/aipos-plugins/blob/main/plugins/aipos/skills/aipos-feature-refine/SKILL.md)
+   [govkit-feature-refine](https://github.com/Accelerated-Innovation/govkit-spec-plugins/blob/main/plugins/govkit-specs/skills/govkit-feature-refine/SKILL.md)
    on the existing draft. Bring open product decisions back to their owner.
    Product approval remains with the accountable person.
 3. **Hand over.** Place the reviewed package under `features/<key>/`. Preserve
@@ -19,14 +19,20 @@ scope and [change conformance](CHANGE_CONFORMANCE.md) to check a change.
    including source references, scenario IDs, approved criteria and baseline bindings.
    A source-only stub is incomplete. Skip `govkit init` for an existing directory.
    Agree on missing execution details, criteria or constraints before full validation.
-4. **Check readiness.** In the AIPOS workflow,
-   [aipos-feature-readiness](https://github.com/Accelerated-Innovation/aipos-plugins/blob/main/plugins/aipos/skills/aipos-feature-readiness/SKILL.md)
+4. **Check readiness.** For a Development Token,
+   [govkit-feature-readiness](https://github.com/Accelerated-Innovation/govkit-spec-plugins/blob/main/plugins/govkit-specs/skills/govkit-feature-readiness/SKILL.md)
    checks the repository and records the Development Token decision. Stop on
    blockers. A recommendation alone grants no permission to code.
 5. **Deliver.** Engineering runs [architecture preflight](#step-4-run-architecture-preflight)
    and applicable GenAI preflight, then produces `architecture_preflight.md` and
    `plan.md`. Add UI design artifacts where applicable and `agent_topology.md` for
    `multi_agent: true`. Return behavior changes to Product for review.
+
+A brief and local files are enough for a draft. If you are handed a recorded
+decision, preserve its approved scope and exclusions. Verify the current
+decision and authorization for each repository before claiming approval.
+An offline handoff remains unconfirmed. A commitment does not issue a
+Development Token.
 
 ### Two handoff examples
 
@@ -40,7 +46,7 @@ scope and [change conformance](CHANGE_CONFORMANCE.md) to check a change.
   threshold, report and owner. These values illustrate a product decision.
 
 Use the [shared evaluation contract](SHARED_EVALUATION.md) for mixed backend
-evidence. Confirm compatible AIPOS and graph readers before adopting version 2.
+evidence. Confirm compatible specification and graph readers before adopting version 2.
 Keep approved version 1 files until a reviewed conversion. Follow each project
 type's schema. Choose the feature mode from its behavior. If `llm-evaluation`
 or a contract is missing, review the profile change before proceeding. Inspect

@@ -6,6 +6,13 @@ boundary is approved, announced and integrated through [PR #221](https://github.
 [implementation plan](declarative-governance-implementation-plan.md#10-release-candidate-definition-of-done);
 it does not change release scope, approve publication or start a deprecation clock.
 
+## Interim release 0.28.2 — specification setup (2026-12-27)
+
+**0.28.2** updates the distributed setup skill and [feature handoff](../docs/DELIVERY_WORKFLOWS.md#bring-a-reviewed-feature)
+to use the public specification plugin. Existing project installations need
+a reviewed refresh. All 18 CI templates that install GovKit use `govkit~=0.28.2`.
+Pack minimums, enforcement, the support window and open criteria are unchanged.
+
 ## Interim release 0.28.1 — request planning on preset installs (2026-12-22)
 
 **0.28.1** fixes request planning and change conformance on projects installed

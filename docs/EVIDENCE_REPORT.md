@@ -260,7 +260,7 @@ GovKit reports `ERROR` for a feature file the graph would refuse, with the graph
 | `slug_collision` | Two scenarios, or two rules, with the same slug |
 | `title_too_long` | A feature or scenario title over 200 characters |
 
-The slug rule belongs to `aipos-plugins` and the reader and digest to `discovery-engine`. GovKit copies both and pins them with fixtures in `tests/fixtures/scenario-identity/`. The digest fixtures are the set the engine publishes with its contract, copied unchanged at a stated commit; GovKit's tests require every expectation in it, under both versions.
+The slug rule belongs to `govkit-spec-plugins` and the reader and digest to `discovery-engine`. GovKit copies both and pins them with fixtures in `tests/fixtures/scenario-identity/`. The digest fixtures are the set the engine publishes with its contract, copied unchanged at a stated commit; GovKit's tests require every expectation in it, under both versions.
 
 ## JSON report
 

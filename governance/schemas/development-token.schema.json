@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://govkit.dev/schemas/development-token.schema.json",
   "title": "Development Token record",
-  "description": "The record the aipos-feature-readiness skill writes to .govkit/tokens/<feature-key>.json for one go or no-go decision. GovKit ships this schema and reports a record that does not match; it does not issue, change or gate on a token. A field GovKit does not know is accepted, because the skill owns the record.",
+  "description": "The record the govkit-feature-readiness skill writes to .govkit/tokens/<feature-key>.json for one go or no-go decision. GovKit ships this schema and reports a record that does not match; it does not issue, change or gate on a token. A field GovKit does not know is accepted, because the skill owns the record.",
   "type": "object",
   "required": [
     "feature_id",

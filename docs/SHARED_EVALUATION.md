@@ -1,6 +1,6 @@
 # Shared evaluation criteria
 
-Version 2 is a backend and CLI handoff between AIPOS, GovKit and the Product Definition Graph. A product manager can draft it offline. Engineering takes the reviewed `eval_criteria.yaml` into `features/<package>/` unchanged. The installed GovKit and CI templates must support this version before a team switches its default. UI and data projects keep their own schemas.
+Version 2 is a backend and CLI handoff between the specification plugin, GovKit CLI and the Product Definition Graph. A product manager can draft it offline. Engineering takes the reviewed `eval_criteria.yaml` into `features/<package>/` unchanged. The installed GovKit and CI templates must support this version before a team switches its default. UI and data projects keep their own schemas.
 
 [Schema](../governance/backend/schemas/eval_criteria.schema.json) · [Fixture revision evaluation-v2.1](../governance/fixtures/evaluation-v2/expected.json) · [Evidence reports](EVIDENCE_REPORT.md)
 
@@ -35,4 +35,4 @@ For example, after the owner confirms the metric and unit, E2's old `pass_thresh
 
 ## Reproduce the contract checks
 
-Run `python -m pytest tests/test_shared_evaluation.py` in GovKit and AIPOS, and `python -m pytest tests/unit/engine/test_shared_evaluation.py` in discovery-engine. Each repository carries the same fixture bytes and expected results. When changing the contract, review the schema and [semantic validator](../cli/evaluation_contract.py) together, assign a new fixture revision, regenerate the hashes, and refresh the downstream pins. Keep the AIPOS plugin usable offline.
+Run `python -m pytest tests/test_shared_evaluation.py` in the GovKit CLI and specification plugin repositories, and `python -m pytest tests/unit/engine/test_shared_evaluation.py` in discovery-engine. Each repository carries the same fixture bytes and expected results. When changing the contract, review the schema and [semantic validator](../cli/evaluation_contract.py) together, assign a new fixture revision, regenerate the hashes, and refresh the downstream pins. Keep the specification plugin usable offline.
