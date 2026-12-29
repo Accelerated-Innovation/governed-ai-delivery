@@ -215,7 +215,7 @@ A pack resource may state `install_to` and be written into the project (#352, AD
 
 `evidence_report.py` builds the canonical report for `govkit evidence --feature`: each scenario in a feature's `acceptance.feature` bound to JUnit test results, and each criterion in its `eval_criteria.yaml` compared with a measured score. `scenario_identity.py` supplies identifiers and revision digests; `evidence.py` reads test cases. See ADRs 0022 to 0024 and `docs/EVIDENCE_REPORT.md`.
 
-- **Mirrored identity.** `scenario_identity.py` copies the `discovery-engine` reader and the `aipos-plugins` slug rule. Do not make it more forgiving or more correct than its sources: its digests must equal the graph's.
+- **Mirrored identity.** `scenario_identity.py` copies the `discovery-engine` reader and the `govkit-spec-plugins` slug rule. Do not make it more forgiving or more correct than its sources: its digests must equal the graph's.
 - **Two digest contract versions.** The engine publishes its rule as a versioned contract (ADR 0034). Version 2, the default, puts a governing `Background` in each scenario's digest and refuses a misplaced or repeated one; version 1 does neither.
   - `tests/fixtures/scenario-identity/revision-digest-fixtures/` is the engine's published set, copied unchanged at the commit `revision_digest_fixtures_source.json` names. Refresh it by copying the whole folder at a newer commit, never by editing an expectation. It is `-text` in `.gitattributes`: one file is CRLF and one is not UTF-8 on purpose.
   - Local reports use version 2 and state it. Only `verification-run build --digest-contract 1` computes version 1, for a baseline indexed under it; the caller states the version and GovKit never reads it from the graph.
@@ -347,7 +347,7 @@ A pack resource may state `install_to` and be written into the project (#352, AD
 
 `development_token.py` backs doctor check D022: each `.govkit/tokens/*.json` record is compared with `governance/schemas/development-token.schema.json`. See `docs/DEVELOPMENT_TOKEN.md`.
 
-- **The skill writes, GovKit reads.** `aipos-feature-readiness`, outside this repository, writes the record. GovKit never issues, changes or deletes one, and no command, check or template may pass or fail because of one.
+- **The skill writes, GovKit reads.** `govkit-feature-readiness`, outside this repository, writes the record. GovKit never issues, changes or deletes one, and no command, check or template may pass or fail because of one.
 - **The schema is a copy of the skill's contract** (`to_record` in `aipos-plugins`, commit 439b68e). Required fields and closed sets must equal the skill's; a test pins the field set. An unknown extra field is accepted on purpose.
 - **A warning only.** Do not raise D022 to an error, and do not describe a matching record as an approval: `kind` is `execution_readiness`.
 - **The record is not trusted.** A link, a non-regular file or one over `MAX_BYTES` is not read. A finding names the file and field paths taken from the schema; it never repeats a value from the record.

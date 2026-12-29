@@ -17,6 +17,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `publishing: true`. Agents still never create a tag. The `gherkin-delivery`
   pack is version 1.1.2.
 
+## [0.28.2] — 2026-12-27
+
+### Changed
+
+- The packaged `govkit-setup` skill and delivery guides now point to the
+  [public specification plugin for Claude Code](https://github.com/Accelerated-Innovation/govkit-spec-plugins#install).
+  Draft from a brief or refine local files. Existing project copies stay in place.
+  [Preview and refresh a project copy](docs/GUIDED_SETUP.md#refresh-or-remove-the-setup-skill).
+- The 18 CI templates that install GovKit use `govkit~=0.28.2`. Pack
+  minimums, token fields, evaluation formats and enforcement are unchanged.
+
 ## [0.28.1] — 2026-12-22
 
 ### Fixed

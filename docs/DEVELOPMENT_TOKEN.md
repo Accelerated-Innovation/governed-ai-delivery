@@ -1,6 +1,6 @@
 # Development Token record
 
-A Development Token is the go or no-go decision that lets AI-assisted coding start on a feature. The `aipos-feature-readiness` skill, which is not part of GovKit, makes the decision with a person and writes one record for it:
+A Development Token is the go or no-go decision that lets AI-assisted coding start on a feature. The `govkit-feature-readiness` skill, in the public specification plugin records the accountable person's decision here.
 
 ```
 .govkit/tokens/<feature-key>.json

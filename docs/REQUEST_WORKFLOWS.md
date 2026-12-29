@@ -4,8 +4,8 @@ A single accepted profile can serve a defect, bounded enhancement, refactor, sub
 
 ## From product intent to engineering scope
 
-Product can use `aipos-feature-create` and `aipos-feature-refine` from the
-[separate AIPOS plugin](https://github.com/Accelerated-Innovation/aipos-plugins#install).
+Product can use `govkit-feature-create` and `govkit-feature-refine` from the
+[public GovKit specification plugin for Claude Code](https://github.com/Accelerated-Innovation/govkit-spec-plugins#install).
 Follow the [feature handoff](DELIVERY_WORKFLOWS.md#bring-a-reviewed-feature)
 for reviewed scenarios, evaluation criteria and readiness decisions.
 Engineering uses `govkit-request-planning` to identify affected files, impacts

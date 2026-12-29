@@ -3,7 +3,7 @@
 """The Development Token record: what GovKit knows about `.govkit/tokens/`.
 
 A Development Token is the go or no-go decision that lets AI-assisted coding
-start on a feature. The `aipos-feature-readiness` skill, which lives outside
+start on a feature. The `govkit-feature-readiness` skill, which lives outside
 this repository, writes one record for each decision to
 `.govkit/tokens/<feature-key>.json`. GovKit owns the `.govkit/` namespace, so
 it ships the record's schema and reports a record that does not match.

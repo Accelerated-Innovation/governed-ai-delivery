@@ -17,7 +17,7 @@ A scenario's identifier and revision digest must equal the ones the graph
 indexed, or the graph refuses a whole verification run. This module therefore
 mirrors two rules it does not own, and copied fixtures pin it to both:
 
-- The identifier format and the slug rule belong to `aipos-plugins`
+- The identifier format and the slug rule belong to `govkit-spec-plugins`
   (`references/spec-identifiers.md`, `repo_ingest.slugify`).
 - The reader and the revision digest belong to `discovery-engine`
   (`requirements_gherkin.py`; its published `REVISION_DIGEST_CONTRACT.md`,

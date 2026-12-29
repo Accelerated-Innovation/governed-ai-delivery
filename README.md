@@ -9,10 +9,10 @@
 plan a change against your team’s rules, identify what needs testing and flag
 decisions that still need a person.
 
-**Creating or refining a feature?** Product managers can use the [AIPOS plugin and its supported hosts](https://github.com/Accelerated-Innovation/aipos-plugins#install) without installing GovKit.
+**Creating or refining a feature?** Product managers can use the [GovKit specification plugin for Claude Code](https://github.com/Accelerated-Innovation/govkit-spec-plugins#install) with a plain brief. No separate discovery tools or GovKit CLI installation are required.
 
-- **Create** — “Use aipos-feature-create to draft the rules and examples for cancelling an order before it ships.”
-- **Refine** — “Use aipos-feature-refine to review our draft with Product, QA and Engineering. What if the order ships while cancellation is pending?”
+- **Create** — `/govkit-specs:govkit-feature-create Draft the rules and examples for cancelling an order before it ships.`
+- **Refine** — `/govkit-specs:govkit-feature-refine Review our draft with Product, QA and Engineering. What if the order ships while cancellation is pending?`
 
 Share the reviewed package with Engineering. One `eval_criteria.yaml` can describe deterministic tests and probabilistic evaluations. [Follow the handoff](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/DELIVERY_WORKFLOWS.md#bring-a-reviewed-feature).
 
@@ -59,6 +59,8 @@ Both presets work offline. Choose reporting, authority checks or both.
 | Check authority | `govkit apply --agent codex --preset genai --pdg-authority` |
 | Prepare both for spec-driven delivery | `govkit apply --agent codex --preset spec-driven --pdg --pdg-authority` |
 | Prepare both for GenAI delivery | `govkit apply --agent codex --preset genai --pdg --pdg-authority` |
+
+`--pdg` installs inactive CI templates and does not contact the graph. Once you activate and configure them, CI updates the graph at two points. Pushing a `baseline/*` tag, or running the baseline job by hand on one, asks it to index that baseline. Each push to the default branch sends that build's verification results after the tests run, provided the feature definitions match an indexed baseline. Pull request builds send nothing.
 
 Review `GOVKIT_SETUP_REVIEW.md` and connect the selected jobs to GitHub Actions or Azure Pipelines. Configure the repository identity and endpoint in CI. Reporting needs a test command, a publishing identity and an accepted `baseline/*` tag. Authority checks need a separate read-only token and a required, protected gate. Keep credentials in CI.
 

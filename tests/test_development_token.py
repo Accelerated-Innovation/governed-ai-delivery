@@ -1,6 +1,6 @@
 """The Development Token record: a schema GovKit ships and doctor reads (#316).
 
-The `aipos-feature-readiness` skill writes `.govkit/tokens/<feature-key>.json`.
+The `govkit-feature-readiness` skill writes `.govkit/tokens/<feature-key>.json`.
 GovKit owns `.govkit/` and ships the record's schema and one example. Doctor
 reports a record that does not match. GovKit does not issue, change or gate on
 a token.

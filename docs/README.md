@@ -18,7 +18,7 @@ an empty directory or an existing codebase, start with [guided setup](GUIDED_SET
 
 ## Plan and check a change
 
-- [Bring a reviewed AIPOS feature into delivery](DELIVERY_WORKFLOWS.md#bring-a-reviewed-feature).
+- [Bring a reviewed feature into delivery](DELIVERY_WORKFLOWS.md#bring-a-reviewed-feature).
 - [Request workflows](REQUEST_WORKFLOWS.md) cover bugs, enhancements, refactors and features.
 - [Architecture experiments](ARCHITECTURE_EXPERIMENTS.md) help resolve uncertain design choices.
 - [Cross-repository features](CROSS_REPO_FEATURES.md) and [repository scope](REPO_SCOPE_ANALYSIS_GUIDANCE.md) clarify ownership.
