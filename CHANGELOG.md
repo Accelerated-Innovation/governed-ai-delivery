@@ -8,6 +8,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- The baseline guidance now covers a project that reports verification results
+  but has no `baseline/*` tag. After planning adds or changes a definition, the
+  agent tells the person that a first baseline is needed once the definitions
+  are merged. It applies only when `.govkit/profile.yaml` holds
+  `publishing: true`. Agents still never create a tag. The `gherkin-delivery`
+  pack is version 1.1.2.
+
 ## [0.28.2] — 2026-12-27
 
 ### Changed

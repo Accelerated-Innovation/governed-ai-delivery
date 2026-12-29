@@ -3,8 +3,8 @@
 The guidance is one block, byte-identical wherever it appears: the
 behavior-contract rule, the spec-planning and implementation-plan skills
 (backend and UI) and the level 4 and 5 entry instructions, for Claude Code,
-Codex and Copilot. It applies only to a project that has a `baseline/*` tag,
-and it names no service outside the repository.
+Codex and Copilot. It applies only to a project that has a `baseline/*` tag, or
+one that reports results and still needs its first. It names no service outside the repository.
 """
 
 from __future__ import annotations
@@ -12,6 +12,10 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+import yaml
+
+from cli.pack_loading import bundled_catalog
+from cli.preset_selection import preview_preset
 
 REPO = Path(__file__).resolve().parent.parent
 AGENTS = ("claude-code", "codex", "copilot")
@@ -82,6 +86,31 @@ class TestTheBlock:
         assert "git tag --list 'baseline/*'" in block
         assert "skip this section" in block
         assert "you should not mention it" in block
+
+    def test_a_reporting_project_without_a_tag_is_told_it_needs_a_first_baseline(self, block):
+        flat = " ".join(block.split())
+        assert "One exception: no tag is printed" in flat
+        assert "`.govkit/profile.yaml` contains `publishing: true`" in flat
+        assert "a person needs to tag the first one" in flat
+        assert "Do not tag it yourself" in flat
+        assert "If the fetch fails, say that you cannot tell whether a baseline exists" in flat
+        # Tags missing from the clone are fetched and looked up again first.
+        assert flat.index("then run the command above again") < flat.index("tag the first one")
+
+    @pytest.mark.parametrize("publish", [True, False])
+    def test_the_exception_reads_what_a_profile_records(self, publish):
+        """The guidance matches a literal line, so the written profile must hold it."""
+        profile = preview_preset(
+            "spec-driven",
+            repository="orders",
+            catalog=bundled_catalog(),
+            agent="codex",
+            project_type="api",
+            stack="python-fastapi",
+            ci="github",
+            pdg=publish,
+        ).profile
+        assert ("publishing: true" in yaml.safe_dump(profile.document)) is publish
 
     def test_it_says_to_show_what_planning_changed(self, block):
         assert "**Show what planning changed.**" in block

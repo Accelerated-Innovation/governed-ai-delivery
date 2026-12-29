@@ -9,10 +9,11 @@ import yaml
 
 from cli import apply_preset, pack_store, preset_assets
 from cli.extension_inventory import installed_extensions
-from cli.headers import block_body_is_edited, extract_block_body, upsert_govkit_block
+from cli.headers import block_body_is_edited
 from cli.pack_loading import PackError, bundled_catalog
 from cli.preset_install import apply_setup, preview_setup
 from tests.preset_reference import expectations
+from tests.release_differences import with_current_block_hash, without_first_baseline
 
 REFERENCE = expectations()
 
@@ -80,6 +81,7 @@ def test_rendered_pack_assets_match_the_release(case, catalog):
     } == set(rules)
     for name, digest in rules.items():
         content = files[name].replace(b"\r\n", b"\n")
+        content = without_first_baseline(content)
         if b"`authority.source`" in content:
             # Only the verified profile lookup and refusal on invalid state may
             # differ from the released rule. Compare the rest byte for byte.
@@ -93,7 +95,7 @@ def test_rendered_pack_assets_match_the_release(case, catalog):
             )
             if name == "AGENTS.md":
                 assert block_body_is_edited(files[name].decode()) is False
-                content = upsert_govkit_block(None, extract_block_body(content.decode())).encode()
+                content = with_current_block_hash(content)
         if name == "models/staging/AGENTS.md":
             # The release hashed the body before expanding {{pii_keywords}}.
             # The rendered bytes must match except for the corrected hash.

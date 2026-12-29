@@ -7,8 +7,11 @@ from pathlib import Path
 
 import pytest
 
+from cli.headers import block_body_is_edited
 from cli.manifest import load_manifest, resolve_variant_files
+from tests import preset_reference
 from tests.preset_reference import expectations, observe
+from tests.release_differences import with_current_block_hash, without_first_baseline
 
 BASELINE = json.loads(
     (Path(__file__).parent / "fixtures" / "legacy-resolution-baseline.json").read_text()
@@ -101,10 +104,21 @@ _UPDATED_EVALUATIONS = {
 }
 
 
+def _released_hash(path):
+    """Hash a rule as released: without the paragraph added since, all else unchanged."""
+    installed = path.read_bytes().replace(b"\r\n", b"\n")
+    content = without_first_baseline(installed)
+    if content != installed and path.name == "AGENTS.md":
+        assert block_body_is_edited(installed.decode()) is False
+        content = with_current_block_hash(content)
+    return hashlib.sha256(content).hexdigest()
+
+
 @pytest.mark.e2e
 @pytest.mark.parametrize("case,expected", expectations().items())
 def test_published_install_and_command_outcomes(case, expected, tmp_path, monkeypatch):
     monkeypatch.setenv("PATH", "")
+    monkeypatch.setattr(preset_reference, "_hash", _released_hash)
     expected = copy.deepcopy(expected)
     starter = expected["starter"]
     if starter["name"] in _UPDATED_EVALUATIONS:
