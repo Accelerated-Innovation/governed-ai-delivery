@@ -8,6 +8,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- **`govkit seal-contract`** completes a behavior contract and prints the digest
+  an approval binds
+  ([#382](https://github.com/Accelerated-Innovation/governed-ai-delivery/issues/382)).
+  It fills each missing `content_digest` of the selected Rules and scenarios
+  from Git at the contract's bound revision, never from the working tree. A
+  digest already there is checked and never replaced. Any refusal leaves the
+  file unchanged and prints no digest. It approves nothing.
+
 ### Changed
 
 - The baseline guidance now covers a project that reports verification results

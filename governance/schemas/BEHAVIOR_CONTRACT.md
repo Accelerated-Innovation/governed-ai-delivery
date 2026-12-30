@@ -72,6 +72,10 @@ digest = "sha256:" + hex( SHA-256( canonical_bytes(contract) ) )
    whitespace, and non-ASCII emitted literally (not `\u`-escaped).
 6. **Encode** UTF-8.
 
+To complete a contract and print its digest, run `govkit seal-contract --target . --contract
+<path>`. It fills each missing `content_digest` in `selected_behavior` from the source's bound
+revision, checks the ones already there, and approves nothing.
+
 Reference implementation: `cli/behavior_contract.py` (`canonical_form`, `canonical_bytes`,
 `compute_digest`). `canonical_bytes` is exposed deliberately — a digest mismatch tells you two
 implementations disagree, but not where, and the bytes do.

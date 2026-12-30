@@ -48,6 +48,7 @@ from .cmd_pipeline import register as _register_pipeline
 from .cmd_posture import register as _register_posture
 from .cmd_profile import register as _register_profile
 from .cmd_request import register as _register_request
+from .cmd_seal_contract import register as _register_seal_contract
 from .cmd_setup import register as _register_setup
 from .cmd_stack import register as _register_stack
 from .cmd_telemetry import register as _register_telemetry
@@ -91,6 +92,7 @@ _REGISTRARS = (
     _register_calibrate,
     _register_validate,
     _register_validate_contract,
+    _register_seal_contract,
     _register_verify_authority,
     _register_verify_contract,
     _register_inspect_package,
