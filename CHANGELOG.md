@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.29.0] — 2026-12-30
+
 ### Added
 
 - **`govkit seal-contract`** completes a behavior contract and prints the digest
@@ -26,6 +28,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   are merged. It applies only when `.govkit/profile.yaml` holds
   `publishing: true`. Agents still never create a tag. The `gherkin-delivery`
   pack is version 1.1.2.
+
+### Compatibility
+
+- All 18 GitHub Actions and Azure Pipelines templates that install GovKit now
+  use `govkit~=0.29.0`. Existing pack minimum versions are unchanged.
+- `govkit seal-contract` needs the `baseline` extra:
+  `pip install "govkit[baseline]"`.
 
 ## [0.28.2] — 2026-12-27
 

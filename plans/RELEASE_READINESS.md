@@ -6,6 +6,17 @@ boundary is approved, announced and integrated through [PR #221](https://github.
 [implementation plan](declarative-governance-implementation-plan.md#10-release-candidate-definition-of-done);
 it does not change release scope, approve publication or start a deprecation clock.
 
+## Interim release 0.29.0 — sealing a behavior contract (2026-12-30)
+
+**0.29.0** adds [`govkit seal-contract`](../docs/COMMANDS.md) (#382) in
+[PR #383](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/383)
+and the first-baseline reminder in
+[PR #380](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/380).
+The checks on both PRs passed, including the Windows jobs. The command approves
+nothing. All 18 CI templates that install GovKit now use `govkit~=0.29.0`. Pack
+minimums, the legacy support window and open criteria for protected enforcement
+(#147) and consenting-team pilots (#142) are unchanged.
+
 ## Interim release 0.28.2 — specification setup (2026-12-27)
 
 **0.28.2** updates the distributed setup skill and [feature handoff](../docs/DELIVERY_WORKFLOWS.md#bring-a-reviewed-feature)
