@@ -25,7 +25,7 @@ an empty directory or an existing codebase, start with [guided setup](GUIDED_SET
 - [Conformance](CONFORMANCE.md) explains check results. [Change conformance](CHANGE_CONFORMANCE.md) compares a real change with its requirements.
 - [Evidence reports](EVIDENCE_REPORT.md) and [known failures](KNOWN_FAILURES.md) help interpret test results.
 - [Loop engineering](CAPABILITY_PACKS.md#the-loop-engineering-pack) describes iterative feature and pull request work.
-- [Development tokens](DEVELOPMENT_TOKEN.md) and [command workers](COMMAND_WORKER.md) cover automation.
+- [Command workers](COMMAND_WORKER.md) cover automation.
 
 ## Configure CI and maintain projects
 

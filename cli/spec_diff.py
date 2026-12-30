@@ -2,8 +2,8 @@
 
 A digest answers *different or not*. The response in this system is tiered:
 cosmetic needs nothing, clarifying needs a readiness re-run, a semantic edit
-goes back through refinement with the PM/QA/engineering trio and reissues the
-Development Token. A hash cannot tell those apart, so it would report every
+goes back through refinement with the PM/QA/engineering trio and a new
+readiness check. A hash cannot tell those apart, so it would report every
 edit identically and hand the classification back to a human — which is the
 work `govkit-feature-refine → readiness` already does.
 
@@ -134,8 +134,8 @@ def voided_by(differences: list[Difference]) -> list[str]:
     """What a semantic change invalidates downstream.
 
     Naming these is the point of classifying at all. A changed spec does not
-    merely need re-reading — the readiness verdict and Development Token were
-    issued for a spec that no longer exists, the size/slice assessment is
+    merely need re-reading — the readiness verdict was
+    given for a spec that no longer exists, the size/slice assessment is
     stale, and the evidence lineage is broken because validation proved demand
     for the old behavior and nobody has confirmed it covers the new.
 
@@ -145,7 +145,7 @@ def voided_by(differences: list[Difference]) -> list[str]:
     """
     if not any(d.tier == "semantic" for d in differences):
         return []
-    voided = ["development_token", "size_slice_assessment", "evidence_lineage"]
+    voided = ["readiness_verdict", "size_slice_assessment", "evidence_lineage"]
     if any(d.actor_shaped for d in differences):
         voided.append("consequence_class")
     return voided

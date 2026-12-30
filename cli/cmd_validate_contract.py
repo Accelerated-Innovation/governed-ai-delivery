@@ -59,8 +59,8 @@ def cmd_validate_contract(args: argparse.Namespace) -> None:
         for item in report.voided:
             print(f"  - {item}")
         print(
-            "\nThe readiness verdict and Development Token were issued for a spec that no "
-            "longer exists. Re-run refinement rather than continuing."
+            "\nThe readiness verdict was given for a spec that no longer exists. "
+            "Re-run refinement rather than continuing."
         )
 
     if report.ok:

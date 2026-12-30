@@ -128,7 +128,7 @@ def test_a_semantic_change_names_what_it_voids(source):
 
     report = contract_check.check(contract_for(revision), {"support-app": repo})
 
-    assert "development_token" in report.voided
+    assert "readiness_verdict" in report.voided
     assert "consequence_class" in report.voided, "an actor change needs the upstream question"
 
 

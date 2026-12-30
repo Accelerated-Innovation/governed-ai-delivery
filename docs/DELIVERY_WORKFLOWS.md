@@ -19,10 +19,11 @@ scope and [change conformance](CHANGE_CONFORMANCE.md) to check a change.
    including source references, scenario IDs, approved criteria and baseline bindings.
    A source-only stub is incomplete. Skip `govkit init` for an existing directory.
    Agree on missing execution details, criteria or constraints before full validation.
-4. **Check readiness.** For a Development Token,
+4. **Check readiness.** Run
    [govkit-feature-readiness](https://github.com/Accelerated-Innovation/govkit-spec-plugins/blob/main/plugins/govkit-specs/skills/govkit-feature-readiness/SKILL.md)
-   checks the repository and records the Development Token decision. Stop on
-   blockers. A recommendation alone grants no permission to code.
+   against the repository. It reports whether the package is ready and,
+   separately, whether a recorded approval still holds. Stop on blockers. A
+   ready package is not an approval.
 5. **Deliver.** Engineering runs [architecture preflight](#step-4-run-architecture-preflight)
    and applicable GenAI preflight, then produces `architecture_preflight.md` and
    `plan.md`. Add UI design artifacts where applicable and `agent_topology.md` for
@@ -31,8 +32,8 @@ scope and [change conformance](CHANGE_CONFORMANCE.md) to check a change.
 A brief and local files are enough for a draft. If you are handed a recorded
 decision, preserve its approved scope and exclusions. Verify the current
 decision and authorization for each repository before claiming approval.
-An offline handoff remains unconfirmed. A commitment does not issue a
-Development Token.
+An offline handoff remains unconfirmed. A commitment does not show
+that the package is ready to build from.
 
 ### Two handoff examples
 
