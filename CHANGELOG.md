@@ -8,6 +8,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Removed
+
+- **The Development Token record.** The `govkit-feature-readiness` skill no
+  longer writes `.govkit/tokens/<feature-key>.json`, so GovKit no longer ships
+  its schema, examples and guide, and `govkit doctor` no longer reports D022.
+  A saved go-ahead could outlive the approval behind it. For the current
+  answer, run `govkit verify-authority`. No command or pipeline template ever
+  passed or failed because of a token. GovKit leaves any existing
+  `.govkit/tokens/` folder alone, and you can delete it.
+
+### Changed
+
+- `govkit validate-contract` names `readiness_verdict` instead of
+  `development_token` among what a semantic change voids. A script that looks
+  for the old word in the output needs the new one.
+
 ## [0.29.0] — 2026-12-30
 
 ### Added

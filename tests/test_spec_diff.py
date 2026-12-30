@@ -2,7 +2,7 @@
 
 A digest answers *different or not*. The response here is tiered — cosmetic
 needs nothing, clarifying needs a readiness re-run, semantic goes back through
-refinement and reissues the Development Token — so the report has to say
+refinement and a new readiness check — so the report has to say
 *which clause moved*, because that is what decides the tier.
 
 The limit is stated where it lives, in `spec_diff`: nothing here can tell a
@@ -133,14 +133,14 @@ def test_every_reported_difference_carries_the_semantic_tier():
 
 
 def test_the_report_names_what_a_semantic_change_voids():
-    """The downstream effects are the point of classifying at all: the token
-    was issued for a spec that no longer exists, the sizing is stale, and the
+    """The downstream effects are the point of classifying at all: the readiness
+    verdict was given for a spec that no longer exists, the sizing is stale, and the
     evidence lineage is unconfirmed for the new behavior."""
     edited = FEATURE.replace("Then the send is refused", "Then the send is queued")
 
     voided = spec_diff.voided_by(spec_diff.classify(closure_of(FEATURE), closure_of(edited)))
 
-    assert "development_token" in voided
+    assert "readiness_verdict" in voided
     assert "size_slice_assessment" in voided
     assert "evidence_lineage" in voided
 

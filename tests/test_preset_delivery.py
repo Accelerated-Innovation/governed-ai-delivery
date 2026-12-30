@@ -365,23 +365,25 @@ def test_incomplete_install_never_downgrades(tmp_path, catalog, run, damage):
 
 
 @pytest.mark.parametrize("preset", ["spec-driven", "genai"])
-def test_preserve_tokens_policy_and_custom_controls(tmp_path, catalog, run, preset):
+def test_preserve_existing_records_policy_and_custom_controls(tmp_path, catalog, run, preset):
     from cli.pack_store import verified_lock_document
     from tests.test_capability_packs import profile
-    from tests.test_development_token import _record
     from tests.test_extensions import _write_valid_extension
 
     accepted = profile(["llm-evaluation"], agent="claude-code", checks=["llm-exact-match"])
     install(tmp_path, catalog, preset, current=accepted, repository="service")
     path = tmp_path / ".govkit/profile.yaml"
     source = path.read_bytes()
-    token = _record(tmp_path, record="{}")
-    assert "D022" in run("doctor", code=1)
+    # Left by an earlier readiness skill. GovKit neither checks nor deletes it.
+    record = tmp_path / ".govkit/tokens/cancel.json"
+    record.parent.mkdir()
+    record.write_text("{}")
+    assert ".govkit/tokens" not in run("doctor", code=1)
     policy = tmp_path / "governance/approval_policy.yaml"
     policy.write_text("# Existing approval policy\n" + policy.read_text())
     original = policy.read_bytes()
     run("upgrade")
-    assert path.read_bytes() == source and token.read_text() == "{}"
+    assert path.read_bytes() == source and record.read_text() == "{}"
     assert policy.read_bytes() == original
     assert "llm-exact-match" in verified_lock_document(tmp_path)["required_checks"]
     assert "llm-exact-match" in run("conform", code=1)

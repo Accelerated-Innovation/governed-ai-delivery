@@ -97,7 +97,7 @@ def test_a_semantic_change_exits_non_zero_and_names_the_clause(project):
 
     assert code != 0
     assert "then" in output.lower()
-    assert "development_token" in output
+    assert "readiness_verdict" in output
 
 
 def test_a_refusal_exits_non_zero_rather_than_reporting_clean(project):
