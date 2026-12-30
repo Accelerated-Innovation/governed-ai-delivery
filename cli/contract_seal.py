@@ -72,27 +72,61 @@ def _shape_problems(contract: dict) -> list[str]:
     return [f"{error.json_path}: {error.message}" for error in errors]
 
 
-def _git(root: Path, *args: str) -> str | None:
+def _encoding_problems(contract: dict) -> list[str]:
+    """JSON can escape half of a character pair. No UTF-8 file or digest can hold one."""
     try:
-        done = subprocess.run(
-            ["git", "-C", str(root), *args], capture_output=True, encoding="utf-8", check=False
-        )
-    except (OSError, UnicodeDecodeError):
+        json.dumps(contract, ensure_ascii=False).encode("utf-8")
+    except UnicodeEncodeError:
+        return ["the contract holds a character that cannot be written as UTF-8 (a lone surrogate)"]
+    return []
+
+
+def _git(root: Path, *args: str) -> bytes | None:
+    try:
+        done = subprocess.run(["git", "-C", str(root), *args], capture_output=True, check=False)
+    except OSError:
         return None
     return done.stdout if done.returncode == 0 else None
 
 
-def _text_at(root: Path, revision: str, prefix: str, feature: str) -> str | None:
-    """The feature's text at the revision, found where `contract_check` finds it:
-    `<feature>.feature`, or the first `.feature` file in the folder `<feature>/`."""
+def _tree(root: Path, revision: str, path: str) -> list[tuple[str, str, str]]:
+    """`(mode, object id, path)` of what the revision holds at a path, or in it when it ends in `/`."""
+    listed = _git(root, "ls-tree", "-z", "--full-tree", revision, "--", path) or b""
+    found = []
+    for line in listed.decode("utf-8", "surrogateescape").split("\0"):
+        if line:
+            facts, _, name = line.partition("\t")
+            mode, _, object_id = facts.split(" ")
+            found.append((mode, object_id, name))
+    return found
+
+
+def _text_at(root: Path, revision: str, prefix: str, feature: str) -> tuple[str, str]:
+    """`(text, "")` of the feature at the revision, or `("", why not)`.
+
+    Found where `contract_check` finds it: `<feature>.feature`, or the first
+    `.feature` file in the folder `<feature>/`. The folder is asked only when
+    the flat file is absent: one that is there and unreadable is refused, never
+    passed over. A committed link is refused too, as the baseline check does,
+    rather than followed.
+    """
     base = f"{prefix}/" if prefix else ""
-    flat = _git(root, "show", f"{revision}:{base}{feature}.feature")
-    if flat is not None:
-        return flat
-    folder = f"{base}{feature}/"
-    listed = _git(root, "ls-tree", "-z", "--full-tree", "--name-only", revision, "--", folder)
-    names = sorted(name for name in (listed or "").split("\0") if name.endswith(".feature"))
-    return _git(root, "show", f"{revision}:{names[0]}") if names else None
+    held = _tree(root, revision, f"{base}{feature}.feature") or sorted(
+        (e for e in _tree(root, revision, f"{base}{feature}/") if e[2].endswith(".feature")),
+        key=lambda e: e[2],
+    )
+    if not held:
+        return "", f"no feature file for {feature!r} at the bound revision"
+    mode, object_id, path = held[0]
+    if mode == "120000":
+        return "", f"{path} is a link at the bound revision; commit the file itself"
+    raw = _git(root, "cat-file", "blob", object_id)
+    if raw is None:
+        return "", f"{path} cannot be read at the bound revision"
+    try:
+        return raw.decode("utf-8"), ""
+    except UnicodeDecodeError:
+        return "", f"{path} is not UTF-8 text at the bound revision"
 
 
 def _digest(entry: dict, sources: dict[str, dict], roots: dict[str, Path]) -> tuple[str, str]:
@@ -110,9 +144,9 @@ def _digest(entry: dict, sources: dict[str, dict], roots: dict[str, Path]) -> tu
     revision = source["revision"]
     if _git(root, "cat-file", "-e", f"{revision}^{{commit}}") is None:
         return "", f"the bound revision {revision[:12]} is not reachable in the checkout of {key!r}"
-    text = _text_at(root, revision, source.get("path") or "", match["feature"])
-    if text is None:
-        return "", f"no feature file for {match['feature']!r} at the bound revision"
+    text, unreadable = _text_at(root, revision, source.get("path") or "", match["feature"])
+    if unreadable:
+        return "", unreadable
     closure, problem = contract_check._closure(text, match["kind"], match["slug"])
     if closure is None:
         return "", problem or "unresolvable"
@@ -128,10 +162,11 @@ def seal(contract: dict, roots: dict[str, Path]) -> Sealed:
     `roots` maps a source key to a local checkout. The input is not changed.
     """
     out = Sealed(copy.deepcopy(contract))
-    # Version first: field errors against a version this build does not know
+    # Encoding, because no refusal could even be printed without it. Then the
+    # version: field errors against a version this build does not know
     # would be confidently wrong. Then the shape, so that only a commit id and
     # a plain relative path ever reach Git.
-    for problems in (check_version, _shape_problems, lambda c: validate_contract(c)[0]):
+    for problems in (_encoding_problems, check_version, _shape_problems, lambda c: validate_contract(c)[0]):
         out.refusals = problems(out.contract)
         if out.refusals:
             return out

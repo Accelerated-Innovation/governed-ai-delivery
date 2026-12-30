@@ -3,14 +3,17 @@
 """govkit seal-contract — complete a behavior contract and print its digest (#382).
 
 Exit codes: 0 sealed, 1 refused (the file is unchanged and no digest is
-printed), 2 could not start. The logic is in `contract_seal.py`.
+printed), 2 could not start or could not write. The logic is in `contract_seal.py`.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
+import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 from . import contract_seal, paths
@@ -31,7 +34,24 @@ def _read(path: Path) -> dict:
 
 def _declares_sources(contract: dict) -> bool:
     sources = contract.get("sources")
-    return isinstance(sources, list) and all(isinstance(source, dict) for source in sources)
+    return isinstance(sources, list) and all(
+        isinstance(source, dict) and isinstance(source.get("source_key"), str) for source in sources
+    )
+
+
+def _replace(path: Path, contract: dict) -> None:
+    """Write the whole text beside the contract, then swap it in. A write that
+    fails part way leaves the contract as it was."""
+    text = (json.dumps(contract, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+    handle, name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")
+    try:
+        with os.fdopen(handle, "wb") as out:
+            out.write(text)
+        shutil.copymode(path, name)
+        os.replace(name, path)
+    except OSError:
+        Path(name).unlink(missing_ok=True)
+        raise
 
 
 def cmd_seal_contract(args: argparse.Namespace) -> None:
@@ -49,8 +69,11 @@ def cmd_seal_contract(args: argparse.Namespace) -> None:
         sys.exit(1)
 
     if sealed.filled:
-        text = json.dumps(sealed.contract, indent=2, ensure_ascii=False) + "\n"
-        path.write_text(text, encoding="utf-8", newline="\n")
+        try:
+            _replace(path, sealed.contract)
+        except OSError as failed:
+            print(f"cannot write {path}: {failed}. It is unchanged.", file=sys.stderr)
+            sys.exit(2)
     print(f"filled {sealed.filled} content digest(s) in {path}")
     print(
         "This is not an approval. Whether the contract authorizes work is the decision service's answer."

@@ -6,13 +6,14 @@ Git holds at the bound revision, and a fake would prove the plumbing against its
 
 from __future__ import annotations
 
+import argparse
 import json
 import subprocess
 import sys
 
 import pytest
 
-from cli import authority_check, contract_check, paths
+from cli import authority_check, cmd_seal_contract, contract_check, paths
 from cli.behavior_contract import compute_digest
 from cli.govkit import _REGISTRARS
 
@@ -214,6 +215,66 @@ def test_a_package_source_is_refused(seal, app):
     code, output, _ = seal(contract_for(app[1], sources=[package]))
     assert code == 1
     assert "package source" in output
+
+
+@pytest.mark.parametrize("key", [["app"], {"app": 1}, 7, None])
+def test_a_source_key_that_is_no_text_is_refused_by_the_schema(seal, app, key):
+    code, output, _ = seal(contract_for(app[1], sources=[{**source(app[1]), "source_key": key}]))
+    assert code == 1
+    assert "source_key" in output
+
+
+@pytest.mark.parametrize("where", ["advisory", "outcome"])
+def test_text_that_cannot_be_written_is_refused_and_the_file_is_kept(seal, app, where):
+    contract = contract_for(app[1])
+    if where == "advisory":
+        contract["advisory"] = [{"kind": "ai-analysis", "ref": "a", "note": "LONE"}]
+    else:
+        contract["opportunity"]["outcome"] = "LONE"
+    code, output, _ = seal(json.dumps(contract).replace("LONE", "\\ud800"))
+    assert code == 1, output
+    assert "UTF-8" in output
+
+
+def test_a_write_that_fails_keeps_the_file(tmp_path, app, monkeypatch):
+    path = tmp_path / "contract.json"
+    path.write_text(json.dumps(contract_for(app[1])), encoding="utf-8")
+    before = path.read_bytes()
+
+    def full(*_args):
+        raise OSError("No space left on device")
+
+    monkeypatch.setattr(cmd_seal_contract.os, "replace", full)
+    args = argparse.Namespace(contract=str(path), target=str(app[0]), source=[])
+    with pytest.raises(SystemExit) as stopped:
+        cmd_seal_contract.cmd_seal_contract(args)
+    assert stopped.value.code == 2
+    assert path.read_bytes() == before
+    assert [p.name for p in tmp_path.iterdir() if "contract" in p.name] == ["contract.json"]
+
+
+def test_a_feature_that_is_not_utf8_is_refused_and_never_passed_over(seal, tmp_path):
+    repo, _ = _repo(tmp_path / "both", {"features/response-approval/acceptance.feature": FEATURE})
+    (repo / "features/response-approval.feature").write_bytes(FEATURE.encode("utf-16"))
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "not utf-8")
+    code, output, _ = seal(contract_for(_git(repo, "rev-parse", "HEAD")), target=repo)
+    assert code == 1
+    assert "not UTF-8" in output
+
+
+@pytest.mark.parametrize("link", ["response-approval.feature", "response-approval/a.feature"])
+def test_a_committed_link_is_refused_by_name(seal, app, link):
+    repo = app[0]
+    try:
+        (repo / "features" / link).symlink_to(repo / "features/response-approval/acceptance.feature")
+    except OSError:
+        pytest.skip("symlinks need a privilege this account does not have")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "a link")
+    code, output, _ = seal(contract_for(_git(repo, "rev-parse", "HEAD")))
+    assert code == 1
+    assert "is a link" in output
 
 
 def test_every_reference_that_fails_is_named(seal, app):
