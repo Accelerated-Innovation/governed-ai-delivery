@@ -11,10 +11,10 @@ import pytest
 
 
 class TestAgentLayoutTable:
-    def test_all_three_production_agents_present(self):
+    def test_all_production_agents_present(self):
         from cli.agent_layout import AGENT_LAYOUTS
 
-        assert set(AGENT_LAYOUTS) == {"claude-code", "copilot", "codex"}
+        assert set(AGENT_LAYOUTS) == {"claude-code", "copilot", "codex", "grok-build"}
 
     def test_claude_code_layout(self):
         from cli.agent_layout import AGENT_LAYOUTS
@@ -58,7 +58,7 @@ class TestAgentLayoutTable:
 class TestBundleParity:
     def test_layout_keys_match_bundled_agents(self):
         """Every bundled agent (a dir under agents/ with a manifest.json) has a
-        layout row, and every layout row has a bundled agent. A fourth agent
+        layout row, and every layout row has a bundled agent. A new agent
         cannot be added to one without the other."""
         from cli import paths
         from cli.agent_layout import AGENT_LAYOUTS

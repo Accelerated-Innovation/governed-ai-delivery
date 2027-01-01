@@ -20,6 +20,7 @@ from .install_common import (
     copy_governed_or_shared,
     install_agent_file,
     post_install_finalize,
+    print_agent_notice,
     resolve_path_scoped_dests,
     stop_on_unreadable_pack_lock,
 )
@@ -174,6 +175,7 @@ def _apply_legacy_install(
 
 
 def cmd_apply(args: argparse.Namespace) -> None:
+    print_agent_notice(args.agent)
     name = getattr(args, "preset", None)
     if args.target is None and not name:
         print("Error: --target is required without --preset.", file=sys.stderr)
@@ -280,7 +282,7 @@ def cmd_apply(args: argparse.Namespace) -> None:
 def register(subparsers) -> None:
     """Register the `apply` subcommand and its arguments."""
     p = subparsers.add_parser("apply", help="Apply an agent spec kit to a target project")
-    p.add_argument("--agent", required=True, type=canonical_agent, help="Agent name (e.g. codex, claude-code, copilot)")
+    p.add_argument("--agent", required=True, type=canonical_agent, help="Agent name (grok-build also accepts cursor, desktop app only)")
     p.add_argument("--target", help=paths.TARGET_HELP + " (defaults to . with --preset)")
     bundle = p.add_mutually_exclusive_group()
     bundle.add_argument(

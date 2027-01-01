@@ -28,7 +28,7 @@
     "agents": {
       "type": "array",
       "uniqueItems": true,
-      "items": {"enum": ["claude-code", "codex", "copilot"]}
+      "items": {"enum": ["claude-code", "codex", "copilot", "grok-build"]}
     },
     "capabilities": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
     "profile_digest": {"$ref": "#/$defs/optionalDigest"},

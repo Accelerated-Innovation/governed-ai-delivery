@@ -62,7 +62,17 @@ class Agent:
     # Only preset-only agents reference another built-in agent's assets.
     preset_source: str | None = None
     aliases: tuple[str, ...] = ()
+    notice: str | None = None
 
+
+_AGENTS_MD = AgentLayout(
+    instruction_file="AGENTS.md",
+    rules_dir=None,
+    rules_glob=None,
+    frontmatter_glob_key=None,
+    glob_value_shape=None,
+    skills_dir=".agents/skills",
+)
 
 # The keys alone are persisted. A shared layout never grants pack eligibility.
 AGENTS: dict[str, Agent] = {
@@ -89,15 +99,15 @@ AGENTS: dict[str, Agent] = {
         Invocation("GitHub Copilot", "/", "disable"),
     ),
     "codex": Agent(
-        AgentLayout(
-            instruction_file="AGENTS.md",
-            rules_dir=None,
-            rules_glob=None,
-            frontmatter_glob_key=None,
-            glob_value_shape=None,
-            skills_dir=".agents/skills",
-        ),
+        _AGENTS_MD,
         Invocation("Codex", "$", "sidecar"),
+    ),
+    "grok-build": Agent(
+        _AGENTS_MD,
+        Invocation("Grok Build", "/", "disable", adapt_guidance=True),
+        preset_source="codex",
+        aliases=("cursor",),
+        notice="GovKit supports Grok Build on the desktop app only. The Terminal UI is not verified.",
     ),
 }
 
@@ -116,6 +126,11 @@ class _Layouts(Mapping[str, AgentLayout]):
 
 
 AGENT_LAYOUTS = _Layouts()
+
+
+def legacy_layouts() -> dict[str, AgentLayout]:
+    """Only agents with inline variants participate in the bundled level installer."""
+    return {name: spec.layout for name, spec in AGENTS.items() if spec.preset_source is None}
 
 
 def canonical_agent(value: str) -> str:

@@ -8,7 +8,7 @@ import yaml
 from packaging.version import Version
 
 from cli import paths
-from cli.agent_layout import AGENT_LAYOUTS
+from cli.agent_layout import AGENT_LAYOUTS, legacy_layouts
 from cli.manifest import load_manifest, resolve_variant_files
 from cli.pack_loading import PackError, bundled_catalog, load_pack
 from cli.pack_store import apply_install, preview_install, verify_lock
@@ -27,7 +27,7 @@ def skill_name(path):
     return yaml.safe_load(path.read_text().split("---", 2)[1])["name"]
 
 
-@pytest.mark.parametrize("agent", AGENT_LAYOUTS)
+@pytest.mark.parametrize("agent", legacy_layouts())
 def test_legacy_skill_sources_and_destinations_match_metadata(agent):
     manifest = load_manifest(agent)
     selected = set()

@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from . import pack_left, paths
+from .agent_layout import AGENTS
 from .fs import copy_entry, read_text_or_none
 from .headers import GOVKIT_BLOCK_BEGIN, block_body_is_edited, upsert_govkit_block
 from .marker import _compare_version, read_govkit_marker
@@ -37,6 +38,13 @@ _LEGACY_INSTRUCTION_DEST = {
     ".claude/rules/govkit/governance-src.md": "src/CLAUDE.md",
     ".github/instructions/govkit/governance.instructions.md": ".github/copilot-instructions.md",
 }
+
+
+def print_agent_notice(agent: str) -> None:
+    """Report surface limitations even during a dry run. Custom manifests have no notice."""
+    spec = AGENTS.get(agent)
+    if spec and spec.notice:
+        print(spec.notice)
 
 
 def _unmodified_since(path: Path, applied_at: str | None) -> bool:

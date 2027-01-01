@@ -10,10 +10,12 @@ from pathlib import Path
 
 from . import paths
 from .agent_layout import AGENT_LAYOUTS, canonical_agent
+from .install_common import print_agent_notice
 from .setup_skill import setup_skill
 
 
 def cmd_setup(args: argparse.Namespace) -> None:
+    print_agent_notice(args.agent)
     try:
         result, path = setup_skill(Path(args.target), args.agent, preview=args.preview)
     except (ValueError, OSError) as exc:
@@ -39,7 +41,8 @@ def register(subparsers) -> None:
                     "spec-driven installation, use govkit apply --preset spec-driven --agent AGENT. "
                     "Preview removal of the whole project installation with govkit unapply.",
     )
-    parser.add_argument("--agent", required=True, type=canonical_agent, choices=sorted(AGENT_LAYOUTS))
+    parser.add_argument("--agent", required=True, type=canonical_agent, choices=sorted(AGENT_LAYOUTS),
+                        help="grok-build also accepts cursor, desktop app only")
     parser.add_argument("--target", default=".", help=paths.TARGET_HELP)
     parser.add_argument(
         "--preview", action="store_true", help="Show the destination without writing"
