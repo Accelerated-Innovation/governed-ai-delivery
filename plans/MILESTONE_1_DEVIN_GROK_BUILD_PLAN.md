@@ -8,13 +8,13 @@
 
 ## Current state
 
-**M1.0 baseline and first trials recorded.** Grok Build followed nested instructions in a Git workspace and missed them in plain folders. Devin loaded the root rule from an attachment but did not discover the skills. Connected-repository verification remains open. **M1.1 merged in [PR #388](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/388).** A private test agent exercises both native command formats and offline replay. **M1.2 in progress.** Grok Build desktop now uses the shared Codex sources with its own identity and slash commands. **Next** — finish the clean-wheel and regression checks, then open the M1.2 PR. Resolve the Devin repository check before relying on discovery in M1.3.
+**M1.0 baseline and first trials recorded.** Grok Build followed nested instructions in a Git workspace and missed them in plain folders. Devin loaded the root rule from an attachment but did not discover the skills. Connected-repository verification remains open. **M1.1 merged in [PR #388](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/388).** A private test agent exercises both native command formats and offline replay. **M1.2 implemented.** Grok Build desktop now uses the shared Codex sources with its own identity and slash commands. **Next** — review the [M1.2 pull request](https://github.com/Accelerated-Innovation/governed-ai-delivery/pulls?q=head%3Afeat%2Fm1-2-grok-build) and CI results. Resolve the Devin repository check before relying on discovery in M1.3.
 
 | ID | Deliverable | Status | Evidence |
 |---|---|---|---|
 | M1.0 | Compatibility baseline and discovery trials | Devin repository check open | [62aec13](https://github.com/Accelerated-Innovation/governed-ai-delivery/commit/62aec13) · [Compatibility tests](../tests/test_agent_compatibility.py) and [trial record](#discovery-trials) |
 | M1.1 | Shared architecture in a standalone PR | [PR #388](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/388) merged | [Implementation and test evidence](#m11-verification) |
-| M1.2 | Grok Build desktop and `--agent cursor` alias, #386 | In progress | [Registration](https://github.com/Accelerated-Innovation/governed-ai-delivery/commit/7ca8160) · 610 focused checks passed, including alias equality, setup, pack eligibility, invocation policy, receipts and removal. |
+| M1.2 | Grok Build desktop and `--agent cursor` alias, #386 | In review | [Verification](#m12-verification) ·  [Registration](https://github.com/Accelerated-Innovation/governed-ai-delivery/commit/7ca8160) · 610 focused checks passed, including alias equality, setup, pack eligibility, invocation policy, receipts and removal. |
 | M1.3 | Devin, #385 | Planned | Pending |
 | M1.4 | Five-agent verification and independent release decisions | Planned | Pending |
 
@@ -151,10 +151,12 @@ The Devin limit is the conservative budget from #385. The [vendor guide](https:/
 
 ### M1.2 verification
 
-The [desktop guide](https://github.com/Accelerated-Innovation/governed-ai-delivery/commit/0d220bb) and the installed-wheel tests cover the public installation path. The Grok Build descriptor shares the Codex assets. No new rule or skill tree is maintained.
+The [desktop guide](https://github.com/Accelerated-Innovation/governed-ai-delivery/commit/0d220bb) and [installed-wheel tests](https://github.com/Accelerated-Innovation/governed-ai-delivery/commit/b3a6a06) cover the public installation path. The Grok Build descriptor shares the Codex assets. No new rule or skill tree is maintained.
 
 | 31 December 2026 | Evidence |
 |---|---|
+| Python 3.12 | Ran `./full_test -n 8` and repeated the fast tier after adding the last regression cases. The final totals are 9,207 fast and 286 end-to-end passes. Three format-specific skips and 48 local toolchain skips await CI coverage where applicable. Ruff and `git diff --check` passed. |
+| Source self-hosting | The installed wheel verified the empty lock, selected checks and posture replay against `ab1cb2d`. Independent architecture and protected-caller evidence remain unknown. |
 | [Setup](../tests/wheel_setup_smoke.py) | Both presets installed directly and through guided setup for all four registered agents. All three original agents matched the M1.0 wheel capture. The installed wheel passed 111 onboarding, instruction and skill checks. |
 | [Packs](../tests/wheel_pack_smoke.py) | 13 packs, 48 supported installations and four expected refusals. Grok Build refuses both restricted packs. The original three agents retain their level-based tests. |
 | [Removal](../tests/wheel_unapply_smoke.py) | All 32 combinations of preset, agent, new or existing project and direct or guided install passed, including upgrade and preservation of team files. Four 0.27.0 installations remained protected. Migration and rollback passed. |
@@ -182,7 +184,7 @@ Require `escalate` (3) with `definition-changed` or the applicable tagged-baseli
 
 | Agent | Build and automated results | Live session and control evidence | Release decision |
 |---|---|---|---|
-| Grok Build desktop | Pending | Pending | Pending |
+| Grok Build desktop | [M1.2 checks](#m12-verification) | Native desktop pilot and control pending | Pending |
 | Devin | Pending | Pending | Pending |
 
 For each release decision, record the date, tested versions, links to results and remaining limitations. A passing install alone cannot establish live support. Hold only the affected agent if its pilot fails. Close Milestone 1 when both agents pass their release checks and the combined regression run passes, or record an explicit scope change in the decision log.
