@@ -60,7 +60,7 @@ the team's rules for paid or human assessment.
 
 ## The feature lifecycle
 
-Once govkit is installed and calibrated, here is how you interact with the agent to deliver a feature. This lifecycle applies to **every feature**, regardless of project type. The commands below use Claude Code; see [Agent command equivalents](#agent-command-equivalents) for Copilot, Codex and Grok Build desktop.
+Once govkit is installed and calibrated, here is how you interact with the agent to deliver a feature. This lifecycle applies to **every feature**, regardless of project type. The commands below use Claude Code; see [Agent command equivalents](#agent-command-equivalents) for Copilot, Codex, Devin and Grok Build desktop.
 
 ### Step 1: Create a feature folder
 
@@ -140,15 +140,17 @@ All gates must pass before merge.
 
 ### Agent command equivalents
 
-The lifecycle is identical across agents; only the invocation syntax differs.
+Use the command for your agent at each step of the feature lifecycle.
 
-| Step | Claude Code | Copilot | Codex | Grok Build (formerly Cursor), desktop app only |
-|---|---|---|---|---|
-| Architecture preflight | `/govkit-architecture-preflight my_feature` | `/govkit-architecture-preflight` | `$govkit-architecture-preflight my_feature` | `/govkit-architecture-preflight my_feature` |
-| Author ADR | `/govkit-adr-author my_feature` | `/govkit-adr-author` | `$govkit-adr-author my_feature` | `/govkit-adr-author my_feature` |
-| Spec planning | `/govkit-spec-planning my_feature` | `/govkit-spec-planning` | `$govkit-spec-planning my_feature` | `/govkit-spec-planning my_feature` |
-| Implementation plan | `/govkit-implementation-plan my_feature` | `/govkit-implementation-plan` | `$govkit-implementation-plan my_feature` | `/govkit-implementation-plan my_feature` |
-| Author and open the PR | `/govkit-pr-author` | `/govkit-pr-author` | `$govkit-pr-author` | `/govkit-pr-author` |
+| Step | Claude Code | Copilot | Codex | Grok Build (formerly Cursor), desktop app only | Devin |
+|---|---|---|---|---|---|
+| Architecture preflight | `/govkit-architecture-preflight my_feature` | `/govkit-architecture-preflight` | `$govkit-architecture-preflight my_feature` | `/govkit-architecture-preflight my_feature` | `@skills:govkit-architecture-preflight my_feature` |
+| Author ADR | `/govkit-adr-author my_feature` | `/govkit-adr-author` | `$govkit-adr-author my_feature` | `/govkit-adr-author my_feature` | `@skills:govkit-adr-author my_feature` |
+| Spec planning | `/govkit-spec-planning my_feature` | `/govkit-spec-planning` | `$govkit-spec-planning my_feature` | `/govkit-spec-planning my_feature` | `@skills:govkit-spec-planning my_feature` |
+| Implementation plan | `/govkit-implementation-plan my_feature` | `/govkit-implementation-plan` | `$govkit-implementation-plan my_feature` | `/govkit-implementation-plan my_feature` | `@skills:govkit-implementation-plan my_feature` |
+| Author and open the PR | `/govkit-pr-author` | `/govkit-pr-author` | `$govkit-pr-author` | `/govkit-pr-author` | `@skills:govkit-pr-author` |
+
+In Devin, check the [connected repository and CI safeguards](GUIDED_SETUP.md#devin) before invoking a skill. Confirm the skill is visible from the intended project root. Component discovery remains unverified.
 
 Copilot infers the feature from context. Codex uses a `$` prefix. In Grok Build, use the desktop slash menu. The Terminal UI is unverified. See [setup and CI safeguards](GUIDED_SETUP.md#grok-build-desktop).
 

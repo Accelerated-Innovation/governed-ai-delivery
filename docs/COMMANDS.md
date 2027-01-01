@@ -2,6 +2,8 @@
 
 Use `govkit --help` for the complete list and `govkit COMMAND --help` for flags. Start with [guided setup](GUIDED_SETUP.md) or [manual profiles and packs](CAPABILITY_ONBOARDING.md). Level-specific commands apply to [legacy bundles](LEGACY_INSTALLATION.md).
 
+[Devin](GUIDED_SETUP.md#devin) uses `--agent devin` for setup, presets and profile assertions. Preview with `govkit setup --agent devin --preview` or `govkit apply --agent devin --preset spec-driven --detect`. Use `integrations.agent: devin` in profiles. Level-based installation is unavailable for Devin.
+
 [Grok Build (formerly Cursor), desktop app only](GUIDED_SETUP.md#grok-build-desktop) uses `--agent grok-build`. The Terminal UI is unverified. Setup, preset apply and profile assertions accept `--agent cursor` as a shortcut. Store only `grok-build` in profiles. Use `govkit setup --agent grok-build --preview` or `govkit apply --agent grok-build --preset spec-driven --detect` to preview. Level installation is unavailable for this agent.
 
 | Command | What it does |

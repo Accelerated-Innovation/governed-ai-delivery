@@ -85,6 +85,7 @@ govkit setup --help
 | Claude Code | `govkit setup --agent claude-code` | `.claude/skills/govkit-setup/SKILL.md` |
 | GitHub Copilot | `govkit setup --agent copilot` | `.github/skills/govkit-setup/SKILL.md` |
 | Codex | `govkit setup --agent codex` | `.agents/skills/govkit-setup/SKILL.md` |
+| [Devin](#devin) | `govkit setup --agent devin` | `.agents/skills/govkit-setup/SKILL.md` |
 | Grok Build (formerly Cursor), desktop app only | `govkit setup --agent grok-build` | `.agents/skills/govkit-setup/SKILL.md` |
 
 Append `--preview` to inspect the destination without writing. To choose a
@@ -103,12 +104,49 @@ from files already present. Setup alone leaves the profile and packs
 unconfigured. It leaves project policy, agent instructions, code and CI alone.
 It needs no existing govkit profile, Git history or network connection.
 
+### Devin
+
+Check that `govkit list` includes `devin`. Choose a single agent for each project root.
+Devin, Codex and Grok Build share `AGENTS.md` and `.agents/skills/`. In a manual
+profile set `integrations.agent` to `devin`. For an existing level-based install,
+review [migration and rollback](LEGACY_MIGRATION.md) under its original agent.
+
+For guided setup, run `govkit setup --agent devin`. Make the reviewed files
+available in a [connected repository](https://docs.devin.ai/integrations/gh).
+Check the [skill picker](https://docs.devin.ai/product-guides/skills) for
+`@skills:govkit-setup` in a fresh session. If it is missing, use the CLI directly.
+For example, review the FastAPI preview before applying the same choices.
+
+```bash
+govkit apply --agent devin --preset spec-driven --type api --stack python-fastapi --ci github --detect
+govkit apply --agent devin --preset spec-driven --type api --stack python-fastapi --ci github
+govkit pack verify
+```
+
+Use `--preset genai` for GenAI delivery on supported project types. Omit
+`--level` and `--agent-architecture`. The `skill-oriented-agent-architecture`
+and `loop-engineering` packs exclude Devin. Check eligibility with `govkit pack list`.
+
+**Check discovery before use.** The [attachment trial](../plans/MILESTONE_1_DEVIN_GROK_BUILD_PLAN.md#discovery-trials)
+showed a root instruction, but no selectable skills. Check the root and nested
+[rule files](https://docs.devin.ai/onboard-devin/agents-md) and confirm which
+`@skills:govkit-spec-planning` entry runs. For a component installed with
+`--target apps/api`, inspect `apps/api/.agents/skills/`. Live discovery there
+remains unverified. GovKit tests fresh generated rules against a 16 KiB budget
+per file. Review longer team files and shared context limits separately.
+
+**Keep approval independent.** Require GovKit checks in CI before merging.
+A Devin completion report cannot establish that the checks passed. Give Devin
+credentials that cannot approve scope, tag baselines or change gates. Keep Devin
+out of `governance/approval_policy.yaml`. Disable [Devin Review Autoapprover](https://docs.devin.ai/work-with-devin/devin-review#autoapprover)
+during trials and limit access to the disposable repository.
+
 ### Grok Build desktop
 
 Open the [Agents Window](https://docs.grok.com/build/agents-window/skills.md) at the project root.
 Check that `govkit list` includes `grok-build`. The Terminal UI is unverified.
 Use `--agent grok-build` or the CLI shortcut `--agent cursor`. In a profile, always use
-`integrations.agent: grok-build`. Codex shares these paths, so keep one agent per root.
+`integrations.agent: grok-build`. Codex and Devin share these paths, so keep one agent per root.
 
 For guided setup, run the setup command above and invoke `/govkit-setup`. For a
 direct FastAPI install, review the preview before applying the same choices.
