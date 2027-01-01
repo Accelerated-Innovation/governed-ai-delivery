@@ -125,6 +125,8 @@ Implement the refactor before exposing either new ID. Start with a test-only age
 
 **PR review follow-up.** The [ownership review](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/388#pullrequestreview-6580072963) exposed a missing agent check on level-based apply. The existing legacy entry point now validates the setup receipt before detection or writing. Eight [regression cases](../tests/test_agent_rendering.py) passed, covering both private invocation policies, normal and forced apply, detection, damaged receipts and an unchanged Codex selection. The legacy agent list stays unchanged.
 
+[Ownership fix](https://github.com/Accelerated-Innovation/governed-ai-delivery/commit/ff39bee) verification passed all 624 focused tests. Two existing migration-warning tests now isolate the independent directory warning so they pass alone or in parallel. Their production warnings are unchanged.
+
 ## M1.2 and M1.3 — Independent agent PRs
 
 Both depend on M1.1. Start with Grok Build if both trials are ready. Either can proceed independently once the common work lands. Each PR adds only its own descriptor, registration, schema entries, documentation and tests.

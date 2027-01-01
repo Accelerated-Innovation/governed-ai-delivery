@@ -4221,6 +4221,8 @@ class TestMigrationWarning:
 
         _reset_migration_warning()
         monkeypatch.setenv("GOVKIT_NO_MIGRATION_WARNING", "1")
+        # The flat fixture can independently trigger the directory migration notice.
+        monkeypatch.setenv("GOVKIT_NO_DIRECTORY_MIGRATION_WARNING", "1")
         target = _make_legacy_target(tmp_path, level="3", version="0.6.0")
 
         read_govkit_marker(target)
@@ -4952,6 +4954,8 @@ class TestShapeMigrationWarning:
         )
         _reset_shape_migration_warning()
         monkeypatch.setenv("GOVKIT_NO_SHAPE_MIGRATION_WARNING", "1")
+        # The flat fixture can independently trigger the directory migration notice.
+        monkeypatch.setenv("GOVKIT_NO_DIRECTORY_MIGRATION_WARNING", "1")
         target = self._make_target_with_ui(tmp_path)
 
         read_govkit_marker(target)
