@@ -2,13 +2,15 @@
 
 Use `govkit --help` for the complete list and `govkit COMMAND --help` for flags. Start with [guided setup](GUIDED_SETUP.md) or [manual profiles and packs](CAPABILITY_ONBOARDING.md). Level-specific commands apply to [legacy bundles](LEGACY_INSTALLATION.md).
 
+[Grok Build (formerly Cursor), desktop app only](GUIDED_SETUP.md#grok-build-desktop) uses `--agent grok-build`. The Terminal UI is unverified. Setup, preset apply and profile assertions accept `--agent cursor` as a shortcut. Store only `grok-build` in profiles. Use `govkit setup --agent grok-build --preview` or `govkit apply --agent grok-build --preset spec-driven --detect` to preview. Level installation is unavailable for this agent.
+
 | Command | What it does |
 |---|---|
 | `govkit setup --agent AGENT` | Install the standalone [setup skill](GUIDED_SETUP.md) at the project root or in `--target PATH`. Use `--preview` to inspect without writing. |
 | `govkit profile preview/apply` | Preview or save explicit capability/policy metadata without installing resources. |
 | `govkit request template/plan` | Propose a request and resolve its workflow against accepted policy. See [request workflows](REQUEST_WORKFLOWS.md). |
 | `govkit apply --agent AGENT --preset spec-driven` | Install [delivery packs](GUIDED_SETUP.md#install-the-full-bundle-directly) in the current directory or `--target PATH`. Add `--detect` for read-only preview. Supply `--type`, applicable `--stack` and `--ci` to accept defaults on a conflict-free install. Use `--expected-digest` for the exact approved preview. |
-| `govkit apply --agent AGENT --preset genai` | Include spec-driven delivery, model evaluations and applicable GenAI checks. API and CLI include `llm-application`. Data uses `spec-driven`. Both presets accept `--agent-architecture` on API and CLI for governed skills. |
+| `govkit apply --agent AGENT --preset genai` | Include spec-driven delivery, model evaluations and applicable GenAI checks. API and CLI include `llm-application`. Data uses `spec-driven`. For Claude Code, Codex and Copilot, both presets accept `--agent-architecture` on API and CLI for governed skills. |
 | `--pdg` and `--pdg-authority` | On either preset, prepare reporting and authority independently. Combine to select both. [Configure CI separately](../ci/README.md#preset-templates-and-the-pdg). |
 | `govkit apply --agent AGENT --target PATH` | Use the original bundle installer. Choose a level interactively or supply `--level`. Both forms write a marker. Use either `--preset` or `--level`. |
 | `govkit calibrate` | With a minimal profile, write `.govkit/skill_context.yaml`. With a delivery preset or legacy marker, run a guided, type-aware review to make installed defaults match your repo. UI reviews include brand readiness; `--non-interactive` writes a checklist file and `--only <step>` revisits one decision. |
