@@ -197,3 +197,52 @@ def test_preset_cannot_claim_another_agents_setup(tmp_path, private_bundle):
     with pytest.raises(PackError, match="codex.*test-agent"):
         begin(root, Installation(setup_agent="test-agent"))
     assert snapshot(root) == before
+
+
+def level_apply(root, *flags):
+    return _run(
+        root,
+        "apply",
+        "--agent",
+        "codex",
+        "--level",
+        "4",
+        "--type",
+        "api",
+        "--ci",
+        "github",
+        "--stack",
+        "python-fastapi",
+        *flags,
+    )
+
+
+@pytest.mark.parametrize("flags", [("--detect",), (), ("--force",)])
+def test_level_apply_respects_shared_setup_owner(tmp_path, private_bundle, flags):
+    root = tmp_path / "orders"
+    root.mkdir()
+    assert _run(root, "setup", "--agent", "shortcut")[0] == 0
+    before = snapshot(root)
+    status, output = level_apply(root, *flags)
+    assert status and "test-agent" in output and "codex" in output
+    assert snapshot(root) == before
+
+
+def test_level_apply_accepts_same_agent_setup(tmp_path):
+    assert _run(tmp_path, "setup", "--agent", "codex")[0] == 0
+    before = snapshot(tmp_path)
+    assert level_apply(tmp_path, "--detect")[0] == 0
+    assert snapshot(tmp_path) == before
+    status, output = level_apply(tmp_path)
+    assert status == 0, output
+    assert json.loads((tmp_path / ".govkit/marker.json").read_bytes())["agent"] == "codex"
+
+
+def test_level_apply_rejects_damaged_setup_receipt(tmp_path):
+    assert _run(tmp_path, "setup", "--agent", "codex")[0] == 0
+    receipt = tmp_path / RECEIPT
+    receipt.write_bytes(receipt.read_bytes() + b" ")
+    before = snapshot(tmp_path)
+    status, output = level_apply(tmp_path)
+    assert status and RECEIPT in output
+    assert snapshot(tmp_path) == before

@@ -32,7 +32,7 @@ if TYPE_CHECKING:
     from .detect import RepoProfile
 
 
-def _cmd_apply_detect_dry_run(target: Path, args: argparse.Namespace) -> None:
+def _cmd_apply_detect_dry_run(target: Path, args: argparse.Namespace, manifest: dict) -> None:
     """`govkit apply --detect`: print the inferred configuration and exit
     without writing anything to the target.
 
@@ -42,7 +42,6 @@ def _cmd_apply_detect_dry_run(target: Path, args: argparse.Namespace) -> None:
     """
     from .detect import build_profile, infer_stack
 
-    manifest = load_manifest(args.agent)
     profile = build_profile(target)
     inferred_stack, inferred_confidence = infer_stack(profile)
 
@@ -197,10 +196,6 @@ def cmd_apply(args: argparse.Namespace) -> None:
         print(f"Error: target directory '{target}' does not exist.")
         sys.exit(1)
 
-    if not name and getattr(args, "detect", False):
-        _cmd_apply_detect_dry_run(target, args)
-        return
-
     if name and args.agent not in AGENT_LAYOUTS:
         print(f"Error: choose --agent from {', '.join(AGENT_LAYOUTS)}.", file=sys.stderr)
         sys.exit(2)
@@ -217,15 +212,19 @@ def cmd_apply(args: argparse.Namespace) -> None:
 
     manifest = load_manifest(args.agent)
 
-    # A new installation cannot overlap an interrupted removal or retained templates.
+    # Legacy writes never enter installation.begin(), so check the receipt here.
     from .installation import preview_history
     from .project_settings import has_profile_state, project_settings
 
     try:
-        preview_history(target)
+        preview_history(target, args.agent, require_valid=True)
     except (OSError, ValueError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         sys.exit(1)
+
+    if getattr(args, "detect", False):
+        _cmd_apply_detect_dry_run(target, args, manifest)
+        return
 
     # Preserve the ADR 0048 recovery message before attempting full replay.
     stop_on_unreadable_pack_lock(target)

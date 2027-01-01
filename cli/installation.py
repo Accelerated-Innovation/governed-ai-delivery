@@ -132,15 +132,19 @@ def _check_agent(record: dict, agent: str | None) -> None:
             )
 
 
-def preview_history(target: Path, agent: str | None = None) -> dict | None:
-    """Include the existing receipt in preview equality and reviewed digests."""
+def preview_history(
+    target: Path, agent: str | None = None, *, require_valid: bool = False
+) -> dict | None:
+    """Check ownership and include the receipt in preview equality and reviewed digests."""
     if not _tracked(target):
         return None
     before = _file(target / RECEIPT)
-    if before is not None and agent:
+    if before is not None and (agent or require_valid):
         try:
             record = read_receipt(before)
         except PackError:
+            if require_valid:
+                raise
             # Keep damaged bytes in preview equality. A stale preview must be
             # rejected first. begin() validates the receipt before any write.
             return _summary(before)

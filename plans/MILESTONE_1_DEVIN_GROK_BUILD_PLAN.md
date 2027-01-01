@@ -123,6 +123,8 @@ Implement the refactor before exposing either new ID. Start with a test-only age
 | Removal and upgrade safety | All 24 preset removal combinations passed. Four installs generated with the published 0.27.0 wheel remained protected. Migration and rollback passed for three legacy installs and two full presets. |
 | Source self-hosting | Both selected checks passed against `00eecee`. The source smoke leaves independent architecture and protected-caller evidence unknown. |
 
+**PR review follow-up.** The [ownership review](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/388#pullrequestreview-6580072963) exposed a missing agent check on level-based apply. The existing legacy entry point now validates the setup receipt before detection or writing. Eight [regression cases](../tests/test_agent_rendering.py) passed, covering both private invocation policies, normal and forced apply, detection, damaged receipts and an unchanged Codex selection. The legacy agent list stays unchanged.
+
 ## M1.2 and M1.3 — Independent agent PRs
 
 Both depend on M1.1. Start with Grok Build if both trials are ready. Either can proceed independently once the common work lands. Each PR adds only its own descriptor, registration, schema entries, documentation and tests.
