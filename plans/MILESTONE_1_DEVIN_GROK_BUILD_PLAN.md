@@ -8,12 +8,12 @@
 
 ## Current state
 
-**M1.0 baseline and first trials recorded.** Grok Build followed nested instructions in a Git workspace and missed them in plain folders. Devin loaded the root rule from an attachment but did not discover the skills. Connected-repository verification remains open. **M1.1 implemented.** Shared setup ownership now depends on the receipt. A private test agent exercises both native command formats and offline replay. **Next** — finish regression and wheel checks, then open the shared architecture PR. Resolve the Devin repository check before relying on discovery in M1.3.
+**M1.0 baseline and first trials recorded.** Grok Build followed nested instructions in a Git workspace and missed them in plain folders. Devin loaded the root rule from an attachment but did not discover the skills. Connected-repository verification remains open. **M1.1 is in [PR #388](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/388).** A private test agent exercises both native command formats and offline replay. **Next** — review the shared architecture and CI results. Once the PR lands, start M1.2 for Grok Build desktop. Resolve the Devin repository check before relying on discovery in M1.3.
 
 | ID | Deliverable | Status | Evidence |
 |---|---|---|---|
 | M1.0 | Compatibility baseline and discovery trials | Devin repository check open | [62aec13](https://github.com/Accelerated-Innovation/governed-ai-delivery/commit/62aec13) · [Compatibility tests](../tests/test_agent_compatibility.py) and [trial record](#discovery-trials) |
-| M1.1 | Shared architecture in a standalone PR | In progress | [Implementation and test evidence](#m11-verification) |
+| M1.1 | Shared architecture in a standalone PR | [PR #388](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/388) open | [Implementation and test evidence](#m11-verification) |
 | M1.2 | Grok Build desktop and `--agent cursor` alias, #386 | Planned | Pending |
 | M1.3 | Devin, #385 | Planned | Pending |
 | M1.4 | Five-agent verification and independent release decisions | Planned | Pending |
@@ -110,8 +110,18 @@ Implement the refactor before exposing either new ID. Start with a test-only age
 - [Setup ownership](https://github.com/Accelerated-Innovation/governed-ai-delivery/commit/df322b9) passed 161 compatibility, setup and removal tests. Preset previews and the writer also reject a different agent claiming an already tracked shared directory.
 - [Registry](https://github.com/Accelerated-Innovation/governed-ai-delivery/commit/c1b4381) passed 113 identity, CLI and invocation tests. Sharing a layout leaves agent-specific eligibility intact.
 - [Preset adapter](https://github.com/Accelerated-Innovation/governed-ai-delivery/commit/95e8b16) passed 589 checks in the expanded run. The descriptor can point only to the registered built-in source. It cannot refer to itself.
-- [Native rendering and replay](../tests/test_agent_rendering.py) passed with both presets and both command formats. The private ID and alias exist only in tests. Rules are adapted before pinning. The new `install-as-v4` contract applies only to registrations that opt in. The original three agents still select v3 and retain historical replay.
+- [Native rendering and replay](https://github.com/Accelerated-Innovation/governed-ai-delivery/commit/1fab70f) passed the [round-trip tests](../tests/test_agent_rendering.py) with both presets and both command formats. The private ID and alias exist only in tests. Rules are adapted before pinning. The new `install-as-v4` contract applies only to registrations that opt in. The original three agents still select v3 and retain historical replay.
 - The installed wheel matched the [frozen capture](../tests/fixtures/agent-compatibility-0.29.0.json) on all six original agent and preset combinations, setup bytes and receipts, and the sample pack installation. The wheel archive hash itself changes with the code.
+
+**Local verification for [PR #388](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/388) on 31 December 2026**
+
+| Check | Result |
+|---|---|
+| `./full_test -n 8` on Python 3.12 | 9,143 fast and 279 end-to-end tests passed. Three agent-specific skips. The remaining 48 skips need .NET (19), JDK/Maven (15) or Go/go-arch-lint (14) in CI. One existing pytest fixture deprecation warning. |
+| Focused rerun after receipt and rendering checks | 1,170 passed, including rejection of stale previews, mismatched identities and invalid rendering versions. Ruff on the changed Python files and `git diff --check` passed. |
+| Installed wheel | 111 onboarding, instruction and skill tests passed. README examples, guided setup, 37 pack installs, native skill upgrades, authority selection, synthetic validation and Windows path budget passed. |
+| Removal and upgrade safety | All 24 preset removal combinations passed. Four installs generated with the published 0.27.0 wheel remained protected. Migration and rollback passed for three legacy installs and two full presets. |
+| Source self-hosting | Both selected checks passed against `00eecee`. The source smoke leaves independent architecture and protected-caller evidence unknown. |
 
 ## M1.2 and M1.3 — Independent agent PRs
 
