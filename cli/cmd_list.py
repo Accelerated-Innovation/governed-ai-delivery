@@ -8,9 +8,9 @@
 from __future__ import annotations
 
 import argparse
-import json
 
 from . import paths
+from .manifest import read_manifest
 
 
 def cmd_list(_args: argparse.Namespace) -> None:
@@ -21,14 +21,16 @@ def cmd_list(_args: argparse.Namespace) -> None:
         manifest_path = agent_dir / "manifest.json"
         if manifest_path.exists():
             try:
-                manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-            except (json.JSONDecodeError, OSError) as e:
+                manifest = read_manifest(agent_dir.name)
+            except (ValueError, OSError) as e:
                 print(f"  Warning: failed to read {manifest_path}: {e}")
                 continue
-            name = manifest["agent"]
+            name = manifest.get("agent", agent_dir.name)
             desc = manifest.get("description", "")
             options = manifest.get("options", {})
-            if options:
+            if "preset_source" in manifest:
+                print(f"  {name:<20} {desc} (preset-only)")
+            elif options:
                 opts_summary = " | ".join(
                     f"{k}: {', '.join(v['choices'])}" for k, v in options.items()
                 )

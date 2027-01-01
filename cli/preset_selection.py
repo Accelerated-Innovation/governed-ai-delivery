@@ -8,7 +8,6 @@ from dataclasses import dataclass
 
 from . import feature_artifacts, version
 from .agent_layout import AGENT_LAYOUTS
-from .cmd_init import _default_starter_type, _resolve_starter_dir
 from .compat import UI_TYPES, is_ui_type
 from .overlay import list_overlays
 from .pack_models import PackResolution, PackSnapshot
@@ -25,6 +24,7 @@ from .preset_sources import (
 )
 from .preset_sources import revision as preset_revision
 from .profiles import ProjectProfile, parse_profile
+from .starters import preset_starter
 
 _SERVICES = {"api", "cli"}
 _AGENT_ARCHITECTURE = "skill-oriented-agent-architecture"
@@ -189,9 +189,7 @@ def preview_selection(
     advisory = {feature_artifacts.PREFIX + key for key, _ in checks if key == forecast}
     # Reapplying a smaller preset must retain previously selected operations.
     operations = "genai-operations" in capabilities
-    starter = _resolve_starter_dir(
-        _default_starter_type(project_type), "5" if operations else "4"
-    ).name
+    starter = preset_starter(project_type, operations).name
     skills, rules, gates = set(), set(), set()
     for pack in resolution.packs:
         skills.update(

@@ -41,8 +41,8 @@ def _cmd_apply_detect_dry_run(target: Path, args: argparse.Namespace) -> None:
     govkit would do without committing to a write.
     """
     from .detect import build_profile, infer_stack
-    from .manifest import load_manifest
 
+    manifest = load_manifest(args.agent)
     profile = build_profile(target)
     inferred_stack, inferred_confidence = infer_stack(profile)
 
@@ -52,7 +52,6 @@ def _cmd_apply_detect_dry_run(target: Path, args: argparse.Namespace) -> None:
     # default here so the reported stack matches the reported type instead of a
     # hardcoded 'api'.
     cli_type = getattr(args, "type", None)
-    manifest = load_manifest(args.agent)
     default_type = manifest.get("options", {}).get("type", {}).get("default", "api")
     type_value = cli_type or default_type
     type_display = cli_type or f"{default_type} (default)"
@@ -205,10 +204,9 @@ def cmd_apply(args: argparse.Namespace) -> None:
     if name and args.agent not in AGENT_LAYOUTS:
         print(f"Error: choose --agent from {', '.join(AGENT_LAYOUTS)}.", file=sys.stderr)
         sys.exit(2)
-    manifest = load_manifest(args.agent)
     if name:
         try:
-            apply_preset(target, args, manifest)
+            apply_preset(target, args)
         except (KeyboardInterrupt, EOFError):
             print("\nCancelled. No files written.", file=sys.stderr)
             sys.exit(1)
@@ -216,6 +214,8 @@ def cmd_apply(args: argparse.Namespace) -> None:
             print(f"Error: {exc}", file=sys.stderr)
             sys.exit(1)
         return
+
+    manifest = load_manifest(args.agent)
 
     # A new installation cannot overlap an interrupted removal or retained templates.
     from .installation import preview_history

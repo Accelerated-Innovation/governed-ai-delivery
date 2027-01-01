@@ -3,7 +3,12 @@
   "title": "Agent Manifest Schema",
   "description": "Schema for agent manifest.json files in agents/<agent-name>/manifest.json",
   "type": "object",
-  "required": ["agent", "description", "variants"],
+  "required": ["agent", "description"],
+  "if": {"required": ["preset_source"]},
+  "then": {
+    "properties": {"variants": false, "options": false, "ci_catalog": false}
+  },
+  "else": {"required": ["variants"]},
   "additionalProperties": false,
   "properties": {
     "agent": {
@@ -14,6 +19,10 @@
     "description": {
       "type": "string",
       "description": "Human-readable description of the agent"
+    },
+    "preset_source": {
+      "const": "codex",
+      "description": "Fixed bundled preset source. No level variants or filesystem references."
     },
     "options": {
       "type": "object",
