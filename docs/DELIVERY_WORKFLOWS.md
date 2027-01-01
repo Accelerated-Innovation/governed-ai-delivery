@@ -150,7 +150,7 @@ Use the command for your agent at each step of the feature lifecycle.
 | Implementation plan | `/govkit-implementation-plan my_feature` | `/govkit-implementation-plan` | `$govkit-implementation-plan my_feature` | `/govkit-implementation-plan my_feature` | `@skills:govkit-implementation-plan my_feature` |
 | Author and open the PR | `/govkit-pr-author` | `/govkit-pr-author` | `$govkit-pr-author` | `/govkit-pr-author` | `@skills:govkit-pr-author` |
 
-In Devin, check the [connected repository and CI safeguards](GUIDED_SETUP.md#devin) before invoking a skill. Confirm the skill is visible from the intended project root. Component discovery remains unverified.
+In Devin, check the [connected repository and CI safeguards](GUIDED_SETUP.md#devin). Type the full command even if the picker shows no match. Confirm the invoked skill and the rules for your target component in the activity trace before relying on scripted edits.
 
 Copilot infers the feature from context. Codex uses a `$` prefix. In Grok Build, use the desktop slash menu. The Terminal UI is unverified. See [setup and CI safeguards](GUIDED_SETUP.md#grok-build-desktop).
 

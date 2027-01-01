@@ -33,7 +33,7 @@ Already have GovKit? Run `python -m pip install --upgrade govkit` and check `gov
 
 Choose **one** command. Use `--agent codex`, `--agent claude-code`, `--agent copilot`, `--agent devin` or `--agent grok-build`. Both presets work without a setup skill or a handwritten profile.
 
-**Devin.** Use `govkit apply --agent devin --preset spec-driven` or select `genai`. Check the skill picker in a connected repository before relying on `@skills:govkit-spec-planning`. Live discovery, including monorepo components, remains unverified. See [Devin setup and CI safeguards](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/GUIDED_SETUP.md#devin).
+**Devin.** Use `govkit apply --agent devin --preset spec-driven` or select `genai`. In a connected session, type the full command (for example, `@skills:govkit-spec-planning`) even if the picker shows no match. Check the activity trace for the invocation and applicable rules. See [Devin setup and CI safeguards](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/GUIDED_SETUP.md#devin).
 
 **Grok Build (formerly Cursor), desktop app only.** The Terminal UI is unverified. The shortcut `--agent cursor` saves `grok-build` in the project. See [Grok Build setup and CI safeguards](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/GUIDED_SETUP.md#grok-build-desktop).
 
@@ -95,7 +95,7 @@ Look for **Pack resources verified.** Under `.govkit/`, review `profile.yaml`, `
 
 ### Get setup guidance
 
-For help choosing a preset or reviewing team policy, install just the optional skill. For Devin, use `govkit setup --agent devin` and check for `@skills:govkit-setup`. For Grok Build, use `govkit setup --agent grok-build` and invoke `/govkit-setup` in the desktop app.
+For help choosing a preset or reviewing team policy, install just the optional skill. For Devin, use `govkit setup --agent devin` and type `@skills:govkit-setup` in the connected session. For Grok Build, use `govkit setup --agent grok-build` and invoke `/govkit-setup` in the desktop app.
 
 ```bash
 govkit setup --agent codex

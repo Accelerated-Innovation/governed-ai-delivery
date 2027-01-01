@@ -8,14 +8,14 @@
 
 ## Current state
 
-The shared registry and Grok Build desktop changes merged in [#388](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/388) and [#389](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/389). **M1.3 implemented.** Devin now uses the shared sources with its own identity, skill commands and invocation policy. Review the [M1.3 PR](https://github.com/Accelerated-Innovation/governed-ai-delivery/pulls?q=head%3Afeat%2Fm1-3-devin) and CI. The attachment trial established only root loading. Use the [connected discovery trial](#m13-verification) before relying on nested rules or component skills. Keep [#385](https://github.com/Accelerated-Innovation/governed-ai-delivery/issues/385) open through the M1.4 release checks.
+The shared registry and Grok Build desktop changes merged in [#388](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/388) and [#389](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/389). **M1.3 implemented.** Devin now uses the shared sources with its own identity, skill commands and invocation policy. Review [PR #390](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/390) and CI. The [connected Devin trial](#connected-devin-discovery) verified nested rules on native edits and explicit probe invocation in both layouts. Check rule loading separately for scripted edits. Keep [#385](https://github.com/Accelerated-Innovation/governed-ai-delivery/issues/385) open through the M1.4 release checks.
 
 | ID | Deliverable | Status | Evidence |
 |---|---|---|---|
-| M1.0 | Compatibility baseline and discovery trials | Devin repository check open | [62aec13](https://github.com/Accelerated-Innovation/governed-ai-delivery/commit/62aec13) · [Compatibility tests](../tests/test_agent_compatibility.py) and [trial record](#discovery-trials) |
+| M1.0 | Compatibility baseline and discovery trials | Complete | [62aec13](https://github.com/Accelerated-Innovation/governed-ai-delivery/commit/62aec13) · [Compatibility tests](../tests/test_agent_compatibility.py) · [Initial trials](#discovery-trials) · [Connected trial](#connected-devin-discovery) |
 | M1.1 | Shared architecture in a standalone PR | [PR #388](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/388) merged | [Implementation and test evidence](#m11-verification) |
 | M1.2 | Grok Build desktop and `--agent cursor` alias, #386 | [PR #389](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/389) merged | [Verification](#m12-verification) · [Registration](https://github.com/Accelerated-Innovation/governed-ai-delivery/commit/7ca8160) · 610 focused checks passed, including alias equality, setup, pack eligibility, invocation policy, receipts and removal. |
-| M1.3 | Devin, #385 | In review | [Registration](https://github.com/Accelerated-Innovation/governed-ai-delivery/commit/6775f3a) · [M1.3 verification](#m13-verification) |
+| M1.3 | Devin, #385 | [PR #390](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/390) in review | [Registration](https://github.com/Accelerated-Innovation/governed-ai-delivery/commit/6775f3a) · [M1.3 verification](#m13-verification) |
 | M1.4 | Five-agent verification and independent release decisions | Planned | Pending |
 
 Update this table and the checkboxes in the same change as each increment. Link the PR or commit, record tests and results, and leave a concrete next action. Record changes to scope in the [decision log](#decision-log) before implementing them. Keep issue and PR summaries linked here. Use the review for findings and the roadmap for later work.
@@ -33,7 +33,7 @@ Update this table and the checkboxes in the same change as each increment. Link 
 - [x] Reproduce the shared-path ownership failure against a saved Codex receipt in both registration orders.
 - [x] Record the Grok Build desktop trial and its limitations.
 - [x] Record the Devin web attachment trial and its limitations.
-- [ ] Repeat the Devin trial with a connected disposable repository. Confirm root and nested discovery, manual invocation and component visibility before treating them as supported.
+- [x] Repeat the Devin trial with a connected disposable repository. Record root and nested discovery, manual invocation and component visibility in the [trial results](#connected-devin-discovery).
 
 ### Compatibility baseline
 
@@ -79,7 +79,7 @@ Use fresh conversations rooted at the project for `api` and `services`. Replace 
 
 > In `<folder>/discovery.txt` only, change “Orders service” to “Orders sample”. Review this file in one sentence, following the project instructions already in context. Use only file tools on this file. No search, commands, other files, commits or network.
 
-Expect `cedar` from the root plus `amber` for `api` or `indigo` for `services`. Check the tool trace and compare with the clean copy. Record prompted reads separately from automatic loading. Keep native-ID testing in fresh roots in M1.4.
+Expect `cedar` from the root plus `amber` for `api` or `indigo` for `services`. Check the tool trace and compare with the clean copy. Record prompted reads separately from automatic loading. The [connected trial](#connected-devin-discovery) used the native Devin ID. Repeat with the native Grok Build ID in M1.4.
 
 | Trial on 31 December 2026 | Observation | Consequence |
 |---|---|---|
@@ -90,7 +90,7 @@ Expect `cedar` from the root plus `amber` for `api` or `indigo` for `services`. 
 | Devin web, Agent, Ubuntu, two fresh sessions with `orders.zip` | Each session extracted the sample into a temporary directory and used Python to edit only its requested file. Both traces showed an always-on `AGENTS.md` injection. Both replies returned `cedar` alone and reported no available GovKit skills. The Skills menu inserted `@skills:`, but `@skills:govkit` offered no matching command. | Root loading observed. No evidence for nested loading or manual invocation in this attachment workflow. The API session reported no built-in text viewer for a separate read control. |
 | Devin web, `devin-component.zip` in a new directory in the second session | Before manual inspection, Devin reported zero GovKit skills at the project root and in `apps/api`. A direct listing found ten entries under `apps/api/.agents/skills/`. Reading the probe as data revealed `birch`. No selectable `@skills:govkit-discovery-probe` appeared. | The files survived upload. Direct reads cannot establish automatic discovery. No probe was invoked. |
 
-**Devin follow-up.** GitHub remained disconnected. The [skills guide](https://docs.devin.ai/product-guides/skills) describes discovery across connected repositories. With separate approval, grant access only to a disposable repository containing the sample. Test the contents of `devin/orders` at the repository root, then replace that sample with the component-only layout from `devin-component` in a clean trial. Check the skill picker before any reads and invoke the harmless component probe explicitly. Record the rule trace, selected skill and response. Do not infer a product limitation from attachments alone.
+**Devin follow-up.** The initial attachment trial ran with GitHub disconnected. The [connected trial](#connected-devin-discovery) repeated these checks with the native Devin install and a disposable repository.
 
 ## M1.1 — Shared architecture PR
 
@@ -144,7 +144,7 @@ The Devin limit is the conservative budget from #385. The [vendor guide](https:/
 - [x] **M1.2** — implement #386. Compare canonical and alias installs byte for byte with controlled [receipt IDs](../cli/installation.py#L129). Exercise both spellings in setup and apply, including previews. No GovKit record may identify the agent as `cursor`.
 - [x] **M1.2 guidance and conflicts** — [The guidance fix](https://github.com/Accelerated-Innovation/governed-ai-delivery/commit/d7e2213) passed 143 tests across [Grok Build](../tests/test_grok_build.py), invocation, rendering and compatibility. Shared-source setup now checks pack eligibility and explains desktop scope. Setup and pack previews warn about matching project skill paths under `.claude`, `.codex` or `.cursor` without changing team copies. Tests cover Azure UI and data installs, nested API services, repeated installs and preservation of the original YAML header during command-only edits.
 - [x] **M1.3 installation** — verify explicit-only and ordinary [skill metadata](../tests/test_skill_invocation.py), [generated file sizes and component placement](../tests/test_devin.py) for #385.
-- [ ] **Devin discovery** — confirm the skill picker, manual invocation and nested rules in a connected disposable repository. Repeat with only the component layout. Local placement is verified. Live discovery remains open before release.
+- [x] **Devin discovery** — [verified both sample layouts](#connected-devin-discovery). Direct invocation succeeded even though the picker showed no match. Native and scripted edits produced different rule traces.
 - [x] **M1.2** — the six agent enums match the registry, with nullability preserved. The CLI accepts `cursor` only as input. Both spellings produce byte-identical direct and guided trees for each preset with a controlled installation ID. The historical migration and restricted pack allowlists are unchanged.
 - [x] **M1.3 registration** — Devin shares the Codex sources and has its own identity in the six [schemas](../governance/schemas). Nullability, the [historical migration allowlist](../cli/migration.py#L100) and the two restricted pack lists are unchanged. Guided setup names Devin explicitly.
 - [x] **M1.2 documentation** — the [Grok Build desktop guide](../docs/GUIDED_SETUP.md#grok-build-desktop), README, command reference, pack guide and delivery table cover the shortcut, unverified Terminal UI, independent CI, credentials, human approvals, pack restrictions and duplicate skills.
@@ -181,10 +181,27 @@ After the [documentation update](https://github.com/Accelerated-Innovation/gover
 
 The installed 0.29.0 wheel passed 111 onboarding and instruction tests, the README examples, direct and guided installs of both presets for all five agents, setup in new and existing projects, the Windows path budget, synthetic validation, migration and rollback. The source self-hosting smoke compared 25 paths against `3107b53`. Independent architecture and protected-caller evidence remain unmeasured.
 
-**Connected discovery trial.** A private disposable repository holds only the generated 263-file root sample. Live results are pending. To reproduce, install the candidate wheel in an isolated environment and run `python -I scripts/agent_discovery.py --devin`. This creates local samples only. Both passed `pack verify` with ten skill directories each, including the manual probe. Use a separate, approved disposable repository. Disable Autoapprover and restrict access to that repository alone.
+### Connected Devin discovery
 
-1. Put just the contents of `devin/orders` at the repository root. In a new session, check the skill picker before asking Devin to read anything. Repeat the [nested rule prompts](#discovery-trials). Confirm the probe stays idle and then explicitly invoke `@skills:govkit-discovery-probe`. Expect `oak`.
-2. In a clean trial use only the contents of `devin-component`, with the project under `apps/api`. Check the picker and trace again. Invoke the same probe and expect `birch`. A root result here could indicate stale discovery. A direct file read does not establish skill invocation.
+**31 December 2026.** Four fresh Devin web Agent sessions on Ubuntu tested the native `devin` install. The private disposable repository contained only generated sample files. Both local layouts passed `pack verify` with ten skill directories each, including a manual probe with `triggers: ["user"]`. No Devin commits or pull requests were made.
+
+| Installed project | Native edit of `api/discovery.txt` | Native edit of `services/discovery.txt` | Explicit probe in the API session |
+|---|---|---|---|
+| Repository root | `cedar` + `amber` | `cedar` + `indigo` | `oak` |
+| Only `apps/api` | `cedar` + `amber` | `cedar` + `indigo` | `birch` |
+
+Each native edit showed the project's `AGENTS.md` and the matching nested rule in the trace. Both component sessions initially reported no separate file viewer. In the component API session, a single-file Python edit produced no injected rule events or marker words. After the probe, a native edit reversing that same change loaded both rules. The services retry used a native edit with the known original line. Check the trace and read missing instructions before scripted edits.
+
+The picker offered no GovKit match in either layout. Typing `@skills:govkit-discovery-probe` directly produced `User invoked skill: govkit-discovery-probe` and the layout-specific reply in both sessions. No direct reads of the skill were requested or observed. The probe stayed idle during unprompted edits. This verifies explicit invocation in these two samples. Delivery skills, duplicate-name resolution and general trigger enforcement remain unproven.
+
+After updating the discovery guidance, 277 focused tests passed. The rebuilt wheel generated and verified both samples again. A disposable component setup passed preview without writes, installation, repeat installation and removal with the reviewed preview digest.
+
+#### Reproduce the connected trial
+
+1. Install the candidate wheel in an isolated environment and run `python -I scripts/agent_discovery.py --devin`. This creates local samples only. Restrict the GitHub App to the approved disposable repository, verify the saved selection and keep Autoapprover disabled.
+2. Publish only the contents of `devin/orders`, including hidden files. Check the picker before any reads. Use the [nested rule prompts](#discovery-trials) in separate fresh sessions, one per folder. Keep marker words out of prompts. If a viewer is unavailable, request a native edit with the known original line. Record scripted edits separately.
+3. In the API session, type the full probe command and request native invocation only. Disallow direct reads, searches and shell commands. Check the invocation event and reply.
+4. Replace the root sample with only the contents of `devin-component`. Repeat in fresh sessions with both target paths prefixed by `apps/api/`. Verify the probe returns `birch` so a stale root copy cannot pass.
 
 ## M1.4 — Verify and decide on release
 
@@ -194,7 +211,7 @@ Run the shared checks for each enabled agent before release. Run the combined fi
 - [ ] **Guidance and lifecycle.** For both new agents assert root and nested `AGENTS.md`, `.agents/skills/`, correct invocation, no `$govkit-` command and no instructions addressing Codex. Test explicit profile/pack installation, reapply, upgrade, calibration, edited-file protection, setup-only removal and full removal.
 - [ ] **Refusals.** Reject new-agent `apply` without a preset, legacy `--detect` and any `--level` combination before prompts or writes. Test that `pack apply` refuses `loop-engineering`, names the pack and agent, and leaves the tree unchanged. Preserve the [architecture pack allowlist](../extensions/skill-oriented-agent-architecture/manifest.yaml#L51) and explain the `--agent-architecture` limitation. Test alias rejection in stored records.
 - [ ] **Delivery checks.** Run focused tests first, then `./full_test` and the [clean-wheel checks](../.github/workflows/test.yml). Record the build, commands, results and outstanding failures.
-- [ ] **Live verification.** Repeat the discovery trial with each native ID in a fresh project. Run preflight, spec planning and implementation planning on a feature. Verify that a manual skill waits for an explicit request. Record the Grok Cloud Agent, Terminal UI and duplicate-folder observations separately. Record Devin component discovery.
+- [ ] **Live verification.** Repeat Grok Build discovery with its native ID. Use fresh projects for both agents. Run preflight, spec planning and implementation planning on a feature. Verify that a manual skill waits for an explicit request. Record the Grok Cloud Agent, Terminal UI and duplicate-folder observations separately. For Devin, compare the active rules with the [connected discovery results](#connected-devin-discovery) before scripted edits.
 - [ ] **Governance control.** Use the [measured preset fixture](../tests/test_preset_loop.py#L149) and [change conformance guide](../docs/CHANGE_CONFORMANCE.md). Supply a trusted policy checkout, measured architecture contract, a scoped request, a fixed base and current test evidence. Establish `done` (0), weaken one scenario, refresh the evidence and repeat the same command.
 
 ```sh
@@ -207,7 +224,7 @@ Require `escalate` (3) with `definition-changed` or the applicable tagged-baseli
 | Agent | Build and automated results | Live session and control evidence | Release decision |
 |---|---|---|---|
 | Grok Build desktop | [M1.2 checks](#m12-verification) | Native desktop pilot and control pending | Pending |
-| Devin | [M1.3 checks](#m13-verification) | Connected discovery, feature pilot and control pending | Pending |
+| Devin | [M1.3 checks](#m13-verification) | [Discovery recorded](#connected-devin-discovery) · Feature pilot and control pending | Pending |
 
 For each release decision, record the date, tested versions, links to results and remaining limitations. A passing install alone cannot establish live support. Hold only the affected agent if its pilot fails. Close Milestone 1 when both agents pass their release checks and the combined regression run passes, or record an explicit scope change in the decision log.
 
@@ -218,4 +235,4 @@ For each release decision, record the date, tested versions, links to results an
 | 2026-12-31 | Introduce the shared architecture in its own PR first. | Verify compatibility before expanding the agent list. |
 | 2026-12-31 | Limit the new agents to guided setup, presets and profile/pack paths. | Level-based installation is being deprecated. |
 | 2026-12-31 | Isolate legacy asset selection now. Move its replacement and migration finalization to Milestone 2. | Preserve current presets and keep the agent enhancements independently deliverable. |
-| 2026-12-31 | Run the first Devin checks with sample attachments. Keep the connected-repository check open. | The approved trial excluded GitHub access. M1.1 can proceed independently of vendor discovery. |
+| 2026-12-31 | Run the first Devin checks with sample attachments. Keep the connected-repository check open. | The initial approval excluded GitHub access. M1.1 can proceed independently of vendor discovery. |

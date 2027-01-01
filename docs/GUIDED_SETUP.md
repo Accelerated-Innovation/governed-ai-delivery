@@ -113,8 +113,10 @@ review [migration and rollback](LEGACY_MIGRATION.md) under its original agent.
 
 For guided setup, run `govkit setup --agent devin`. Make the reviewed files
 available in a [connected repository](https://docs.devin.ai/integrations/gh).
-Check the [skill picker](https://docs.devin.ai/product-guides/skills) for
-`@skills:govkit-setup` in a fresh session. If it is missing, use the CLI directly.
+In a fresh session, select that repository and type `@skills:govkit-setup`
+even if the [skill picker](https://docs.devin.ai/product-guides/skills) has no match.
+Look for `User invoked skill: govkit-setup` in the activity trace. If you cannot
+confirm invocation, use the CLI directly.
 For example, review the FastAPI preview before applying the same choices.
 
 ```bash
@@ -127,13 +129,18 @@ Use `--preset genai` for GenAI delivery on supported project types. Omit
 `--level` and `--agent-architecture`. The `skill-oriented-agent-architecture`
 and `loop-engineering` packs exclude Devin. Check eligibility with `govkit pack list`.
 
-**Check discovery before use.** The [attachment trial](../plans/MILESTONE_1_DEVIN_GROK_BUILD_PLAN.md#discovery-trials)
-showed a root instruction, but no selectable skills. Check the root and nested
-[rule files](https://docs.devin.ai/onboard-devin/agents-md) and confirm which
-`@skills:govkit-spec-planning` entry runs. For a component installed with
-`--target apps/api`, inspect `apps/api/.agents/skills/`. Live discovery there
-remains unverified. GovKit tests fresh generated rules against a 16 KiB budget
-per file. Review longer team files and shared context limits separately.
+**Check discovery before use.** In the [connected trial](../plans/MILESTONE_1_DEVIN_GROK_BUILD_PLAN.md#connected-devin-discovery),
+Devin invoked a manual test skill by name both at the repository root and
+with only `apps/api/.agents/skills/` installed. The picker showed neither copy.
+Verify each delivery skill in your project, especially if several components
+share a skill name.
+
+Check the activity trace for the project and nested [rules](https://docs.devin.ai/onboard-devin/agents-md)
+that apply to the target file. Native edits loaded both in the trial. A Python
+edit showed neither. Before scripted changes, have Devin read any missing
+`AGENTS.md` files and confirm the applicable instructions. GovKit tests fresh
+generated rules against a 16 KiB budget per file. Review longer team files and
+shared context limits separately.
 
 **Keep approval independent.** Require GovKit checks in CI before merging.
 A Devin completion report cannot establish that the checks passed. Give Devin

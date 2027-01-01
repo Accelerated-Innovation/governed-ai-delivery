@@ -84,10 +84,13 @@ def test_guided_component_install_and_feature_hints(tmp_path):
     (root / "src/orders/__init__.py").touch()
     setup = ("setup", "--agent", "devin")
     before = snapshot(tmp_path)
-    run(root, *setup, "--preview")
+    preview = run(root, *setup, "--preview")
     assert snapshot(tmp_path) == before
     run(root, *setup)
     guide = (root / SKILLS / "govkit-setup/SKILL.md").read_text()
+    for text in (preview, guide):
+        assert "@skills:" in text and "picker" in text
+        assert "AGENTS.md" in text and "scripted edits" in text
     assert "Devin" in guide and "codex" not in guide.lower()
     assert "--agent devin" in guide and "agent: devin" in guide
     assert "/govkit-specs:govkit-feature-create" in guide
