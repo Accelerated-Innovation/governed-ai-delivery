@@ -8,15 +8,15 @@
 
 ## Current state
 
-The shared registry and Grok Build desktop changes merged in [#388](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/388) and [#389](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/389). **M1.3 implemented.** Devin now uses the shared sources with its own identity, skill commands and invocation policy. Review [PR #390](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/390) and CI. The [connected Devin trial](#connected-devin-discovery) verified nested rules on native edits and explicit probe invocation in both layouts. Check rule loading separately for scripted edits. Keep [#385](https://github.com/Accelerated-Innovation/governed-ai-delivery/issues/385) open through the M1.4 release checks.
+**M1.4 in progress.** The registry and both agent integrations merged in [#388](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/388), [#389](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/389) and [#390](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/390). Run the [release checks](#m14--verify-and-decide-on-release) from `58f3c50`. Keep [#385](https://github.com/Accelerated-Innovation/governed-ai-delivery/issues/385) and [#386](https://github.com/Accelerated-Innovation/governed-ai-delivery/issues/386) open until each agent has a release decision.
 
 | ID | Deliverable | Status | Evidence |
 |---|---|---|---|
 | M1.0 | Compatibility baseline and discovery trials | Complete | [62aec13](https://github.com/Accelerated-Innovation/governed-ai-delivery/commit/62aec13) · [Compatibility tests](../tests/test_agent_compatibility.py) · [Initial trials](#discovery-trials) · [Connected trial](#connected-devin-discovery) |
 | M1.1 | Shared architecture in a standalone PR | [PR #388](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/388) merged | [Implementation and test evidence](#m11-verification) |
 | M1.2 | Grok Build desktop and `--agent cursor` alias, #386 | [PR #389](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/389) merged | [Verification](#m12-verification) · [Registration](https://github.com/Accelerated-Innovation/governed-ai-delivery/commit/7ca8160) · 610 focused checks passed, including alias equality, setup, pack eligibility, invocation policy, receipts and removal. |
-| M1.3 | Devin, #385 | [PR #390](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/390) in review | [Registration](https://github.com/Accelerated-Innovation/governed-ai-delivery/commit/6775f3a) · [M1.3 verification](#m13-verification) |
-| M1.4 | Five-agent verification and independent release decisions | Planned | Pending |
+| M1.3 | Devin, #385 | [PR #390](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/390) merged | [Registration](https://github.com/Accelerated-Innovation/governed-ai-delivery/commit/6775f3a) · [M1.3 verification](#m13-verification) |
+| M1.4 | Five-agent verification and independent release decisions | [In progress](https://github.com/Accelerated-Innovation/governed-ai-delivery/pulls?q=head%3Afeat%2Fm1-4-verification) | [M1.4 verification](#m14-verification) |
 
 Update this table and the checkboxes in the same change as each increment. Link the PR or commit, record tests and results, and leave a concrete next action. Record changes to scope in the [decision log](#decision-log) before implementing them. Keep issue and PR summaries linked here. Use the review for findings and the roadmap for later work.
 
@@ -207,9 +207,9 @@ After updating the discovery guidance, 277 focused tests passed. The rebuilt whe
 
 Run the shared checks for each enabled agent before release. Run the combined five-agent matrix to close the milestone. Record unavailable observations as unknown.
 
-- [ ] **Install matrix.** Extend [wheel setup tests](../tests/wheel_setup_smoke.py) and [invocation tests](../tests/test_skill_invocation.py). Cover all five agents × both presets × direct and guided installation for FastAPI on GitHub CI. Verify preview writes nothing, install exits 0, `pack verify` passes, native files exist and profile, resolution, lock and receipt agree. Include UI, data, Azure and nested service samples.
-- [ ] **Guidance and lifecycle.** For both new agents assert root and nested `AGENTS.md`, `.agents/skills/`, correct invocation, no `$govkit-` command and no instructions addressing Codex. Test explicit profile/pack installation, reapply, upgrade, calibration, edited-file protection, setup-only removal and full removal.
-- [ ] **Refusals.** Reject new-agent `apply` without a preset, legacy `--detect` and any `--level` combination before prompts or writes. Test that `pack apply` refuses `loop-engineering`, names the pack and agent, and leaves the tree unchanged. Preserve the [architecture pack allowlist](../extensions/skill-oriented-agent-architecture/manifest.yaml#L51) and explain the `--agent-architecture` limitation. Test alias rejection in stored records.
+- [x] **Install matrix.** Extend [wheel setup tests](../tests/wheel_setup_smoke.py) and [invocation tests](../tests/test_skill_invocation.py). Cover all five agents × both presets × direct and guided installation for FastAPI on GitHub CI. Verify preview writes nothing, install exits 0, `pack verify` passes, native files exist and profile, resolution, lock and receipt agree. Include UI, data, Azure and nested service samples.
+- [x] **Guidance and lifecycle.** For both new agents assert root and nested `AGENTS.md`, `.agents/skills/`, correct invocation, no `$govkit-` command and no instructions addressing Codex. Test explicit profile/pack installation, reapply, upgrade, calibration, edited-file protection, setup-only removal and full removal.
+- [x] **Refusals.** Reject new-agent `apply` without a preset, legacy `--detect` and any `--level` combination before prompts or writes. Test that `pack apply` refuses `loop-engineering`, names the pack and agent, and leaves the tree unchanged. Preserve the [architecture pack allowlist](../extensions/skill-oriented-agent-architecture/manifest.yaml#L51) and explain the `--agent-architecture` limitation. Test alias rejection in stored records.
 - [ ] **Delivery checks.** Run focused tests first, then `./full_test` and the [clean-wheel checks](../.github/workflows/test.yml). Record the build, commands, results and outstanding failures.
 - [ ] **Live verification.** Repeat Grok Build discovery with its native ID. Use fresh projects for both agents. Run preflight, spec planning and implementation planning on a feature. Verify that a manual skill waits for an explicit request. Record the Grok Cloud Agent, Terminal UI and duplicate-folder observations separately. For Devin, compare the active rules with the [connected discovery results](#connected-devin-discovery) before scripted edits.
 - [ ] **Governance control.** Use the [measured preset fixture](../tests/test_preset_loop.py#L149) and [change conformance guide](../docs/CHANGE_CONFORMANCE.md). Supply a trusted policy checkout, measured architecture contract, a scoped request, a fixed base and current test evidence. Establish `done` (0), weaken one scenario, refresh the evidence and repeat the same command.
@@ -227,6 +227,14 @@ Require `escalate` (3) with `definition-changed` or the applicable tagged-baseli
 | Devin | [M1.3 checks](#m13-verification) | [Discovery recorded](#connected-devin-discovery) · Feature pilot and control pending | Pending |
 
 For each release decision, record the date, tested versions, links to results and remaining limitations. A passing install alone cannot establish live support. Hold only the affected agent if its pilot fails. Close Milestone 1 when both agents pass their release checks and the combined regression run passes, or record an explicit scope change in the decision log.
+
+### M1.4 verification
+
+**1 January 2027, installed wheel 0.29.0, Python 3.12.14.** The [setup matrix](../tests/wheel_setup_smoke.py) passed all 20 FastAPI installs and ten explicit-profile setups across new and existing projects. Each preset install checks native files, profile and lock digests, accepted agent identity and preservation of prior files. Claude Code and Copilot install namespaced rules. The other three use `AGENTS.md`. The frozen compatibility capture, 111 installed onboarding and instruction tests, Windows path budget and README examples passed.
+
+The [pack matrix](../tests/wheel_pack_smoke.py) passed 59 installs and six expected refusals across 13 packs. The [removal matrix](../tests/wheel_unapply_smoke.py) passed standalone removal, 40 upgrade and removal cases, and protection for four 0.27.0 installs. The 556 focused tests covered UI, data, Azure, nested services, calibration, edited skills and managed blocks, invocation metadata and early refusals. The [alias test](../tests/test_grok_build.py) substitutes `cursor` into four otherwise valid records and checks that each schema rejects it.
+
+Next run the paired governance control, the live planning pilots and the full regression suite.
 
 ## Decision log
 

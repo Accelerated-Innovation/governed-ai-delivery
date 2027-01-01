@@ -12,7 +12,8 @@ import yaml
 
 from cli import setup_skill
 from cli.agent_layout import AGENT_LAYOUTS, AGENTS
-from cli.installation import RECEIPT, read_receipt
+from cli.installation import LOCK, RECEIPT, read_receipt
+from cli.schema_validation import content_digest
 
 receipt = Path(RECEIPT)
 
@@ -143,23 +144,33 @@ def exercise_preset(workspace, agent, preset):
         after = snapshot(target)
         assert all(after[p] == before[p] for p in before if p != receipt)
         history = read_receipt(after[receipt][0])
-        assert history["lock_digest"] and history["profile_digest"]
+        assert history["lock_digest"] == content_digest(after[Path(LOCK)][0])
         assert (skill.as_posix() in history["files"]) == (target == guided)
         assert (target / "features").is_dir()
         assert (target / "GOVKIT_SETUP_REVIEW.md").is_file()
         assert not (target / ".govkit/marker.json").exists()
-        lock = json.loads((target / ".govkit/pack-lock.json").read_bytes())
+        lock = json.loads(after[Path(LOCK)][0])
         profile = yaml.safe_load((target / ".govkit/profile.yaml").read_text())
         resolution = json.loads((target / ".govkit/resolution.json").read_bytes())
         assert history["agents"] == [agent]
         assert profile["integrations"]["agent"] == lock["agent"] == agent
         assert resolution["profile"] == lock["profile"] == profile
+        assert history["profile_digest"] == resolution["profile_digest"] == lock["profile_digest"]
+        layout = AGENT_LAYOUTS[agent]
+        # Claude Code and Copilot use namespaced rules to preserve team instructions.
+        if layout.rules_dir:
+            assert any((target / layout.rules_dir / "govkit").glob("governance*.md"))
+        else:
+            assert (target / layout.instruction_file).is_file()
+        planning = target / layout.skills_dir / "govkit-spec-planning/SKILL.md"
+        assert planning.is_file()
         if agent in {"devin", "grok-build"}:
             rules = (target / "AGENTS.md").read_text()
             prefix = "@skills:" if agent == "devin" else "/"
-            assert f"{prefix}govkit-spec-planning" in rules and "Codex" not in rules
-            assert (target / "services/AGENTS.md").is_file()
-            assert (target / skill.parent.parent / "govkit-spec-planning/SKILL.md").is_file()
+            assert f"{prefix}govkit-spec-planning" in rules
+            for path in (target / "AGENTS.md", target / "services/AGENTS.md", planning):
+                text = path.read_text(encoding="utf-8")
+                assert "$govkit-" not in text and "Codex" not in text, path
         assert ("llm-application" in {p["id"] for p in lock["packs"]}) == (preset == "genai")
     assert {p: data for p, (data, _) in snapshot(guided).items() if p not in (skill, receipt)} == {
         p: content for p, (content, _) in snapshot(direct).items() if p != receipt
