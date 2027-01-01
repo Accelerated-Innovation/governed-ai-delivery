@@ -25,7 +25,13 @@ from .agent_layout import AGENT_LAYOUTS
 from .fs import stage_bytes
 from .headers import GOVKIT_BLOCK_BEGIN, GOVKIT_BLOCK_END
 from .marker import TYPE_AREA
-from .native_skills import SKILL_RENDERING, render_native_skill, skill_aliases
+from .native_skills import (
+    SKILL_RENDERING,
+    render_native_skill,
+    rendering_for,
+    skill_aliases,
+    supports_rendering,
+)
 from .pack_loading import PackError, load_pack, safe_relative
 from .pack_models import PackDecision, PackResolution, PackSnapshot
 from .pack_resolution import resolve_packs
@@ -293,6 +299,8 @@ def _resources(
     }
     if any(p.renderer for p in resolution.packs):
         lock["asset_rendering"] = RENDERER
+    if native_skills and not supports_rendering(agent, skill_rendering):
+        raise PackError(f"Unsupported skill rendering for {agent}: {skill_rendering}")
     if native_skills and skill_rendering:
         lock["skill_rendering"] = skill_rendering
     if left:
@@ -511,7 +519,11 @@ def preview_install(
                 raise PackError(f"Review removal of required checks: {', '.join(sorted(lost))}")
         left = _left(target, profile, resolution, old)
         proposed, owners, lock = _resources(
-            profile, resolution, left=left, retained=_retained_native(target, profile)
+            profile,
+            resolution,
+            skill_rendering=rendering_for(profile.repository.integrations.agent),
+            left=left,
+            retained=_retained_native(target, profile),
         )
         operations = []
         for relative in sorted(old.keys() | proposed.keys()):
@@ -581,7 +593,7 @@ def preview_install(
             catalog,
             resolution,
             tuple(operations),
-            installation.preview_history(target),
+            installation.preview_history(target, profile.repository.integrations.agent),
             _notices(profile, resolution, left),
         )
     except (OSError, DocumentError) as exc:

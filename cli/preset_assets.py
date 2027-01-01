@@ -12,12 +12,10 @@ from pathlib import Path, PurePosixPath
 
 from . import paths
 from .agent_layout import AGENT_LAYOUTS
-from .cmd_init import _default_starter_type, _resolve_starter_dir
-from .compat import UI_TYPES
-from .manifest import load_manifest, resolve_variant_files
-from .overlay import apply_rule_overrides, list_overlays
+from .native_skills import render_rule
 from .pack_loading import PackError, contained_file, load_pack, safe_relative
 from .pack_models import PackSnapshot
+from .preset_bundle import DELIVERY, MODEL, preset_bundle, tree
 from .profiles import ProjectProfile
 from .rule_templating import expand_rule_template
 from .schema_validation import canonical_json, parse_document
@@ -25,32 +23,7 @@ from .skill_context import _DEFAULT_PII_KEYWORDS, build_skill_context_from_facts
 from .skill_templating import expand_pii_keywords
 
 RENDERER = "preset-v1"
-_AGENT = "agent-governance"
-_DELIVERY = "delivery-assurance"
-_MODEL = "genai-operations"
 _PDG = "pdg-integration"
-_PLANNING = {
-    "govkit-architecture-preflight",
-    "govkit-spec-planning",
-    "govkit-implementation-plan",
-    "govkit-ui-architecture-preflight",
-    "govkit-ui-spec-planning",
-    "govkit-ui-implementation-plan",
-}
-
-
-def _tree(root: Path, folder: str):
-    directory = root / safe_relative(folder.rstrip("/"))
-    if not directory.is_dir() or directory.is_symlink():
-        raise PackError(f"Missing or unsafe bundled directory: {folder}")
-    for path in sorted(directory.rglob("*")):
-        if path.is_symlink():
-            raise PackError(f"Symlink in bundled directory: {folder}")
-        if path.is_file() and "__pycache__" not in path.parts and path.name != ".DS_Store":
-            yield (
-                path.relative_to(directory).as_posix(),
-                contained_file(root, path.relative_to(root).as_posix()).read_bytes(),
-            )
 
 
 def _profile_guidance(data: bytes) -> bytes:
@@ -102,7 +75,7 @@ class _Projection:
         self.manifest.setdefault("skills", []).append(
             {"path": folder, "install_as": name, "project_types": [kind]}
         )
-        for suffix, data in _tree(root, src):
+        for suffix, data in tree(root, src):
             self.payload[f"{folder}/{suffix}"] = (
                 _profile_guidance(data) if suffix == "SKILL.md" else data
             )
@@ -112,70 +85,33 @@ class _Projection:
         return load_pack(self.root, source_kind="bundled", _payload=self.payload)
 
 
-def _agent_files(agent, files, overlay, target):
-    from .install_common import resolve_path_scoped_dests
-
-    files = apply_rule_overrides(files, overlay, agent)
-    if target is not None:
-        files = resolve_path_scoped_dests(files, target)
-    for entry in files:
-        root = Path(entry.get("src_root", paths.AGENTS_DIR / agent))
-        dest, src = entry["dest"], entry["src"]
-        if dest.startswith(AGENT_LAYOUTS[agent].skills_dir + "/"):
-            name = PurePosixPath(dest).name
-            if name not in _PLANNING:
-                yield dest, (root, src, name)
-        elif dest.endswith("/"):
-            for suffix, data in _tree(root, src):
-                yield dest + suffix, data
-        else:
-            yield dest, contained_file(root, src).read_bytes()
-
-
 def _delivery_assets(groups, context, target, layers, keywords):
-    """Union the base and model selections, including the two legacy replacement gaps."""
+    """Bind the selected distribution assets to the accepted profile."""
     agent, kind, ci = context.agent, context.project_type, context.ci
     if agent not in AGENT_LAYOUTS or ci not in ("github", "azure"):
         raise PackError("Preset resources require a supported agent and CI provider")
-    overlay = next((s for s in list_overlays() if s.id == context.stack), None)
-    if kind in UI_TYPES:
-        if context.stack is not None:
-            raise PackError("Standalone UIs cannot select a stack")
-    elif not overlay or kind not in overlay.supported_types:
-        raise PackError(f"Choose a compatible stack for {kind}")
-    manifest = load_manifest(agent)
-    options = {"type": kind, "ci": ci}
-    if overlay:
-        options["stack"] = overlay.id
-    levels = ("4", "5") if _MODEL in groups else ("4",)
-    selected = {}
-    gates = set()
-    for level in levels:
-        files, _, governed = resolve_variant_files(manifest, {**options, "level": level})
-        for dest, content in _agent_files(agent, files, overlay, target):
-            if dest not in selected or content != selected[dest][1]:
-                selected[dest] = (_MODEL if level == "5" else _AGENT, content)
-        owner = _MODEL if level == "5" else _DELIVERY
-        for path in governed:
-            if path.startswith("ci/") and path not in gates:
-                gates.add(path)
-                if owner in groups:
-                    _template(groups[owner], path)
-        starter = _resolve_starter_dir(_default_starter_type(kind), level)
-        if owner in groups and (level == "4" or starter.name.endswith("_l5")):
-            for suffix, data in _tree(paths.REPO_ROOT / "features", starter.name):
-                groups[owner].add(f"features/{starter.name}/{suffix}", data)
-    for dest, (owner, content) in selected.items():
+    selected = preset_bundle(agent).select(
+        kind, ci, context.stack, model=MODEL in groups, target=target
+    )
+    for path, owner in selected.gates.items():
+        if owner in groups:
+            _template(groups[owner], path)
+    for name, owner in selected.starters.items():
+        if owner in groups:
+            for suffix, data in tree(paths.REPO_ROOT / "features", name):
+                groups[owner].add(f"features/{name}/{suffix}", data)
+    for dest, (owner, content) in selected.files.items():
         if owner not in groups:
             continue
         if isinstance(content, tuple):
             groups[owner].skill(*content, kind)
         else:
-            text = expand_rule_template(_profile_guidance(content).decode("utf-8"), layers)
+            text = render_rule(_profile_guidance(content).decode("utf-8"), agent)
+            text = expand_rule_template(text, layers)
             groups[owner].add("rules/" + dest, expand_pii_keywords(text, keywords).encode())
-    if _DELIVERY in groups:
+    if DELIVERY in groups:
         policy = "governance/approval_policy.yaml"
-        groups[_DELIVERY].add(
+        groups[DELIVERY].add(
             policy, contained_file(paths.REPO_ROOT, policy).read_bytes(), project=True
         )
 
@@ -229,13 +165,13 @@ def bind_catalog(
             _template(groups[_PDG], f"ci/{context.ci}/{name}.yml")
 
     pins = {p["id"]: p["version"] for p in doc.get("packs", [])}
-    use_optional = pins.get("llm-evaluation", "1.1.0" if _MODEL in groups else None) == "1.1.0"
+    use_optional = pins.get("llm-evaluation", "1.1.0" if MODEL in groups else None) == "1.1.0"
     result = []
     for pack in catalog:
         if pack.asset_set and pack.id in groups:
             pack = groups[pack.id].compile()
         elif (
-            _DELIVERY in groups
+            DELIVERY in groups
             and pack.id == "gherkin-delivery"
             and pack.root == paths.EXTENSION_PACKS_DIR / pack.id
         ):
@@ -272,7 +208,10 @@ def rendered_rules(pack, agent):
         if agent not in AGENT_LAYOUTS:
             raise PackError("Native rules require a supported agent")
         dest = safe_relative(item.path.removeprefix("rules/"))
-        if agent == "codex" and PurePosixPath(dest).name == "AGENTS.md":
+        if (
+            AGENT_LAYOUTS[agent].instruction_file == "AGENTS.md"
+            and PurePosixPath(dest).name == "AGENTS.md"
+        ):
             if any(part.startswith(".") for part in dest.split("/")):
                 raise PackError(f"Invalid managed block destination: {dest}")
             yield dest, upsert_govkit_block(None, item.content.decode("utf-8")).encode()

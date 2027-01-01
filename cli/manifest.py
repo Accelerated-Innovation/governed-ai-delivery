@@ -19,20 +19,37 @@ import json
 import sys
 
 from . import paths
+from .agent_layout import AGENTS
 from .gate_legacy import expand_legacy_ci
 from .legacy_resolution import adapt_legacy_manifest, legacy_file_lists
 from .resolution import resolve_repository
 
 
-def load_manifest(agent: str) -> dict:
-    manifest_path = paths.AGENTS_DIR / agent / "manifest.json"
-    if not manifest_path.exists():
-        print(f"Error: no agent '{agent}' found. Run 'govkit list' to see available agents.")
-        sys.exit(1)
+def read_manifest(agent: str) -> dict:
+    """Read a descriptor without choosing an installation workflow."""
+    path = paths.AGENTS_DIR / agent / "manifest.json"
     try:
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as e:
-        print(f"Error: invalid JSON in {manifest_path}: {e}")
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError as exc:
+        raise ValueError(
+            f"no agent '{agent}' found. Run 'govkit list' to see available agents."
+        ) from exc
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"invalid JSON in {path}: {exc}") from exc
+    if not isinstance(document, dict):
+        raise ValueError(f"invalid agent manifest in {path}")
+    return document
+
+
+def load_manifest(agent: str) -> dict:
+    """Legacy commands accept inline variants and custom flat manifests only."""
+    try:
+        manifest = read_manifest(agent)
+        spec = AGENTS.get(agent)
+        if "preset_source" in manifest or (spec and spec.preset_source):
+            raise ValueError(f"Agent '{agent}' requires --preset spec-driven or --preset genai.")
+    except (ValueError, OSError) as exc:
+        print(f"Error: {exc}")
         sys.exit(1)
     # A manifest must name its agent and declare an install set in one of the
     # two supported formats: `variants` (the post-v0.6 variant format used by

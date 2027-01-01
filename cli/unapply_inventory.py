@@ -29,9 +29,6 @@ METADATA = {
     CONTEXT: "govkit",
     REVIEW: "govkit",
 }
-SETUP = {
-    f"{layout.skills_dir}/govkit-setup/SKILL.md": agent for agent, layout in AGENT_LAYOUTS.items()
-}
 LEGACY = (
     ".govkit.legacy.bak",
     ".govkit/marker.json",
@@ -51,6 +48,7 @@ class Inventory:
     lock: dict | None
     resources: dict[str, bytes]
     owners: dict[str, str]
+    setup: dict[str, set[str]]
 
     @property
     def files(self):
@@ -182,9 +180,14 @@ def inventory(view) -> Inventory:
             raise Unsafe(
                 RESOLUTION, "Recover the resolution matching the accepted profile."
             ) from exc
+    setup: dict[str, set[str]] = {}
+    for agent, layout in AGENT_LAYOUTS.items():
+        if layout.skills_dir:
+            path = f"{layout.skills_dir}/govkit-setup/SKILL.md"
+            setup.setdefault(path, set()).add(agent)
     if active:
         if not profile and (
-            active["capabilities"] or any(path not in SETUP for path in active["files"])
+            active["capabilities"] or any(path not in setup for path in active["files"])
         ):
             raise Unsafe(
                 RECEIPT, "Standalone setup cannot claim project files or profile metadata."
@@ -212,4 +215,4 @@ def inventory(view) -> Inventory:
             raise Unsafe(
                 RECEIPT, "Skipped skills disagree with the pack lock. Restore the receipt."
             )
-    return Inventory(active or retained, bool(retained), profile, lock, files, owners)
+    return Inventory(active or retained, bool(retained), profile, lock, files, owners, setup)

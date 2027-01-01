@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from . import paths, version
-from .agent_layout import AGENT_LAYOUTS
+from .agent_layout import AGENT_LAYOUTS, canonical_agent
 from .apply_preset import apply_preset
 from .compat import is_ui_type, validate_level_type
 from .install_common import (
@@ -32,7 +32,7 @@ if TYPE_CHECKING:
     from .detect import RepoProfile
 
 
-def _cmd_apply_detect_dry_run(target: Path, args: argparse.Namespace) -> None:
+def _cmd_apply_detect_dry_run(target: Path, args: argparse.Namespace, manifest: dict) -> None:
     """`govkit apply --detect`: print the inferred configuration and exit
     without writing anything to the target.
 
@@ -41,7 +41,6 @@ def _cmd_apply_detect_dry_run(target: Path, args: argparse.Namespace) -> None:
     govkit would do without committing to a write.
     """
     from .detect import build_profile, infer_stack
-    from .manifest import load_manifest
 
     profile = build_profile(target)
     inferred_stack, inferred_confidence = infer_stack(profile)
@@ -52,7 +51,6 @@ def _cmd_apply_detect_dry_run(target: Path, args: argparse.Namespace) -> None:
     # default here so the reported stack matches the reported type instead of a
     # hardcoded 'api'.
     cli_type = getattr(args, "type", None)
-    manifest = load_manifest(args.agent)
     default_type = manifest.get("options", {}).get("type", {}).get("default", "api")
     type_value = cli_type or default_type
     type_display = cli_type or f"{default_type} (default)"
@@ -198,17 +196,12 @@ def cmd_apply(args: argparse.Namespace) -> None:
         print(f"Error: target directory '{target}' does not exist.")
         sys.exit(1)
 
-    if not name and getattr(args, "detect", False):
-        _cmd_apply_detect_dry_run(target, args)
-        return
-
     if name and args.agent not in AGENT_LAYOUTS:
         print(f"Error: choose --agent from {', '.join(AGENT_LAYOUTS)}.", file=sys.stderr)
         sys.exit(2)
-    manifest = load_manifest(args.agent)
     if name:
         try:
-            apply_preset(target, args, manifest)
+            apply_preset(target, args)
         except (KeyboardInterrupt, EOFError):
             print("\nCancelled. No files written.", file=sys.stderr)
             sys.exit(1)
@@ -217,15 +210,21 @@ def cmd_apply(args: argparse.Namespace) -> None:
             sys.exit(1)
         return
 
-    # A new installation cannot overlap an interrupted removal or retained templates.
+    manifest = load_manifest(args.agent)
+
+    # Legacy writes never enter installation.begin(), so check the receipt here.
     from .installation import preview_history
     from .project_settings import has_profile_state, project_settings
 
     try:
-        preview_history(target)
+        preview_history(target, args.agent, require_valid=True)
     except (OSError, ValueError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         sys.exit(1)
+
+    if getattr(args, "detect", False):
+        _cmd_apply_detect_dry_run(target, args, manifest)
+        return
 
     # Preserve the ADR 0048 recovery message before attempting full replay.
     stop_on_unreadable_pack_lock(target)
@@ -281,7 +280,7 @@ def cmd_apply(args: argparse.Namespace) -> None:
 def register(subparsers) -> None:
     """Register the `apply` subcommand and its arguments."""
     p = subparsers.add_parser("apply", help="Apply an agent spec kit to a target project")
-    p.add_argument("--agent", required=True, help="Agent name (e.g. codex, claude-code, copilot)")
+    p.add_argument("--agent", required=True, type=canonical_agent, help="Agent name (e.g. codex, claude-code, copilot)")
     p.add_argument("--target", help=paths.TARGET_HELP + " (defaults to . with --preset)")
     bundle = p.add_mutually_exclusive_group()
     bundle.add_argument(

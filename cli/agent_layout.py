@@ -3,16 +3,13 @@
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
-"""Per-agent on-disk layout — the single owner of where each agent's files land.
+"""Register canonical agents, their path layouts and native invocation policies.
 
 Kernel leaf module (imports nothing internal, like cli/paths.py) so commands
 and domain modules depend on it inward without cycles.
 
-Boundary: agents/<agent>/manifest.json owns *what installs*. This table owns
-the derived facts commands need *after* install — where the instruction file
-and rules live, and how rule frontmatter scopes globs. Consumers: doctor
-(D001 glob resolution), calibrate + setup_review (review paths), and
-rule_templating (template expansion).
+Agents may reuse one immutable layout. Only the CLI accepts aliases.
+Consumers needing only paths and scoping use the AGENT_LAYOUTS view.
 
 Codex has no glob-scoped rules dir (placement of nested AGENTS.md files IS its
 rule scope), so its rules/glob fields are None — consumers skip on that rather
@@ -21,6 +18,7 @@ than dispatching on the agent name.
 
 from __future__ import annotations
 
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from typing import Literal
 
@@ -37,29 +35,89 @@ class AgentLayout:
     skills_dir: str | None = None
 
 
-AGENT_LAYOUTS: dict[str, AgentLayout] = {
-    "claude-code": AgentLayout(
-        instruction_file="CLAUDE.md",
-        rules_dir=".claude/rules",
-        rules_glob=".claude/rules/*.md",
-        frontmatter_glob_key="paths",
-        glob_value_shape="list",
-        skills_dir=".claude/skills",
+@dataclass(frozen=True)
+class Invocation:
+    """Native command spelling and manual-only metadata, independent of paths."""
+
+    display_name: str
+    prefix: str
+    manual: Literal["sidecar", "disable", "user"]
+    adapt_guidance: bool = False
+
+    def command(self, name: str) -> str:
+        return self.prefix + name
+
+    def manual_metadata(self) -> dict:
+        if self.manual == "user":
+            return {"triggers": ["user"]}
+        if self.manual == "disable":
+            return {"disable-model-invocation": True}
+        return {}
+
+
+@dataclass(frozen=True)
+class Agent:
+    layout: AgentLayout
+    invocation: Invocation
+    # Only preset-only agents reference another built-in agent's assets.
+    preset_source: str | None = None
+    aliases: tuple[str, ...] = ()
+
+
+# The keys alone are persisted. A shared layout never grants pack eligibility.
+AGENTS: dict[str, Agent] = {
+    "claude-code": Agent(
+        AgentLayout(
+            instruction_file="CLAUDE.md",
+            rules_dir=".claude/rules",
+            rules_glob=".claude/rules/*.md",
+            frontmatter_glob_key="paths",
+            glob_value_shape="list",
+            skills_dir=".claude/skills",
+        ),
+        Invocation("Claude Code", "/", "disable"),
     ),
-    "copilot": AgentLayout(
-        instruction_file=".github/copilot-instructions.md",
-        rules_dir=".github/instructions",
-        rules_glob=".github/instructions/*.instructions.md",
-        frontmatter_glob_key="applyTo",
-        glob_value_shape="comma-string",
-        skills_dir=".github/skills",
+    "copilot": Agent(
+        AgentLayout(
+            instruction_file=".github/copilot-instructions.md",
+            rules_dir=".github/instructions",
+            rules_glob=".github/instructions/*.instructions.md",
+            frontmatter_glob_key="applyTo",
+            glob_value_shape="comma-string",
+            skills_dir=".github/skills",
+        ),
+        Invocation("GitHub Copilot", "/", "disable"),
     ),
-    "codex": AgentLayout(
-        instruction_file="AGENTS.md",
-        rules_dir=None,
-        rules_glob=None,
-        frontmatter_glob_key=None,
-        glob_value_shape=None,
-        skills_dir=".agents/skills",
+    "codex": Agent(
+        AgentLayout(
+            instruction_file="AGENTS.md",
+            rules_dir=None,
+            rules_glob=None,
+            frontmatter_glob_key=None,
+            glob_value_shape=None,
+            skills_dir=".agents/skills",
+        ),
+        Invocation("Codex", "$", "sidecar"),
     ),
 }
+
+
+class _Layouts(Mapping[str, AgentLayout]):
+    """Read-only layout view of the registry for path consumers."""
+
+    def __getitem__(self, key: str) -> AgentLayout:
+        return AGENTS[key].layout
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(AGENTS)
+
+    def __len__(self) -> int:
+        return len(AGENTS)
+
+
+AGENT_LAYOUTS = _Layouts()
+
+
+def canonical_agent(value: str) -> str:
+    """Normalize only CLI input. Pass through custom legacy manifest names."""
+    return next((name for name, spec in AGENTS.items() if value in spec.aliases), value)

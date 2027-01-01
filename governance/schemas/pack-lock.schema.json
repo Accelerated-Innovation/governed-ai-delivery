@@ -12,8 +12,8 @@
     },
     "asset_rendering": { "const": "preset-v1" },
     "skill_rendering": {
-      "enum": ["install-as-v1", "install-as-v2", "install-as-v3"],
-      "description": "Native skill rendering contract. V3 maps explicit invocation policy and aliases native default prompts. V2 preserves reference-style link destinations; v1 replays original aliases. Absent locks replay byte-copy identities."
+      "enum": ["install-as-v1", "install-as-v2", "install-as-v3", "install-as-v4"],
+      "description": "Native skill rendering contract. V4 adapts commands and manual-only metadata for shared sources. V3 maps explicit invocation policy and aliases native default prompts. V2 preserves reference-style link destinations. V1 replays original aliases. Without this field, replay copies the original bytes."
     },
     "skills_left": {
       "type": "array",

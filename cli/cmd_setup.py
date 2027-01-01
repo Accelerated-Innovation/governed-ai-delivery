@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from . import paths
-from .agent_layout import AGENT_LAYOUTS
+from .agent_layout import AGENT_LAYOUTS, canonical_agent
 from .setup_skill import setup_skill
 
 
@@ -39,7 +39,7 @@ def register(subparsers) -> None:
                     "spec-driven installation, use govkit apply --preset spec-driven --agent AGENT. "
                     "Preview removal of the whole project installation with govkit unapply.",
     )
-    parser.add_argument("--agent", required=True, choices=sorted(AGENT_LAYOUTS))
+    parser.add_argument("--agent", required=True, type=canonical_agent, choices=sorted(AGENT_LAYOUTS))
     parser.add_argument("--target", default=".", help=paths.TARGET_HELP)
     parser.add_argument(
         "--preview", action="store_true", help="Show the destination without writing"

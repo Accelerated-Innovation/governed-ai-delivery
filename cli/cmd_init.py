@@ -11,29 +11,14 @@ import argparse
 import sys
 from pathlib import Path
 
-from . import paths
+from .agent_layout import AGENTS
 from .compat import validate_level_type
 from .fs import copy_entry
 from .marker import warn_legacy_deprecation
 from .project_settings import ProjectSettings, command_settings
-
-# The starter each marker options.type implies. The apply-time type choice is
-# recorded precisely so later commands need no re-specification; a data repo
-# defaulting its init prompt to backend contradicts that contract.
-_MARKER_TYPE_TO_STARTER = {
-    "api": "backend",
-    "cli": "cli",
-    "ui-react": "ui-react",
-    "ui-angular": "ui-angular",
-    "ui-nextjs": "ui-nextjs",
-    "data": "data",
-}
-
-
-def _default_starter_type(marker_type: str | None) -> str:
-    """The starter implied by the marker's options.type; backend when the
-    marker is absent or carries an unknown type."""
-    return _MARKER_TYPE_TO_STARTER.get(marker_type or "", "backend")
+from .starters import default_starter_type as _default_starter_type
+from .starters import resolve_starter_dir as _resolve_starter_dir
+from .starters import starter_dir_slug as _starter_dir_slug
 
 
 def _prompt_starter_type(default: str = "backend") -> str:
@@ -47,40 +32,6 @@ def _prompt_starter_type(default: str = "backend") -> str:
         print(f"Error: invalid choice '{answer}'. Must be one of: {', '.join(choices)}")
         sys.exit(1)
     return answer
-
-
-def _starter_dir_slug(starter_type: str) -> str:
-    """Map a starter_type to its bundled directory slug.
-
-    Most types map 1:1 (backend → starter_backend). The Vite React and Angular
-    variants share the framework-agnostic starter_ui template. Next.js has a
-    dedicated starter_ui_nextjs template because its server-first App Router
-    architecture and API boundary are intentionally different.
-    """
-    if starter_type in ("ui-react", "ui-angular"):
-        return "ui"
-    if starter_type == "ui-nextjs":
-        return "ui_nextjs"
-    return starter_type
-
-
-def _resolve_starter_dir(starter_type: str, level: str) -> Path:
-    """Select the level-appropriate starter directory from the bundled govkit templates.
-
-    L3 (Foundations) has no feature starter — `govkit init` is gated to L4+.
-    """
-    if level == "3":
-        raise ValueError(
-            "L3 (Governed AI Delivery — Foundations) has no feature starter. "
-            "Run 'govkit apply --level 4' first to enable the spec-driven feature workflow."
-        )
-    bundled = paths.REPO_ROOT / "features"
-    slug = _starter_dir_slug(starter_type)
-    if level == "5":
-        level_dir = bundled / f"starter_{slug}_l5"
-        if level_dir.exists():
-            return level_dir
-    return bundled / f"starter_{slug}"
 
 
 def _copy_pinned_starter(
@@ -208,10 +159,8 @@ def _next_skills(starter_type: str, model: bool) -> tuple[str, str]:
 
 def _skill_invocation(agent: str | None, skill: str, feature_name: str) -> str:
     """Render the agent's invocation syntax; an unknown agent is not guessed."""
-    if agent == "codex":
-        return f"${skill} {feature_name}"
-    if agent in ("claude-code", "copilot"):
-        return f"/{skill} {feature_name}"
+    if agent in AGENTS:
+        return f"{AGENTS[agent].invocation.command(skill)} {feature_name}"
     return f"the `{skill}` skill for {feature_name}"
 
 

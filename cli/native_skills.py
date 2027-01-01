@@ -2,8 +2,8 @@
 # Licensed under the Apache License, Version 2.0.
 """Render native SKILL.md identities without changing pack source/provenance.
 
-Versioned rendering contracts stay stable for offline lock replay. V3 carries
-explicit invocation policy and native prompt aliases; v1/v2 retain old bytes.
+V4 adapts native guidance for agents sharing another agent's sources. Older
+locks retain their original alias, prompt and invocation semantics.
 """
 
 from __future__ import annotations
@@ -13,7 +13,10 @@ from collections.abc import Iterable
 
 import yaml
 
+from .agent_layout import AGENTS, Invocation
+
 SKILL_RENDERING = "install-as-v3"
+_NATIVE_RENDERING = "install-as-v4"
 _FRONTMATTER = re.compile(r"\A---\r?\n(.*?)\r?\n---(?:\r?\n|\Z)", re.DOTALL)
 _IDENTIFIER = re.compile(r"[a-z0-9][a-z0-9-]*\Z")
 _REFERENCE_DESTINATION = re.compile(
@@ -50,22 +53,47 @@ def skill_aliases(skills: Iterable[tuple[str, bytes]]) -> dict[str, str]:
     return {name: next(iter(names)) for name, names in candidates.items() if len(names) == 1}
 
 
-def _references(text: str, aliases: dict[str, str]) -> str:
-    """Original v1 substitution, retained byte-for-byte for locked resources."""
+def rendering_for(agent: str | None) -> str:
+    spec = AGENTS.get(agent)
+    return _NATIVE_RENDERING if spec and spec.invocation.adapt_guidance else SKILL_RENDERING
+
+
+def supports_rendering(agent: str, rendering: str | None) -> bool:
+    """Original agents may replay unversioned and v1–v3 native skills."""
+    if AGENTS[agent].invocation.adapt_guidance:
+        return rendering == _NATIVE_RENDERING
+    return rendering in {None, "install-as-v1", "install-as-v2", SKILL_RENDERING}
+
+
+def _references(text: str, aliases: dict[str, str], invocation: Invocation | None = None) -> str:
+    """Keep the original substitution unless an invocation policy is supplied."""
     names = "|".join(re.escape(name) for name in sorted(aliases, key=len, reverse=True))
-    if not names:
+    if not names and invocation is None:
         return text
     # URLs and filesystem paths remain provenance/resource references. Only
     # standalone skill identifiers and native /name or $name invocations change.
-    pattern = re.compile(
-        r"(?P<protected>\]\([^\n)]*\)|(?:[a-zA-Z][a-zA-Z0-9+.-]*://|mailto:)[^\s<>]+)"
-        r"|(?<![\w./\\:@%#-])(?P<sigil>[/\$]?)(?P<name>" + names + r")(?![\w/\\-]|\.[\w])"
-    )
+    protected = r"(?P<protected>\]\([^\n)]*\)|(?:[a-zA-Z][a-zA-Z0-9+.-]*://|mailto:)[^\s<>]+)"
+    start, end = r"(?<![\w./\\:@%#-])", r"(?![\w/\\-]|\.[\w])"
+    commands = ""
+    if invocation:
+        # Cross-pack commands need not be present in this pack's alias table.
+        commands = (
+            "|" + start + r"[$/](?P<command>govkit-[a-z0-9][a-z0-9-]*"
+            r"|\{\{architecture_preflight_skill\}\})" + end
+        )
+    linked = "|" + start + r"(?P<sigil>[/\$]?)(?P<name>" + names + ")" + end if names else ""
+    pattern = re.compile(protected + linked + commands)
 
     def replace(match):
         if match["protected"]:
             return match[0]
+        if invocation and match["command"]:
+            return invocation.command(match["command"])
         name, sigil = match["name"], match["sigil"]
+        if invocation and name == "Codex":
+            return match[0] if sigil else invocation.display_name
+        if invocation and sigil:
+            return invocation.command(aliases[name])
         # A one-word name may also be ordinary prose. Require explicit native
         # invocation or code formatting for these references (e.g. `help`).
         if "-" not in name and not sigil:
@@ -77,7 +105,7 @@ def _references(text: str, aliases: dict[str, str]) -> str:
     return pattern.sub(replace, text)
 
 
-def _references_v2(text: str, aliases: dict[str, str]) -> str:
+def _references_v2(text: str, aliases: dict[str, str], invocation: Invocation | None = None) -> str:
     """Leave reference-definition destinations literal, including shown examples.
 
     This conservatively recognizes resource syntax in block containers without
@@ -88,11 +116,19 @@ def _references_v2(text: str, aliases: dict[str, str]) -> str:
     previous = 0
     for match in _REFERENCE_DESTINATION.finditer(text):
         start, end = match.span("destination")
-        parts.append(_references(text[previous:start], aliases))
+        parts.append(_references(text[previous:start], aliases, invocation))
         parts.append(text[start:end])
         previous = end
-    parts.append(_references(text[previous:], aliases))
+    parts.append(_references(text[previous:], aliases, invocation))
     return "".join(parts)
+
+
+def render_rule(text: str, agent: str) -> str:
+    """Specialize only first-party rule text before it enters the pinned pack."""
+    policy = AGENTS[agent].invocation
+    if not policy.adapt_guidance:
+        return text
+    return _references_v2(text, {"Codex": policy.display_name}, policy)
 
 
 def render_skill(
@@ -101,25 +137,22 @@ def render_skill(
     aliases: dict[str, str],
     *,
     rendering: str = SKILL_RENDERING,
-    explicit_only: bool = False,
+    manual_metadata: dict | None = None,
+    invocation: Invocation | None = None,
 ) -> bytes:
     """Render only native metadata/instructions; callers retain raw pinned bytes."""
     document = _document(content)
     if document is None:
         return content
-    references = {
-        "install-as-v1": _references,
-        "install-as-v2": _references_v2,
-        "install-as-v3": _references_v2,
-    }[rendering]
+    references = _references if rendering == "install-as-v1" else _references_v2
     text, match, metadata = document
     names = {**aliases, metadata["name"]: install_as}
     updated = {**metadata, "name": install_as}
-    if explicit_only and rendering == "install-as-v3":
-        updated["disable-model-invocation"] = True
+    if manual_metadata:
+        updated.update(manual_metadata)
     if isinstance(metadata.get("description"), str):
-        updated["description"] = references(metadata["description"], names)
-    body = references(text[match.end() :], names)
+        updated["description"] = references(metadata["description"], names, invocation)
+    body = references(text[match.end() :], names, invocation)
     if updated == metadata and body == text[match.end() :]:
         return content
     header = yaml.safe_dump(updated, allow_unicode=True, sort_keys=False).rstrip()
@@ -132,7 +165,7 @@ def render_native_skill(
     aliases: dict[str, str],
     agent: str,
     *,
-    rendering: str = SKILL_RENDERING,
+    rendering: str | None = None,
 ) -> dict[str, bytes]:
     """Render native entrypoints only; supporting files and pinned sources stay raw.
 
@@ -140,26 +173,30 @@ def render_native_skill(
     values. Older contracts ignore the sidecar entirely for exact lock replay.
     """
     output = dict(files)
+    rendering = rendering or rendering_for(agent)
+    policy = AGENTS[agent].invocation
+    invocation = policy if rendering == _NATIVE_RENDERING else None
     config_path = "agents/openai.yaml"
     config = None
-    if rendering == "install-as-v3" and config_path in files:
+    if rendering in {SKILL_RENDERING, _NATIVE_RENDERING} and config_path in files:
         try:
             config = yaml.safe_load(files[config_path].decode("utf-8"))
         except (UnicodeError, yaml.YAMLError):
             pass  # Preserve unrecognized historical metadata byte-for-byte.
-    policy = config.get("policy") if isinstance(config, dict) else None
-    explicit_only = isinstance(policy, dict) and policy.get("allow_implicit_invocation") is False
+    flags = config.get("policy") if isinstance(config, dict) else None
+    explicit_only = isinstance(flags, dict) and flags.get("allow_implicit_invocation") is False
     output["SKILL.md"] = render_skill(
         files["SKILL.md"],
         install_as,
         aliases,
         rendering=rendering,
-        explicit_only=explicit_only and agent in {"claude-code", "copilot"},
+        manual_metadata=policy.manual_metadata() if explicit_only else None,
+        invocation=invocation,
     )
     interface = config.get("interface") if isinstance(config, dict) else None
     if isinstance(interface, dict) and isinstance(interface.get("default_prompt"), str):
         names = {**aliases, **skill_aliases([(install_as, files["SKILL.md"])])}
-        prompt = _references_v2(interface["default_prompt"], names)
+        prompt = _references_v2(interface["default_prompt"], names, invocation)
         if prompt != interface["default_prompt"]:
             updated = {**config, "interface": {**interface, "default_prompt": prompt}}
             output[config_path] = yaml.safe_dump(

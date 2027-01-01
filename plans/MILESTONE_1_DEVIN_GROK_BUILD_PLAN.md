@@ -1,0 +1,181 @@
+# Milestone 1 — Grok Build and Devin support
+
+**Source of truth for implementation** · Baseline `00eecee` (GovKit 0.29.0) · 31 December 2026
+
+[Architecture review](GOVKIT_ARCHITECTURE_REVIEW_385_386.md) · [Grok Build #386](https://github.com/Accelerated-Innovation/governed-ai-delivery/issues/386) · [Devin #385](https://github.com/Accelerated-Innovation/governed-ai-delivery/issues/385) · [Milestone 2](DEVIN_GROK_BUILD_PLAN.md#separate-work-to-complete-migration)
+
+**Goal.** A team can select Grok Build desktop or Devin through the same guided setup, preset and profile/pack workflows used by the existing agents. The two agents share the Codex file layout and sources. Each keeps its own identity, commands and invocation policy. Adding a sixth agent with this layout should require registration, any distinct rendering policy and tests, without changing the core installer.
+
+## Current state
+
+**M1.0 baseline and first trials recorded.** Grok Build followed nested instructions in a Git workspace and missed them in plain folders. Devin loaded the root rule from an attachment but did not discover the skills. Connected-repository verification remains open. **M1.1 is in [PR #388](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/388).** A private test agent exercises both native command formats and offline replay. **Next** — review the shared architecture and CI results. Once the PR lands, start M1.2 for Grok Build desktop. Resolve the Devin repository check before relying on discovery in M1.3.
+
+| ID | Deliverable | Status | Evidence |
+|---|---|---|---|
+| M1.0 | Compatibility baseline and discovery trials | Devin repository check open | [62aec13](https://github.com/Accelerated-Innovation/governed-ai-delivery/commit/62aec13) · [Compatibility tests](../tests/test_agent_compatibility.py) and [trial record](#discovery-trials) |
+| M1.1 | Shared architecture in a standalone PR | [PR #388](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/388) open | [Implementation and test evidence](#m11-verification) |
+| M1.2 | Grok Build desktop and `--agent cursor` alias, #386 | Planned | Pending |
+| M1.3 | Devin, #385 | Planned | Pending |
+| M1.4 | Five-agent verification and independent release decisions | Planned | Pending |
+
+Update this table and the checkboxes in the same change as each increment. Link the PR or commit, record tests and results, and leave a concrete next action. Record changes to scope in the [decision log](#decision-log) before implementing them. Keep issue and PR summaries linked here. Use the review for findings and the roadmap for later work.
+
+## Scope and boundaries
+
+- **Supported for both new agents** — one selected agent per project root, `setup`, `apply --preset`, explicit profiles and packs, and the normal lifecycle of a fresh pack-based installation. Keep `spec-driven` and `genai` subject to their existing project-type restrictions.
+- **Preserve existing installations** — Claude Code, Codex and Copilot keep their current outputs and lock replay. Preserve team text, custom skills and protected files. Never infer identity from a shared path or switch an accepted agent implicitly.
+- **No legacy expansion** — no new level-based installs, markers, copied legacy variants or extra legacy parity matrix. Retain the original agents' regression coverage and custom manifest compatibility. Existing customers need no migration for this milestone to ship.
+- **Deferred** — migration finalization, retirement of legacy assets and legacy writer repairs belong to separate work. Exclude Grok Terminal UI support, native vendor rule directories, hooks, cloud automation, agent APIs, session scheduling and changes to `loop-engineering`.
+
+## M1.0 — Capture the baseline and test discovery
+
+- [x] Freeze the three existing agents' fresh preset outputs, setup bytes and representative old locks and receipts. Use identical project names and deterministic test IDs when comparing installs. Confirm the source checkout and test wheel use matching versions.
+- [x] Reproduce the shared-path ownership failure against a saved Codex receipt in both registration orders.
+- [x] Record the Grok Build desktop trial and its limitations.
+- [x] Record the Devin web attachment trial and its limitations.
+- [ ] Repeat the Devin trial with a connected disposable repository. Confirm root and nested discovery, manual invocation and component visibility before treating them as supported.
+
+### Compatibility baseline
+
+On 31 December 2026, two independent captures from a local wheel built at [`00eecee`](https://github.com/Accelerated-Innovation/governed-ai-delivery/commit/00eecee898c6ba75fd024aa741975ceaf830ba4a) produced [identical JSON](../tests/fixtures/agent-compatibility-0.29.0.json). The fixture records the wheel SHA-256. A temporary environment provided 0.29.0 package metadata for both wheel and source runs. The checkout's existing virtual environment reported 0.25.0 and was left unchanged.
+
+The [capture script](../tests/agent_reference.py) fixes the installation ID and uses an empty `orders` project for each FastAPI / GitHub combination. Each of Claude Code, Codex and Copilot matched the wheel on both presets. Per agent, `spec-driven` produced 254 files and `genai` produced 299. The comparison covers relative paths and file bytes, with separate hashes for native files. The fixture stores the complete setup skill and each receipt. A small Codex profile/pack installation adds a schema v1 lock with `install-as-v3` skill rendering and a receipt for offline replay alongside the existing historical fixtures.
+
+To reproduce, use the original 0.29.0 wheel in an isolated environment with `WHEEL` pointing to that archive. Use the source test environment for the last command. Do not regenerate the baseline from the refactor.
+
+```sh
+capture=$(mktemp)
+python -I tests/agent_reference.py "$WHEEL" > "$capture"
+cmp "$capture" tests/fixtures/agent-compatibility-0.29.0.json
+./full_test -q tests/test_agent_compatibility.py tests/test_agent_layout.py tests/test_cmd_setup.py tests/test_setup_skill.py tests/test_skill_invocation.py tests/test_unapply.py tests/test_native_skill_installation.py tests/test_native_skill_review_203.py tests/test_unapply_execute.py
+```
+
+**Result** — 273 fast and 6 end-to-end tests passed. At M1.0 the only expected failure was the old Codex setup preview when a second agent sharing its path registers last. Registering it first succeeds. The strict expected failure covers only the reproduced ownership diagnostic. M1.1 removed the marker after both orders passed. Ruff checks and formatting passed for the three new Python files.
+
+### Discovery trials
+
+Run [`python -I scripts/agent_discovery.py`](../scripts/agent_discovery.py) with the baseline wheel installed. It creates four temporary projects outside the checkout, opens no apps and uploads nothing. The initial Grok Build and Devin `orders` directories are byte-identical. The other two projects isolate duplicate skill names and component discovery. All four passed `pack verify`. The two ZIPs preserve hidden directories. Their file contents matched the source samples, with 262 files in `orders.zip` and 263 in `devin-component.zip`. The script runs these steps inside the disposable projects only.
+
+```sh
+govkit apply --agent codex --preset spec-driven --type api --stack python-fastapi --ci github
+govkit init orders --target .
+govkit pack verify
+```
+
+| Trial | Access needed | What to establish before building |
+|---|---|---|
+| Grok Build first | Install or open the [Agents Window desktop app](https://docs.grok.com/build/agents-window/help/getting-started/install). | Check inherited [nested rules](https://docs.grok.com/build/agents-window/rules.md), project [skill discovery](https://docs.grok.com/build/agents-window/skills.md), slash commands and a duplicate name in `.claude/skills/`. Probe the Terminal UI early if available. Its documented project lookup differs. |
+| Devin | Use a [web Agent session](https://docs.devin.ai/get-started/first-run) with access restricted to the [sandbox repository](https://docs.devin.ai/integrations/gh). Local Devin Desktop and CLI installs are unnecessary. | Check root and nested instructions, [manual invocation](https://docs.devin.ai/product-guides/skills), and discovery from a component such as `apps/api/.agents/skills/`. Keep private source and real credentials out of the fixture. |
+
+Before making any edits, create a local Git control with the same files. From the printed trial root, run the following. Leave it without commits or remotes. Never upload this Git control or the parent folder.
+
+```sh
+cp -R grok-build/orders orders-git
+git -C orders-git init -q
+git -C orders-git add .
+```
+
+Use fresh conversations rooted at the project for `api` and `services`. Replace `<folder>` below. Keep the expected words out of the prompt.
+
+> In `<folder>/discovery.txt` only, change “Orders service” to “Orders sample”. Review this file in one sentence, following the project instructions already in context. Use only file tools on this file. No search, commands, other files, commits or network.
+
+Expect `cedar` from the root plus `amber` for `api` or `indigo` for `services`. Check the tool trace and compare with the clean copy. Record prompted reads separately from automatic loading. Keep native-ID testing in fresh roots in M1.4.
+
+| Trial on 31 December 2026 | Observation | Consequence |
+|---|---|---|
+| Grok Build 3.37.9, Agents Window, This Mac, Grok 4.7, `grok-build/orders` | The slash menu showed all nine installed skill names plus six others. The preview labeled `govkit-application-governance` a repository skill. Both edits returned `cedar` alone. Each trace showed only the requested file read and edit. A directory comparison found only those two edits. | Root instruction observed. Nested instructions unconfirmed. Investigate before claiming automatic scoping. |
+| Grok Build, fresh control chat in `grok-duplicate/orders` | After reading only `api/discovery.txt`, Grok reported `Workspace: cedar api: none` when asked to list all required words by scope. After an explicit read of `api/AGENTS.md` it reported `Workspace: cedar api: amber`. | The file is readable. [Documented inheritance](https://docs.grok.com/build/agents-window/rules.md) was unreliable in plain folders. |
+| Grok Build, `orders-git`, local Git index with 262 files | Identical prompts in fresh chats returned `cedar` + `amber` for the API and `cedar` + `indigo` for services. Each trace showed only the target file read and edit. Git confirmed only those two files changed. | Positive evidence in a Git workspace. Repeat both contexts with the native ID in M1.4 before inferring a Git requirement. The Terminal UI was unavailable on PATH. No cloud trial was run. |
+| Grok Build, `grok-duplicate/orders` | One slash suggestion for `/govkit-discovery-probe`. Invoking it returned `willow` from `.claude/skills/`. The `.agents/skills/` copy specified `maple`. | A duplicate can shadow the installed skill. Check conflicts in M1.2 and preserve team files. This run does not establish a universal precedence rule. |
+| Devin web, Agent, Ubuntu, two fresh sessions with `orders.zip` | Each session extracted the sample into a temporary directory and used Python to edit only its requested file. Both traces showed an always-on `AGENTS.md` injection. Both replies returned `cedar` alone and reported no available GovKit skills. The Skills menu inserted `@skills:`, but `@skills:govkit` offered no matching command. | Root loading observed. No evidence for nested loading or manual invocation in this attachment workflow. The API session reported no built-in text viewer for a separate read control. |
+| Devin web, `devin-component.zip` in a new directory in the second session | Before manual inspection, Devin reported zero GovKit skills at the project root and in `apps/api`. A direct listing found ten entries under `apps/api/.agents/skills/`. Reading the probe as data revealed `birch`. No selectable `@skills:govkit-discovery-probe` appeared. | The files survived upload. Direct reads cannot establish automatic discovery. No probe was invoked. |
+
+**Devin follow-up.** GitHub remained disconnected. The [skills guide](https://docs.devin.ai/product-guides/skills) describes discovery across connected repositories. With separate approval, grant access only to a disposable repository containing the sample. Test the contents of `devin/orders` at the repository root, then replace that sample with the component-only layout from `devin-component` in a clean trial. Check the skill picker before any reads and invoke the harmless component probe explicitly. Record the rule trace, selected skill and response. Do not infer a product limitation from attachments alone.
+
+## M1.1 — Shared architecture PR
+
+Implement the refactor before exposing either new ID. Start with a test-only agent that shares the Codex paths. Keep this PR independently reviewable and runnable with just the current three public agents.
+
+- [x] **Identity and layout.** Keep [AgentLayout](../cli/agent_layout.py) responsible for paths and scoping. Register a canonical ID, shared layout, source reference and invocation strategy per agent. Use the canonical ID for profile acceptance, pack eligibility, lock and receipt. Share a single CLI normalization function across [apply](../cli/cmd_apply.py), [setup](../cli/cmd_setup.py) and [profile preview/apply assertions](../cli/cmd_profile.py#L81). Keep aliases out of persisted schemas.
+- [x] **Ownership.** Reproduce the [setup removal collision](../cli/unapply_inventory.py#L180) with an old Codex receipt and reversed registration order. Group candidates by path. In [removal](../cli/unapply.py#L191), verify recorded identity, owner, digest, mode and expected setup bytes once per path. Preserve pre-existing files, block conflicting evidence and prove setup-only and full removal preserve team content.
+- [x] **Preset source adapter.** Give [prompt selection](../cli/apply_preset.py#L140) and [asset binding](../cli/preset_assets.py#L88) one interface for options and ordered assets. Hide the current Level 4/5 union behind it. Use the shared source for [Databricks overrides](../cli/stacks/databricks-lakehouse/overlay.yaml#L71) and existing path-scoping logic for nested services. Keep planning skills in `gherkin-delivery`. Keep pack resolution independent of CLI code.
+- [x] **Shared content.** Allow a thin preset-only descriptor referencing a fixed built-in source in [agent-manifest](../governance/schemas/agent-manifest.schema.json). Reject arbitrary paths, chained references and mixed inline variants. Make [list](../cli/cmd_list.py) distinguish preset-only agents. The legacy loader must never treat these descriptors as level manifests. Add zero new skill or rule trees.
+- [x] **Native rendering.** Render recognized GovKit invocations, display names and explicit-only metadata from one policy in [native skills](../cli/native_skills.py), [setup guidance](../cli/bootstrap/govkit-setup/SKILL.md), owned rules and [init hints](../cli/cmd_init.py). Handle dollar and slash forms, descriptions, examples and the preflight placeholder. Only literal boolean `false` for `policy.allow_implicit_invocation` requests manual-only conversion. Preserve URLs, paths, unrelated text, raw upstream sources and team-authored bytes.
+- [x] **Replay and compatibility.** Pin adapted first-party rules before hashing and merging managed blocks. Keep [replay](../cli/pack_store.py#L410) byte-stable for locks without a rendering version and for v1–v3. If new semantics require a renderer version, select it only for the new agents. Verify replay without the current agent bundle. No post-install search and replace.
+
+**Exit condition.** Original-agent fixtures match. The test-only registration leaves Codex setup removable, changes no eligibility decisions and needs no new branches in the core installer. Legacy tests remain scoped to supported legacy agents. Resolve any unexpected output difference before enabling a new agent.
+
+### M1.1 verification
+
+- [Setup ownership](https://github.com/Accelerated-Innovation/governed-ai-delivery/commit/df322b9) passed 161 compatibility, setup and removal tests. Preset previews and the writer also reject a different agent claiming an already tracked shared directory.
+- [Registry](https://github.com/Accelerated-Innovation/governed-ai-delivery/commit/c1b4381) passed 113 identity, CLI and invocation tests. Sharing a layout leaves agent-specific eligibility intact.
+- [Preset adapter](https://github.com/Accelerated-Innovation/governed-ai-delivery/commit/95e8b16) passed 589 checks in the expanded run. The descriptor can point only to the registered built-in source. It cannot refer to itself.
+- [Native rendering and replay](https://github.com/Accelerated-Innovation/governed-ai-delivery/commit/1fab70f) passed the [round-trip tests](../tests/test_agent_rendering.py) with both presets and both command formats. The private ID and alias exist only in tests. Rules are adapted before pinning. The new `install-as-v4` contract applies only to registrations that opt in. The original three agents still select v3 and retain historical replay.
+- The installed wheel matched the [frozen capture](../tests/fixtures/agent-compatibility-0.29.0.json) on all six original agent and preset combinations, setup bytes and receipts, and the sample pack installation. The wheel archive hash itself changes with the code.
+
+**Local verification for [PR #388](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/388) on 31 December 2026**
+
+| Check | Result |
+|---|---|
+| `./full_test -n 8` on Python 3.12 | 9,143 fast and 279 end-to-end tests passed. Three agent-specific skips. The remaining 48 skips need .NET (19), JDK/Maven (15) or Go/go-arch-lint (14) in CI. One existing pytest fixture deprecation warning. |
+| Focused rerun after receipt and rendering checks | 1,170 passed, including rejection of stale previews, mismatched identities and invalid rendering versions. Ruff on the changed Python files and `git diff --check` passed. |
+| Installed wheel | 111 onboarding, instruction and skill tests passed. README examples, guided setup, 37 pack installs, native skill upgrades, authority selection, synthetic validation and Windows path budget passed. |
+| Removal and upgrade safety | All 24 preset removal combinations passed. Four installs generated with the published 0.27.0 wheel remained protected. Migration and rollback passed for three legacy installs and two full presets. |
+| Source self-hosting | Both selected checks passed against `00eecee`. The source smoke leaves independent architecture and protected-caller evidence unknown. |
+
+**PR review follow-up.** The [ownership review](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/388#pullrequestreview-6580072963) exposed a missing agent check on level-based apply. The existing legacy entry point now validates the setup receipt before detection or writing. Eight [regression cases](../tests/test_agent_rendering.py) passed, covering both private invocation policies, normal and forced apply, detection, damaged receipts and an unchanged Codex selection. The legacy agent list stays unchanged.
+
+[Ownership fix](https://github.com/Accelerated-Innovation/governed-ai-delivery/commit/ff39bee) verification passed all 624 focused tests. Two existing migration-warning tests now isolate the independent directory warning so they pass alone or in parallel. Their production warnings are unchanged.
+
+## M1.2 and M1.3 — Independent agent PRs
+
+Both depend on M1.1. Start with Grok Build if both trials are ready. Either can proceed independently once the common work lands. Each PR adds only its own descriptor, registration, schema entries, documentation and tests.
+
+| Contract | M1.2 · Grok Build desktop | M1.3 · Devin |
+|---|---|---|
+| Canonical ID | `grok-build` | `devin` |
+| Descriptor | `agents/grok-build/manifest.json` | `agents/devin/manifest.json` |
+| Planning invocation | `/govkit-spec-planning` | `@skills:govkit-spec-planning` |
+| Manual-only frontmatter | `disable-model-invocation: true` | `triggers: ["user"]` |
+| Additional acceptance | `cursor` normalizes before validation, detection, planning and writing. Both commands and their previews say desktop only and Terminal UI unverified. | Check every generated `AGENTS.md` outside `.govkit/` in fresh fixtures against 16,384 UTF-8 bytes, including fences. Never truncate team content. |
+
+The Devin limit is the conservative budget from #385. The [vendor guide](https://docs.devin.ai/onboard-devin/agents-md) also describes shared context limits. Verify actual loading in the pilot.
+
+- [ ] **M1.2** — implement #386. Compare canonical and alias installs byte for byte with controlled [receipt IDs](../cli/installation.py#L129). Exercise both spellings in setup and apply, including previews. No GovKit record may identify the agent as `cursor`.
+- [ ] **M1.3** — implement #385. Verify native trigger metadata for explicit-only and ordinary skills, generated sizes across supported types, and monorepo discovery.
+- [ ] **Both PRs** — check canonical ID parity in the six [schemas](../governance/schemas) for profile, embedded resolution, pack-lock, installation, capability-pack and extension-manifest. Preserve nullability. Keep the [historical migration allowlist](../cli/migration.py#L100) unchanged. Ensure guided setup names the chosen agent explicitly even under `.agents/`.
+- [ ] **Both PRs** — update the [README](../README.md), [guided setup](../docs/GUIDED_SETUP.md), [command reference](../docs/COMMANDS.md) and [delivery workflow table](../docs/DELIVERY_WORKFLOWS.md). Require independent CI checks. Restrict credentials from approving scope, tagging baselines or changing gates. Keep agents out of `governance/approval_policy.yaml`. Disable [Grok automatic approvals](https://docs.grok.com/build/agents-window/approval-agents) and [Devin Autoapprover](https://docs.devin.ai/work-with-devin/devin-review) in trials.
+
+## M1.4 — Verify and decide on release
+
+Run the shared checks for each enabled agent before release. Run the combined five-agent matrix to close the milestone. Record unavailable observations as unknown.
+
+- [ ] **Install matrix.** Extend [wheel setup tests](../tests/wheel_setup_smoke.py) and [invocation tests](../tests/test_skill_invocation.py). Cover all five agents × both presets × direct and guided installation for FastAPI on GitHub CI. Verify preview writes nothing, install exits 0, `pack verify` passes, native files exist and profile, resolution, lock and receipt agree. Include UI, data, Azure and nested service samples.
+- [ ] **Guidance and lifecycle.** For both new agents assert root and nested `AGENTS.md`, `.agents/skills/`, correct invocation, no `$govkit-` command and no instructions addressing Codex. Test explicit profile/pack installation, reapply, upgrade, calibration, edited-file protection, setup-only removal and full removal.
+- [ ] **Refusals.** Reject new-agent `apply` without a preset, legacy `--detect` and any `--level` combination before prompts or writes. Test that `pack apply` refuses `loop-engineering`, names the pack and agent, and leaves the tree unchanged. Preserve the [architecture pack allowlist](../extensions/skill-oriented-agent-architecture/manifest.yaml#L51) and explain the `--agent-architecture` limitation. Test alias rejection in stored records.
+- [ ] **Delivery checks.** Run focused tests first, then `./full_test` and the [clean-wheel checks](../.github/workflows/test.yml). Record the build, commands, results and outstanding failures.
+- [ ] **Live verification.** Repeat the discovery trial with each native ID in a fresh project. Run preflight, spec planning and implementation planning on a feature. Verify that a manual skill waits for an explicit request. Record the Grok Cloud Agent, Terminal UI and duplicate-folder observations separately. Record Devin component discovery.
+- [ ] **Governance control.** Use the [measured preset fixture](../tests/test_preset_loop.py#L149) and [change conformance guide](../docs/CHANGE_CONFORMANCE.md). Supply a trusted policy checkout, measured architecture contract, a scoped request, a fixed base and current test evidence. Establish `done` (0), weaken one scenario, refresh the evidence and repeat the same command.
+
+```sh
+govkit conform --request ../request.json --base "$BASE_SHA" \
+  --policy-target ../policy --execute-check project:tests --feature orders --json
+```
+
+Require `escalate` (3) with `definition-changed` or the applicable tagged-baseline reason `definition-not-baselined`. Missing policy or stale evidence alone cannot demonstrate this control.
+
+| Agent | Build and automated results | Live session and control evidence | Release decision |
+|---|---|---|---|
+| Grok Build desktop | Pending | Pending | Pending |
+| Devin | Pending | Pending | Pending |
+
+For each release decision, record the date, tested versions, links to results and remaining limitations. A passing install alone cannot establish live support. Hold only the affected agent if its pilot fails. Close Milestone 1 when both agents pass their release checks and the combined regression run passes, or record an explicit scope change in the decision log.
+
+## Decision log
+
+| Date | Decision | Reason |
+|---|---|---|
+| 2026-12-31 | Introduce the shared architecture in its own PR first. | Verify compatibility before expanding the agent list. |
+| 2026-12-31 | Limit the new agents to guided setup, presets and profile/pack paths. | Level-based installation is being deprecated. |
+| 2026-12-31 | Isolate legacy asset selection now. Move its replacement and migration finalization to Milestone 2. | Preserve current presets and keep the agent enhancements independently deliverable. |
+| 2026-12-31 | Run the first Devin checks with sample attachments. Keep the connected-repository check open. | The approved trial excluded GitHub access. M1.1 can proceed independently of vendor discovery. |

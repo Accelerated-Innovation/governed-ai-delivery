@@ -13,6 +13,7 @@ from .detect import build_profile, framework_stacks
 from .installation import RECEIPT, preview_history, read_receipt
 from .overlay import list_overlays
 from .pack_loading import bundled_catalog
+from .preset_bundle import preset_bundle
 from .preset_install import apply_setup, preview_setup
 from .preset_selection import preview_preset
 from .project_settings import has_pack_state, project_settings
@@ -83,9 +84,9 @@ def _show_plan(plan):
     print(f"  record installation history if changed in {RECEIPT}")
 
 
-def apply_preset(target: Path, args: argparse.Namespace, manifest: dict) -> None:
+def apply_preset(target: Path, args: argparse.Namespace) -> None:
     """Resolve once, review the actual operations and recheck before committing."""
-    preview_history(target)  # Explain pending cleanup before reporting incomplete metadata.
+    preview_history(target, args.agent)  # Check prior ownership before planning any changes.
     settings = project_settings(target)
     current = settings.profile
     if settings.marker is not None:
@@ -137,7 +138,7 @@ def apply_preset(target: Path, args: argparse.Namespace, manifest: dict) -> None
         raise ValueError("Agent architecture requires an API or CLI project")
     if args.preset == "genai" and args.type == "data":
         raise ValueError("Unsupported project type data for genai")
-    specs = manifest["options"]
+    specs = preset_bundle(args.agent).options
     overlays = {o.id: o.supported_types for o in list_overlays()}
     if args.stack is not None and args.stack not in overlays:
         raise ValueError(f"Unknown --stack {args.stack!r}. Run govkit stack list.")
