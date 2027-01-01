@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 from . import paths
+from .agent_layout import canonical_agent
 from .profile_store import ProfilePreview, apply_profile, preview_materialization
 from .profiles import ProfileError
 
@@ -79,6 +80,9 @@ def register(subparsers) -> None:
         action.add_argument("--target", default=".", help=paths.TARGET_HELP)
         action.add_argument("--json", action="store_true", help="Print the structured preview")
         for flag in ("agent", "type", "ci", "stack"):
-            action.add_argument(f"--{flag}", help="Assert a value already accepted in the profile")
+            action.add_argument(
+                f"--{flag}", type=canonical_agent if flag == "agent" else str,
+                help="Assert a value already accepted in the profile",
+            )
         action.add_argument("--level", help=argparse.SUPPRESS)
         action.set_defaults(func=cmd_profile)

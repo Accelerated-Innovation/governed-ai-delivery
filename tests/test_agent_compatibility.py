@@ -74,12 +74,12 @@ def test_frozen_lock_and_receipt_replay_offline(tmp_path, monkeypatch):
 
 @pytest.fixture(params=["first", "last"])
 def shared_path(request, monkeypatch):
-    from cli import unapply_inventory
+    from cli import agent_layout
 
-    extra = {"test-agent": AGENT_LAYOUTS["codex"]}
-    originals = dict(AGENT_LAYOUTS)
-    layouts = extra | originals if request.param == "first" else originals | extra
-    monkeypatch.setattr(unapply_inventory, "AGENT_LAYOUTS", layouts)
+    extra = {"test-agent": agent_layout.AGENTS["codex"]}
+    original = agent_layout.AGENTS
+    agents = extra | original if request.param == "first" else original | extra
+    monkeypatch.setattr(agent_layout, "AGENTS", agents)
 
 
 @pytest.mark.parametrize("preset", [False, True])

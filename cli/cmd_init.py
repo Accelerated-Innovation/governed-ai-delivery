@@ -12,6 +12,7 @@ import sys
 from pathlib import Path
 
 from . import paths
+from .agent_layout import AGENTS
 from .compat import validate_level_type
 from .fs import copy_entry
 from .marker import warn_legacy_deprecation
@@ -208,10 +209,8 @@ def _next_skills(starter_type: str, model: bool) -> tuple[str, str]:
 
 def _skill_invocation(agent: str | None, skill: str, feature_name: str) -> str:
     """Render the agent's invocation syntax; an unknown agent is not guessed."""
-    if agent == "codex":
-        return f"${skill} {feature_name}"
-    if agent in ("claude-code", "copilot"):
-        return f"/{skill} {feature_name}"
+    if agent in AGENTS:
+        return f"{AGENTS[agent].invocation.command(skill)} {feature_name}"
     return f"the `{skill}` skill for {feature_name}"
 
 

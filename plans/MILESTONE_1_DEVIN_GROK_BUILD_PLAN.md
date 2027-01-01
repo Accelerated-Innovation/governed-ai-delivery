@@ -8,12 +8,12 @@
 
 ## Current state
 
-**M1.0 baseline and first trials recorded.** Grok Build followed nested instructions in a Git workspace and missed them in plain folders. Devin loaded the root rule from an attachment but did not discover the skills. Connected-repository verification remains open. **M1.1 in progress.** Shared setup ownership now depends on the receipt. **Next** — register agent policy independently of layout. Resolve the Devin repository check before relying on discovery in M1.3.
+**M1.0 baseline and first trials recorded.** Grok Build followed nested instructions in a Git workspace and missed them in plain folders. Devin loaded the root rule from an attachment but did not discover the skills. Connected-repository verification remains open. **M1.1 in progress.** Shared setup ownership now depends on the receipt. The registry now separates identity, paths and invocation policy. **Next** — isolate the preset source and validate thin agent descriptors. Resolve the Devin repository check before relying on discovery in M1.3.
 
 | ID | Deliverable | Status | Evidence |
 |---|---|---|---|
 | M1.0 | Compatibility baseline and discovery trials | Devin repository check open | [62aec13](https://github.com/Accelerated-Innovation/governed-ai-delivery/commit/62aec13) · [Compatibility tests](../tests/test_agent_compatibility.py) and [trial record](#discovery-trials) |
-| M1.1 | Shared architecture in a standalone PR | In progress | 161 compatibility, setup and removal tests passed |
+| M1.1 | Shared architecture in a standalone PR | In progress | [Ownership fix](https://github.com/Accelerated-Innovation/governed-ai-delivery/commit/df322b9) · 161 compatibility, setup and removal tests passed. 113 registry, CLI and invocation tests passed |
 | M1.2 | Grok Build desktop and `--agent cursor` alias, #386 | Planned | Pending |
 | M1.3 | Devin, #385 | Planned | Pending |
 | M1.4 | Five-agent verification and independent release decisions | Planned | Pending |
@@ -96,7 +96,7 @@ Expect `cedar` from the root plus `amber` for `api` or `indigo` for `services`. 
 
 Implement the refactor before exposing either new ID. Start with a test-only agent that shares the Codex paths. Keep this PR independently reviewable and runnable with just the current three public agents.
 
-- [ ] **Identity and layout.** Keep [AgentLayout](../cli/agent_layout.py) responsible for paths and scoping. Register a canonical ID, shared layout, source reference and invocation strategy per agent. Use the canonical ID for profile acceptance, pack eligibility, lock and receipt. Share a single CLI normalization function across [apply](../cli/cmd_apply.py), [setup](../cli/cmd_setup.py) and [profile preview/apply assertions](../cli/cmd_profile.py#L81). Keep aliases out of persisted schemas.
+- [x] **Identity and layout.** Keep [AgentLayout](../cli/agent_layout.py) responsible for paths and scoping. Register a canonical ID, shared layout, source reference and invocation strategy per agent. Use the canonical ID for profile acceptance, pack eligibility, lock and receipt. Share a single CLI normalization function across [apply](../cli/cmd_apply.py), [setup](../cli/cmd_setup.py) and [profile preview/apply assertions](../cli/cmd_profile.py#L81). Keep aliases out of persisted schemas.
 - [x] **Ownership.** Reproduce the [setup removal collision](../cli/unapply_inventory.py#L32) with an old Codex receipt and reversed registration order. Group candidates by path. In [removal](../cli/unapply.py#L191), verify recorded identity, owner, digest, mode and expected setup bytes once per path. Preserve pre-existing files, block conflicting evidence and prove setup-only and full removal preserve team content.
 - [ ] **Preset source adapter.** Give [prompt selection](../cli/apply_preset.py#L140) and [asset binding](../cli/preset_assets.py#L146) one interface for options and ordered assets. Hide the current Level 4/5 union behind it. Use the shared source for [Databricks overrides](../cli/stacks/databricks-lakehouse/overlay.yaml#L71) and existing path-scoping logic for nested services. Keep planning skills in `gherkin-delivery`. Keep pack resolution independent of CLI code.
 - [ ] **Shared content.** Allow a thin preset-only descriptor referencing a fixed built-in source in [agent-manifest](../governance/schemas/agent-manifest.schema.json). Reject arbitrary paths, chained references and mixed inline variants. Make [list](../cli/cmd_list.py) distinguish preset-only agents. The legacy loader must never treat these descriptors as level manifests. Add zero new skill or rule trees.

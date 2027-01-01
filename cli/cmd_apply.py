@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from . import paths, version
-from .agent_layout import AGENT_LAYOUTS
+from .agent_layout import AGENT_LAYOUTS, canonical_agent
 from .apply_preset import apply_preset
 from .compat import is_ui_type, validate_level_type
 from .install_common import (
@@ -281,7 +281,7 @@ def cmd_apply(args: argparse.Namespace) -> None:
 def register(subparsers) -> None:
     """Register the `apply` subcommand and its arguments."""
     p = subparsers.add_parser("apply", help="Apply an agent spec kit to a target project")
-    p.add_argument("--agent", required=True, help="Agent name (e.g. codex, claude-code, copilot)")
+    p.add_argument("--agent", required=True, type=canonical_agent, help="Agent name (e.g. codex, claude-code, copilot)")
     p.add_argument("--target", help=paths.TARGET_HELP + " (defaults to . with --preset)")
     bundle = p.add_mutually_exclusive_group()
     bundle.add_argument(
