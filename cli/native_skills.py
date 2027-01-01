@@ -72,15 +72,19 @@ def _references(text: str, aliases: dict[str, str], invocation: Invocation | Non
         return text
     # URLs and filesystem paths remain provenance/resource references. Only
     # standalone skill identifiers and native /name or $name invocations change.
-    protected = r"(?P<protected>\]\([^\n)]*\)|(?:[a-zA-Z][a-zA-Z0-9+.-]*://|mailto:)[^\s<>]+)"
+    # A plugin command (/plugin:action) can start with a local skill alias.
+    # Protect the whole command when translating away from slash syntax.
+    plugin = r"|/[\w-]+:[\w-]+" if invocation and invocation.prefix != "/" else ""
+    protected = (
+        r"(?P<protected>\]\([^\n)]*\)|(?:[a-zA-Z][a-zA-Z0-9+.-]*://|mailto:)[^\s<>]+" + plugin + ")"
+    )
     start, end = r"(?<![\w./\\:@%#-])", r"(?![\w/\\-]|\.[\w])"
     commands = ""
     if invocation:
         # Cross-pack commands need not be present in this pack's alias table.
-        # Leave namespaced plugin commands such as /govkit-specs:... intact.
         commands = (
             "|" + start + r"[$/](?P<command>govkit-[a-z0-9][a-z0-9-]*"
-            r"|\{\{architecture_preflight_skill\}\})" + end + r"(?!:[\w-])"
+            r"|\{\{architecture_preflight_skill\}\})" + end
         )
     linked = "|" + start + r"(?P<sigil>[/\$]?)(?P<name>" + names + ")" + end if names else ""
     pattern = re.compile(protected + linked + commands)
