@@ -19,7 +19,6 @@ from .unapply_inventory import (
     CONTEXT,
     METADATA,
     REVIEW,
-    SETUP,
     inventory,
 )
 from .unapply_state import Snapshot, Unsafe
@@ -189,23 +188,21 @@ class _Planner:
                     self.decide(path, "skip", "Skipped skill is absent.", "directory")
 
     def bootstrap(self, inv):
-        for path, agent in SETUP.items():
+        for path, candidates in inv.setup.items():
             entry = inv.files.get(path)
             data = self.view.read(path)
             if not entry and data is None:
                 continue
-            self.agents.add(agent)
             if not entry or entry["origin"] != "created":
                 self.decide(
                     path, "preserve", "No evidence GovKit created this setup skill.", "skill"
                 )
                 continue
-            if (
-                entry["kind"] != "skill"
-                or entry["owner"] != setup_skill.NAME
-                or agent not in inv.record["agents"]
-            ):
+            # A shared path narrows the candidates. Only the receipt supplies identity.
+            recorded = candidates.intersection(inv.record["agents"])
+            if entry["kind"] != "skill" or entry["owner"] != setup_skill.NAME or len(recorded) != 1:
                 raise Unsafe(path, "Setup ownership conflicts with the installation receipt.")
+            (agent,) = recorded
             self.evidence.add(path)
             if data is None:
                 self.decide(path, "skip", "Setup skill is absent.", "skill")
@@ -275,7 +272,7 @@ class _Planner:
         for path in sorted(names):
             entry = inv.files.get(path)
             source = entry.get("source") if entry else None
-            if path in METADATA or path in SETUP or path in (RECEIPT, RETAINED, CALIBRATION):
+            if path in METADATA or path in inv.setup or path in (RECEIPT, RETAINED, CALIBRATION):
                 raise Unsafe(path, "Project file conflicts with reserved installation metadata.")
             if path not in projects and path not in known:
                 # Never open arbitrary historical paths supplied by a receipt.

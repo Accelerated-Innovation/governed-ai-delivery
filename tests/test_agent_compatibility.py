@@ -1,18 +1,18 @@
 """Fresh public installs and replay of actual pre-refactor files, including setup ownership."""
 
 import json
-import subprocess
-import sys
 from pathlib import Path
 
 import pytest
 
 from cli import paths, version
-from cli.installation import RECEIPT, read_receipt
+from cli.agent_layout import AGENT_LAYOUTS
+from cli.installation import RECEIPT, encode_receipt, read_receipt
 from cli.pack_store import verify_lock
 from tests.agent_reference import AGENTS, PRESETS, observe_preset, observe_setup
 from tests.preset_reference import _run
 from tests.test_unapply import actions, preview, put, snapshot
+from tests.test_unapply_execute import execute
 
 BASELINE = json.loads(
     (Path(__file__).parent / "fixtures/agent-compatibility-0.29.0.json").read_bytes()
@@ -72,53 +72,58 @@ def test_frozen_lock_and_receipt_replay_offline(tmp_path, monkeypatch):
     assert snapshot(tmp_path) == before
 
 
-class SetupCollision(AssertionError):
-    """Only the reproduced ownership conflict is expected until M1.1."""
+@pytest.fixture(params=["first", "last"])
+def shared_path(request, monkeypatch):
+    from cli import unapply_inventory
+
+    extra = {"test-agent": AGENT_LAYOUTS["codex"]}
+    originals = dict(AGENT_LAYOUTS)
+    layouts = extra | originals if request.param == "first" else originals | extra
+    monkeypatch.setattr(unapply_inventory, "AGENT_LAYOUTS", layouts)
 
 
-@pytest.mark.parametrize(
-    "position",
-    [
-        "first",
-        pytest.param(
-            "last",
-            marks=pytest.mark.xfail(
-                strict=True, raises=SetupCollision, reason="M1.1: last shared path wins"
-            ),
-        ),
-    ],
-)
-def test_codex_setup_ownership_is_independent_of_registration_order(tmp_path, position):
+@pytest.mark.parametrize("preset", [False, True])
+def test_codex_setup_ownership_is_independent_of_registration_order(tmp_path, shared_path, preset):
     skill = restore_setup(tmp_path, "codex")
-    before = snapshot(tmp_path)
-    # The inventory is built at import time. Use a fresh interpreter for each
-    # order so neither registration nor an import reload leaks into other tests.
-    code = """
-import sys
-from pathlib import Path
-from cli.agent_layout import AGENT_LAYOUTS
+    team = put(tmp_path, "AGENTS.md", b"Team instructions\r\n")
+    extra = put(tmp_path, ".agents/skills/team/SKILL.md", b"team")
+    if preset:
+        status, output = _run(
+            tmp_path,
+            "apply",
+            "--agent",
+            "codex",
+            "--preset",
+            "spec-driven",
+            "--type",
+            "api",
+            "--stack",
+            "python-fastapi",
+            "--ci",
+            "github",
+        )
+        assert status == 0, output
+    plan = preview(tmp_path)
+    assert plan.document["agents"] == ["codex"]
+    assert [op["action"] for op in plan.document["operations"] if op["path"] == skill] == ["remove"]
+    execute(tmp_path)
+    assert not (tmp_path / skill).exists()
+    assert team.read_bytes() == b"Team instructions\r\n"
+    assert extra.read_bytes() == b"team"
 
-extra = {"test-agent": AGENT_LAYOUTS["codex"]}
-original = AGENT_LAYOUTS.copy()
-AGENT_LAYOUTS.clear()
-AGENT_LAYOUTS.update(extra | original if sys.argv[1] == "first" else original | extra)
-from cli.unapply import preview_unapply
 
-print(preview_unapply(Path(sys.argv[2])).to_json())
-"""
-    result = subprocess.run(
-        [sys.executable, "-c", code, position, str(tmp_path)],
-        cwd=Path(__file__).resolve().parents[1],
-        capture_output=True,
-        text=True,
-        check=True,
+def test_shared_setup_requires_unambiguous_receipt(tmp_path, monkeypatch):
+    from cli import unapply_inventory
+
+    skill = restore_setup(tmp_path, "codex")
+    record = read_receipt((tmp_path / RECEIPT).read_bytes())
+    record["agents"] = ["codex", "copilot"]
+    (tmp_path / RECEIPT).write_bytes(encode_receipt(record))
+    # Simulate two valid IDs claiming the same setup path in one receipt.
+    monkeypatch.setattr(
+        unapply_inventory, "AGENT_LAYOUTS", {**AGENT_LAYOUTS, "copilot": AGENT_LAYOUTS["codex"]}
     )
-    plan = json.loads(result.stdout)
-    assert snapshot(tmp_path) == before
-    if not plan["ready"] and plan["diagnostics"] == [
+    plan = preview(tmp_path, ready=False)
+    assert plan.document["diagnostics"] == [
         f"{skill} — Setup ownership conflicts with the installation receipt."
-    ]:
-        raise SetupCollision(plan["diagnostics"])
-    assert plan["ready"], plan["diagnostics"]
-    assert plan["agents"] == ["codex"]
-    assert [op["action"] for op in plan["operations"] if op["path"] == skill] == ["remove"]
+    ]

@@ -8,12 +8,12 @@
 
 ## Current state
 
-**M1.0 baseline and first trials recorded.** Grok Build followed nested instructions in a Git workspace and missed them in plain folders. Devin loaded the root rule from an attachment but did not discover the skills. Connected-repository verification remains open. No installer changes yet. **Next** — start M1.1 with the failing Codex ownership case. Resolve the Devin repository check before relying on discovery in M1.3.
+**M1.0 baseline and first trials recorded.** Grok Build followed nested instructions in a Git workspace and missed them in plain folders. Devin loaded the root rule from an attachment but did not discover the skills. Connected-repository verification remains open. **M1.1 in progress.** Shared setup ownership now depends on the receipt. **Next** — register agent policy independently of layout. Resolve the Devin repository check before relying on discovery in M1.3.
 
 | ID | Deliverable | Status | Evidence |
 |---|---|---|---|
-| M1.0 | Compatibility baseline and discovery trials | Devin repository check open | [Compatibility tests](../tests/test_agent_compatibility.py) and [trial record](#discovery-trials) |
-| M1.1 | Shared architecture in a standalone PR | Planned | Pending |
+| M1.0 | Compatibility baseline and discovery trials | Devin repository check open | [62aec13](https://github.com/Accelerated-Innovation/governed-ai-delivery/commit/62aec13) · [Compatibility tests](../tests/test_agent_compatibility.py) and [trial record](#discovery-trials) |
+| M1.1 | Shared architecture in a standalone PR | In progress | 161 compatibility, setup and removal tests passed |
 | M1.2 | Grok Build desktop and `--agent cursor` alias, #386 | Planned | Pending |
 | M1.3 | Devin, #385 | Planned | Pending |
 | M1.4 | Five-agent verification and independent release decisions | Planned | Pending |
@@ -50,7 +50,7 @@ cmp "$capture" tests/fixtures/agent-compatibility-0.29.0.json
 ./full_test -q tests/test_agent_compatibility.py tests/test_agent_layout.py tests/test_cmd_setup.py tests/test_setup_skill.py tests/test_skill_invocation.py tests/test_unapply.py tests/test_native_skill_installation.py tests/test_native_skill_review_203.py tests/test_unapply_execute.py
 ```
 
-**Result** — 273 fast and 6 end-to-end tests passed. The only expected failure is the old Codex setup preview when a second agent sharing its path registers last. Registering it first succeeds. The strict expected failure covers only the reproduced ownership diagnostic. Remove the marker when fixing the inventory in M1.1. Ruff checks and formatting passed for the three new Python files.
+**Result** — 273 fast and 6 end-to-end tests passed. At M1.0 the only expected failure was the old Codex setup preview when a second agent sharing its path registers last. Registering it first succeeds. The strict expected failure covers only the reproduced ownership diagnostic. M1.1 removed the marker after both orders passed. Ruff checks and formatting passed for the three new Python files.
 
 ### Discovery trials
 
@@ -97,7 +97,7 @@ Expect `cedar` from the root plus `amber` for `api` or `indigo` for `services`. 
 Implement the refactor before exposing either new ID. Start with a test-only agent that shares the Codex paths. Keep this PR independently reviewable and runnable with just the current three public agents.
 
 - [ ] **Identity and layout.** Keep [AgentLayout](../cli/agent_layout.py) responsible for paths and scoping. Register a canonical ID, shared layout, source reference and invocation strategy per agent. Use the canonical ID for profile acceptance, pack eligibility, lock and receipt. Share a single CLI normalization function across [apply](../cli/cmd_apply.py), [setup](../cli/cmd_setup.py) and [profile preview/apply assertions](../cli/cmd_profile.py#L81). Keep aliases out of persisted schemas.
-- [ ] **Ownership.** Reproduce the [setup removal collision](../cli/unapply_inventory.py#L32) with an old Codex receipt and reversed registration order. Group candidates by path. In [removal](../cli/unapply.py#L191), verify recorded identity, owner, digest, mode and expected setup bytes once per path. Preserve pre-existing files, block conflicting evidence and prove setup-only and full removal preserve team content.
+- [x] **Ownership.** Reproduce the [setup removal collision](../cli/unapply_inventory.py#L32) with an old Codex receipt and reversed registration order. Group candidates by path. In [removal](../cli/unapply.py#L191), verify recorded identity, owner, digest, mode and expected setup bytes once per path. Preserve pre-existing files, block conflicting evidence and prove setup-only and full removal preserve team content.
 - [ ] **Preset source adapter.** Give [prompt selection](../cli/apply_preset.py#L140) and [asset binding](../cli/preset_assets.py#L146) one interface for options and ordered assets. Hide the current Level 4/5 union behind it. Use the shared source for [Databricks overrides](../cli/stacks/databricks-lakehouse/overlay.yaml#L71) and existing path-scoping logic for nested services. Keep planning skills in `gherkin-delivery`. Keep pack resolution independent of CLI code.
 - [ ] **Shared content.** Allow a thin preset-only descriptor referencing a fixed built-in source in [agent-manifest](../governance/schemas/agent-manifest.schema.json). Reject arbitrary paths, chained references and mixed inline variants. Make [list](../cli/cmd_list.py) distinguish preset-only agents. The legacy loader must never treat these descriptors as level manifests. Add zero new skill or rule trees.
 - [ ] **Native rendering.** Render recognized GovKit invocations, display names and explicit-only metadata from one policy in [native skills](../cli/native_skills.py), [setup guidance](../cli/bootstrap/govkit-setup/SKILL.md), owned rules and [init hints](../cli/cmd_init.py). Handle dollar and slash forms, descriptions, examples and the preflight placeholder. Only literal boolean `false` for `policy.allow_implicit_invocation` requests manual-only conversion. Preserve URLs, paths, unrelated text, raw upstream sources and team-authored bytes.
