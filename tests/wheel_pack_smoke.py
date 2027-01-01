@@ -51,6 +51,7 @@ for example in examples:
     assert not {"gherkin-delivery", "llm-evaluation"} <= {p.id for p in resolution.packs}
 
 frontmatter = {}
+original_headers = {}
 installs = refusals = 0
 for agent, layout in AGENT_LAYOUTS.items():
     for pack in catalog:
@@ -202,7 +203,19 @@ for agent, layout in AGENT_LAYOUTS.items():
                 header = content.split("---", 2)[1]
                 if skill.parent.name == "otter-user-pov-sliced-stories":
                     header = header.replace("\ndisable-model-invocation: true\n", "\n")
-                assert frontmatter.setdefault(skill.parent.name, header) == header
+                # Devin rewrites slash commands inside descriptions. Compare all
+                # metadata after accounting for that change and the manual trigger.
+                fields = yaml.safe_load(header)
+                if agent == "devin":
+                    if skill.parent.name == "otter-user-pov-sliced-stories":
+                        assert fields.pop("triggers") == ["user"]
+                    assert "/govkit-" not in fields["description"]
+                    fields["description"] = fields["description"].replace(
+                        "@skills:govkit-", "/govkit-"
+                    )
+                else:
+                    assert original_headers.setdefault(skill.parent.name, header) == header
+                assert frontmatter.setdefault(skill.parent.name, fields) == fields, (agent, skill)
                 for reference in re.findall(r"\]\((references/[^)]+)\)", content):
                     assert (skill.parent / reference).is_file(), reference
             moved = Path(directory) / "relocated"
