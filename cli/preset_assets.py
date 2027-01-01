@@ -12,6 +12,7 @@ from pathlib import Path, PurePosixPath
 
 from . import paths
 from .agent_layout import AGENT_LAYOUTS
+from .native_skills import render_rule
 from .pack_loading import PackError, contained_file, load_pack, safe_relative
 from .pack_models import PackSnapshot
 from .preset_bundle import DELIVERY, MODEL, preset_bundle, tree
@@ -105,7 +106,8 @@ def _delivery_assets(groups, context, target, layers, keywords):
         if isinstance(content, tuple):
             groups[owner].skill(*content, kind)
         else:
-            text = expand_rule_template(_profile_guidance(content).decode("utf-8"), layers)
+            text = render_rule(_profile_guidance(content).decode("utf-8"), agent)
+            text = expand_rule_template(text, layers)
             groups[owner].add("rules/" + dest, expand_pii_keywords(text, keywords).encode())
     if DELIVERY in groups:
         policy = "governance/approval_policy.yaml"

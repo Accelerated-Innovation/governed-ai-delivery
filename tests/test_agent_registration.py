@@ -15,16 +15,20 @@ from cli.schema_validation import validate_document
 from tests.preset_reference import _run
 
 
-@pytest.fixture
-def registered(monkeypatch):
+def register_sample(monkeypatch, prefix="@skills:", manual="user"):
     spec = Agent(
         AGENT_LAYOUTS["codex"],
-        Invocation("Sample Agent", "@skills:", "user"),
+        Invocation("Sample Agent", prefix, manual, adapt_guidance=True),
         preset_source="codex",
         aliases=("shortcut",),
     )
     monkeypatch.setitem(AGENTS, "test-agent", spec)
     return spec
+
+
+@pytest.fixture
+def registered(monkeypatch):
+    return register_sample(monkeypatch)
 
 
 @pytest.mark.parametrize("command", ["setup", "apply", "profile preview", "profile apply"])
@@ -54,8 +58,7 @@ def test_sharing_layout_does_not_waive_agent_restrictions(registered):
 DESCRIPTOR = {"agent": "test-agent", "description": "Test only", "preset_source": "codex"}
 
 
-@pytest.fixture
-def descriptor(registered, tmp_path, monkeypatch):
+def sample_descriptor(tmp_path, monkeypatch):
     agents = tmp_path / "agents"
     shutil.copytree(paths.AGENTS_DIR / "codex", agents / "codex")
     folder = agents / "test-agent"
@@ -64,6 +67,11 @@ def descriptor(registered, tmp_path, monkeypatch):
     manifest.write_text(json.dumps(DESCRIPTOR))
     monkeypatch.setattr(paths, "AGENTS_DIR", agents)
     return manifest
+
+
+@pytest.fixture
+def descriptor(registered, tmp_path, monkeypatch):
+    return sample_descriptor(tmp_path, monkeypatch)
 
 
 def test_preset_only_list_and_refusals(descriptor, tmp_path, capsys):
@@ -84,6 +92,7 @@ def test_preset_only_list_and_refusals(descriptor, tmp_path, capsys):
     "extra",
     [
         {"preset_source": "../codex"},
+        {"agent": "codex"},
         {"preset_source": "test-agent"},
         {"preset_source": "https://example.invalid"},
         {"variants": {}},

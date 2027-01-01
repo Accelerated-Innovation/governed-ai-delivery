@@ -6,7 +6,10 @@
   "required": ["agent", "description"],
   "if": {"required": ["preset_source"]},
   "then": {
-    "properties": {"variants": false, "options": false, "ci_catalog": false}
+    "properties": {
+      "agent": {"not": {"const": "codex"}},
+      "variants": false, "options": false, "ci_catalog": false
+    }
   },
   "else": {"required": ["variants"]},
   "additionalProperties": false,

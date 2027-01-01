@@ -42,9 +42,17 @@ class Invocation:
     display_name: str
     prefix: str
     manual: Literal["sidecar", "disable", "user"]
+    adapt_guidance: bool = False
 
     def command(self, name: str) -> str:
         return self.prefix + name
+
+    def manual_metadata(self) -> dict:
+        if self.manual == "user":
+            return {"triggers": ["user"]}
+        if self.manual == "disable":
+            return {"disable-model-invocation": True}
+        return {}
 
 
 @dataclass(frozen=True)

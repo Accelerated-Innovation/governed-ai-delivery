@@ -243,8 +243,17 @@ execution test. See the official [Codex](https://learn.chatgpt.com/docs/build-sk
 [VS Code Copilot](https://code.visualstudio.com/docs/agent-customization/agent-skills)
 references.
 
-New skill-bearing locks record `skill_rendering: install-as-v3` and hash the
-rendered native bytes separately from the unchanged pinned source bytes.
+For Claude Code, Codex and Copilot, GovKit records `skill_rendering: install-as-v3`
+in new skill-bearing locks. It hashes the rendered native bytes separately from
+the unchanged pinned source bytes.
+
+GovKit reserves `install-as-v4` for agents whose registered invocation policy
+adapts shared sources. It translates skill commands and manual-only metadata
+when creating the native copy. Preset rules are adapted before pinning, so
+verification can replay them without consulting the current agent bundle.
+The selected agent determines the allowed rendering versions. Editing a lock
+cannot opt an existing agent into v4.
+
 V3 adds the invocation mapping and native default-prompt aliases above.
 V2 preserves destinations in reference-style Markdown definitions such as
 `[guide]: unit-testing`, including angle brackets, continuation lines and block

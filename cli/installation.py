@@ -119,11 +119,33 @@ def _summary(content):
     return {"path": RECEIPT, "before_digest": _digest(content)}
 
 
-def preview_history(target: Path) -> dict | None:
+def _check_agent(record: dict, agent: str | None) -> None:
+    """One shared native directory can represent only one recorded identity."""
+    layout = AGENT_LAYOUTS.get(agent)
+    if not layout or not layout.skills_dir:
+        return
+    for prior in record["agents"]:
+        if prior != agent and AGENT_LAYOUTS[prior].skills_dir == layout.skills_dir:
+            raise PackError(
+                f"{layout.skills_dir} is already tracked for {prior}. "
+                f"Review the existing installation before selecting {agent}."
+            )
+
+
+def preview_history(target: Path, agent: str | None = None) -> dict | None:
     """Include the existing receipt in preview equality and reviewed digests."""
     if not _tracked(target):
         return None
-    return _summary(_file(target / RECEIPT))
+    before = _file(target / RECEIPT)
+    if before is not None and agent:
+        try:
+            record = read_receipt(before)
+        except PackError:
+            # Keep damaged bytes in preview equality. A stale preview must be
+            # rejected first. begin() validates the receipt before any write.
+            return _summary(before)
+        _check_agent(record, agent)
+    return _summary(before)
 
 
 def begin(target: Path, scope: Installation):
@@ -134,7 +156,10 @@ def begin(target: Path, scope: Installation):
     if not tracked:
         return None
     if before is not None:
-        return before, read_receipt(before)
+        record = read_receipt(before)
+        agent = scope.profile.repository.integrations.agent if scope.profile else scope.setup_agent
+        _check_agent(record, agent)
+        return before, record
     return None, {
         "schema_version": 1,
         "kind": "installation",

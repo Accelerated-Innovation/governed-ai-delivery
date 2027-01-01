@@ -114,7 +114,7 @@ def template_installed_rule_bodies(target: Path, agent: str, pii_keywords: list[
     candidates: list[Path] = []
     if layout.rules_dir and (target / layout.rules_dir).is_dir():
         candidates.extend(sorted((target / layout.rules_dir).rglob("*.md")))
-    if agent == "codex":
+    if layout.instruction_file == "AGENTS.md":
         agents_rules = target / ".agents" / "rules"
         if agents_rules.is_dir():
             candidates.extend(sorted(agents_rules.rglob("*.md")))

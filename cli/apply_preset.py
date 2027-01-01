@@ -86,7 +86,7 @@ def _show_plan(plan):
 
 def apply_preset(target: Path, args: argparse.Namespace) -> None:
     """Resolve once, review the actual operations and recheck before committing."""
-    preview_history(target)  # Explain pending cleanup before reporting incomplete metadata.
+    preview_history(target, args.agent)  # Check prior ownership before planning any changes.
     settings = project_settings(target)
     current = settings.profile
     if settings.marker is not None:

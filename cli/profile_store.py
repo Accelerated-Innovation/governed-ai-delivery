@@ -133,7 +133,7 @@ def preview_materialization(
             tuple((overrides or {}).items()),
             resolution,
             tuple(operations),
-            preview_history(target),
+            preview_history(target, profile.repository.integrations.agent),
         )
     except (OSError, ValueError) as exc:
         raise ProfileError(f"Cannot preview profile metadata: {exc}") from exc

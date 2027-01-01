@@ -9,7 +9,7 @@ from pathlib import Path
 
 import yaml
 
-from .agent_layout import AGENT_LAYOUTS
+from .agent_layout import AGENT_LAYOUTS, AGENTS
 from .installation import Installation, preview_history
 from .native_skills import render_native_skill
 from .pack_store import PackOperation, write_operations
@@ -31,9 +31,7 @@ def _mode(path: Path) -> int | None:
 
 
 def _content(agent: str) -> bytes:
-    if not stat.S_ISDIR(_mode(_SOURCE.parent) or 0) or not stat.S_ISREG(
-        _mode(_SOURCE) or 0
-    ):
+    if not stat.S_ISDIR(_mode(_SOURCE.parent) or 0) or not stat.S_ISREG(_mode(_SOURCE) or 0):
         raise ValueError(f"Missing setup skill: {_SOURCE}")
     raw = _SOURCE.read_bytes()
     try:
@@ -50,6 +48,27 @@ def _content(agent: str) -> bytes:
             raise ValueError
     except (ValueError, yaml.YAMLError) as exc:
         raise ValueError(f"Invalid bundled setup skill: {_SOURCE}") from exc
+    policy = AGENTS[agent].invocation
+    if policy.adapt_guidance:
+        # The original setup bytes still verify existing installation receipts.
+        original = (
+            "The skill location identifies the agent\n"
+            "(`.agents` → `codex`, `.claude` → `claude-code`, `.github` → `copilot`)."
+        )
+        text = raw.decode("utf-8").replace("\r\n", "\n")
+        if text.count(original) != 1:
+            raise ValueError("Missing or ambiguous agent guidance in bundled setup skill")
+        guidance = (
+            f"This setup is for {policy.display_name} (`{agent}`). "
+            "Confirm this choice with the developer. The skills directory is shared."
+        )
+        raw = (
+            text.replace(original, guidance)
+            .replace("--agent AGENT", f"--agent {agent}")
+            .replace("--agent codex", f"--agent {agent}")
+            .replace("agent: codex", f"agent: {agent}")
+            .encode()
+        )
     return render_native_skill({"SKILL.md": raw}, NAME, {}, agent)["SKILL.md"]
 
 
@@ -91,7 +110,7 @@ def setup_skill(target: Path, agent: str, *, preview: bool) -> tuple[str, Path]:
     # Check every component before reading an existing skill, even in preview.
     _check_directories(root, skills)
     installed = _installed(dest, content)
-    history = preview_history(root)
+    history = preview_history(root, agent)
     if preview:
         return ("already installed" if installed else "would install"), dest
 
