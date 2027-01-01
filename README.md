@@ -31,7 +31,9 @@ govkit --help
 
 Already have GovKit? Run `python -m pip install --upgrade govkit` and check `govkit --version`.
 
-Choose **one** command. Use `--agent codex`, `--agent claude-code` or `--agent copilot`. Both presets work without a setup skill or a handwritten profile.
+Choose **one** command. Use `--agent codex`, `--agent claude-code`, `--agent copilot` or `--agent grok-build`. Both presets work without a setup skill or a handwritten profile.
+
+**Grok Build (formerly Cursor), desktop app only.** The Terminal UI is unverified. The shortcut `--agent cursor` saves `grok-build` in the project. See [Grok Build setup and CI safeguards](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/docs/GUIDED_SETUP.md#grok-build-desktop).
 
 **Spec-driven delivery**
 
@@ -45,7 +47,7 @@ govkit apply --agent codex --preset spec-driven
 govkit apply --agent codex --preset genai
 ```
 
-For API and CLI projects, `genai` includes `llm-application`. Add `--agent-architecture` for `skill-oriented-agent-architecture` if the application runs governed skills. For data projects use `spec-driven`. Standalone UIs omit `--stack`.
+For API and CLI projects, `genai` includes `llm-application`. For Claude Code, Codex and Copilot, add `--agent-architecture` for `skill-oriented-agent-architecture` if the application runs governed skills. For data projects use `spec-driven`. Standalone UIs omit `--stack`.
 
 In a new project, choose the project type, stack and CI provider. In an existing project, review detected values. Add `--detect` for a read-only preview. The CLI asks before installing prompted or detected choices.
 
@@ -91,7 +93,7 @@ Look for **Pack resources verified.** Under `.govkit/`, review `profile.yaml`, `
 
 ### Get setup guidance
 
-For help choosing a preset or reviewing team policy, install just the optional skill.
+For help choosing a preset or reviewing team policy, install just the optional skill. For Grok Build, use `govkit setup --agent grok-build` and invoke `/govkit-setup` in the desktop app.
 
 ```bash
 govkit setup --agent codex

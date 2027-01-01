@@ -8,10 +8,10 @@ from pathlib import Path
 import yaml
 
 from cli import paths
-from cli.agent_layout import AGENT_LAYOUTS
+from cli.agent_layout import legacy_layouts
 
 assert Path(paths.__file__).is_relative_to(sys.prefix)
-for agent, layout in AGENT_LAYOUTS.items():
+for agent, layout in legacy_layouts().items():
     sources = list((paths.AGENTS_DIR / agent / "skills").rglob("SKILL.md"))
     assert sources
     for source in sources:

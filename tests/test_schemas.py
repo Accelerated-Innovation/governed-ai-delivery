@@ -23,6 +23,8 @@ from pathlib import Path
 
 import pytest
 
+from cli.agent_layout import legacy_layouts
+
 jsonschema = pytest.importorskip("jsonschema")
 from jsonschema import Draft202012Validator  # noqa: E402
 
@@ -886,7 +888,7 @@ class TestDataEvalCriteriaSchema:
             {"version": 1, "mode": "none", "rationale": "no data outputs in this feature"},
         ))
 
-    @pytest.mark.parametrize("agent", _all_agents())
+    @pytest.mark.parametrize("agent", legacy_layouts())
     def test_data_variant_installs_schema_dir(self, agent):
         """The data L4 install must ship the schema so local validate goes
         from WARN to real instance validation."""
@@ -910,7 +912,7 @@ def _governed_variants(manifest: dict):
                 yield f"{project_type}/{level}", variant.get("governed", [])
 
 
-@pytest.mark.parametrize("agent", _all_agents())
+@pytest.mark.parametrize("agent", legacy_layouts())
 def test_every_feature_variant_installs_experiment_schemas(agent):
     """Wherever a feature workflow is installed (the fix-record schema marks
     it), the experiment and preflight-outcome schemas ship beside it, so the

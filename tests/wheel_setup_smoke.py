@@ -125,6 +125,11 @@ def exercise_preset(workspace, agent, preset):
         preview = subprocess.run(
             [*command, "--detect"], cwd=target, check=True, capture_output=True, text=True
         )
+        if agent == "grok-build":
+            assert (
+                "desktop app only" in preview.stdout
+                and "Terminal UI is not verified" in preview.stdout
+            )
         assert ("llm-application" in preview.stdout) == (preset == "genai")
         digest = re.search(r"Preview digest: ([a-f0-9]{64})", preview.stdout)[1]
         assert snapshot(target) == before
@@ -140,6 +145,16 @@ def exercise_preset(workspace, agent, preset):
         assert (target / "GOVKIT_SETUP_REVIEW.md").is_file()
         assert not (target / ".govkit/marker.json").exists()
         lock = json.loads((target / ".govkit/pack-lock.json").read_bytes())
+        profile = yaml.safe_load((target / ".govkit/profile.yaml").read_text())
+        resolution = json.loads((target / ".govkit/resolution.json").read_bytes())
+        assert history["agents"] == [agent]
+        assert profile["integrations"]["agent"] == lock["agent"] == agent
+        assert resolution["profile"] == lock["profile"] == profile
+        if agent == "grok-build":
+            rules = (target / "AGENTS.md").read_text()
+            assert "/govkit-spec-planning" in rules and "Codex" not in rules
+            assert (target / "services/AGENTS.md").is_file()
+            assert (target / skill.parent.parent / "govkit-spec-planning/SKILL.md").is_file()
         assert ("llm-application" in {p["id"] for p in lock["packs"]}) == (preset == "genai")
     assert {p: data for p, (data, _) in snapshot(guided).items() if p not in (skill, receipt)} == {
         p: content for p, (content, _) in snapshot(direct).items() if p != receipt

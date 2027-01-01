@@ -11,7 +11,7 @@ from pathlib import Path
 import yaml
 
 from cli import native_skills, paths
-from cli.agent_layout import AGENT_LAYOUTS
+from cli.agent_layout import legacy_layouts
 
 assert Path(native_skills.__file__).is_relative_to(sys.prefix)
 command = [sys.executable, "-I", "-m", "cli.govkit"]
@@ -31,7 +31,7 @@ def snapshot(target):
 
 pack = paths.EXTENSION_PACKS_DIR / "otter-skills"
 manifest = yaml.safe_load((pack / "manifest.yaml").read_text())
-for agent, layout in AGENT_LAYOUTS.items():
+for agent, layout in legacy_layouts().items():
     with tempfile.TemporaryDirectory() as directory:
         target = Path(directory)
         run(

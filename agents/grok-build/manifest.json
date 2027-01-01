@@ -1,0 +1,5 @@
+{
+  "agent": "grok-build",
+  "description": "Grok Build (formerly Cursor), desktop app only",
+  "preset_source": "codex"
+}

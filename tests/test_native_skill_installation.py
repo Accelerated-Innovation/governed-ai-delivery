@@ -9,7 +9,7 @@ import pytest
 import yaml
 
 from cli import paths
-from cli.agent_layout import AGENT_LAYOUTS
+from cli.agent_layout import AGENT_LAYOUTS, legacy_layouts
 from cli.cmd_extension import cmd_extension_add
 from cli.pack_loading import PackError, load_pack
 from cli.pack_store import apply_install, preview_install, verify_lock
@@ -18,6 +18,11 @@ from tests.test_capability_packs import make_pack, profile
 from tests.test_cmd_extension import TestExtensionAddSkills as SkillsFixture
 from tests.test_cmd_extension import _add_args
 from tests.test_pack_store import snapshot, write_profile
+
+NATIVE_INSTALLS = [
+    *(("pack", agent) for agent in AGENT_LAYOUTS),
+    *(("extension", agent) for agent in legacy_layouts()),
+]
 
 
 def install(source, target, method, agent, monkeypatch):
@@ -36,8 +41,7 @@ def install(source, target, method, agent, monkeypatch):
     return target / ".govkit/packs" / pack.id / pack.digest
 
 
-@pytest.mark.parametrize("agent", AGENT_LAYOUTS)
-@pytest.mark.parametrize("method", ["extension", "pack"])
+@pytest.mark.parametrize(("method", "agent"), NATIVE_INSTALLS)
 def test_otter_native_names_and_sibling_references_match_install_as(
     tmp_path, monkeypatch, agent, method
 ):

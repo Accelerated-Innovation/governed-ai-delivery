@@ -8,13 +8,13 @@
 
 ## Current state
 
-**M1.0 baseline and first trials recorded.** Grok Build followed nested instructions in a Git workspace and missed them in plain folders. Devin loaded the root rule from an attachment but did not discover the skills. Connected-repository verification remains open. **M1.1 is in [PR #388](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/388).** A private test agent exercises both native command formats and offline replay. **Next** — review the shared architecture and CI results. Once the PR lands, start M1.2 for Grok Build desktop. Resolve the Devin repository check before relying on discovery in M1.3.
+**M1.0 baseline and first trials recorded.** Grok Build followed nested instructions in a Git workspace and missed them in plain folders. Devin loaded the root rule from an attachment but did not discover the skills. Connected-repository verification remains open. **M1.1 merged in [PR #388](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/388).** A private test agent exercises both native command formats and offline replay. **M1.2 implemented.** Grok Build desktop now uses the shared Codex sources with its own identity and slash commands. **Next** — review the [M1.2 pull request](https://github.com/Accelerated-Innovation/governed-ai-delivery/pulls?q=head%3Afeat%2Fm1-2-grok-build) and CI results. Resolve the Devin repository check before relying on discovery in M1.3.
 
 | ID | Deliverable | Status | Evidence |
 |---|---|---|---|
 | M1.0 | Compatibility baseline and discovery trials | Devin repository check open | [62aec13](https://github.com/Accelerated-Innovation/governed-ai-delivery/commit/62aec13) · [Compatibility tests](../tests/test_agent_compatibility.py) and [trial record](#discovery-trials) |
-| M1.1 | Shared architecture in a standalone PR | [PR #388](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/388) open | [Implementation and test evidence](#m11-verification) |
-| M1.2 | Grok Build desktop and `--agent cursor` alias, #386 | Planned | Pending |
+| M1.1 | Shared architecture in a standalone PR | [PR #388](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/388) merged | [Implementation and test evidence](#m11-verification) |
+| M1.2 | Grok Build desktop and `--agent cursor` alias, #386 | In review | [Verification](#m12-verification) ·  [Registration](https://github.com/Accelerated-Innovation/governed-ai-delivery/commit/7ca8160) · 610 focused checks passed, including alias equality, setup, pack eligibility, invocation policy, receipts and removal. |
 | M1.3 | Devin, #385 | Planned | Pending |
 | M1.4 | Five-agent verification and independent release decisions | Planned | Pending |
 
@@ -141,10 +141,28 @@ Both depend on M1.1. Start with Grok Build if both trials are ready. Either can 
 
 The Devin limit is the conservative budget from #385. The [vendor guide](https://docs.devin.ai/onboard-devin/agents-md) also describes shared context limits. Verify actual loading in the pilot.
 
-- [ ] **M1.2** — implement #386. Compare canonical and alias installs byte for byte with controlled [receipt IDs](../cli/installation.py#L129). Exercise both spellings in setup and apply, including previews. No GovKit record may identify the agent as `cursor`.
+- [x] **M1.2** — implement #386. Compare canonical and alias installs byte for byte with controlled [receipt IDs](../cli/installation.py#L129). Exercise both spellings in setup and apply, including previews. No GovKit record may identify the agent as `cursor`.
+- [x] **M1.2 guidance and conflicts** — [The guidance fix](https://github.com/Accelerated-Innovation/governed-ai-delivery/commit/d7e2213) passed 143 tests across [Grok Build](../tests/test_grok_build.py), invocation, rendering and compatibility. Shared-source setup now checks pack eligibility and explains desktop scope. Setup and pack previews warn about matching project skill paths under `.claude`, `.codex` or `.cursor` without changing team copies. Tests cover Azure UI and data installs, nested API services, repeated installs and preservation of the original YAML header during command-only edits.
 - [ ] **M1.3** — implement #385. Verify native trigger metadata for explicit-only and ordinary skills, generated sizes across supported types, and monorepo discovery.
-- [ ] **Both PRs** — check canonical ID parity in the six [schemas](../governance/schemas) for profile, embedded resolution, pack-lock, installation, capability-pack and extension-manifest. Preserve nullability. Keep the [historical migration allowlist](../cli/migration.py#L100) unchanged. Ensure guided setup names the chosen agent explicitly even under `.agents/`.
-- [ ] **Both PRs** — update the [README](../README.md), [guided setup](../docs/GUIDED_SETUP.md), [command reference](../docs/COMMANDS.md) and [delivery workflow table](../docs/DELIVERY_WORKFLOWS.md). Require independent CI checks. Restrict credentials from approving scope, tagging baselines or changing gates. Keep agents out of `governance/approval_policy.yaml`. Disable [Grok automatic approvals](https://docs.grok.com/build/agents-window/approval-agents) and [Devin Autoapprover](https://docs.devin.ai/work-with-devin/devin-review) in trials.
+- [x] **M1.2** — the six agent enums match the registry, with nullability preserved. The CLI accepts `cursor` only as input. Both spellings produce byte-identical direct and guided trees for each preset with a controlled installation ID. The historical migration and restricted pack allowlists are unchanged.
+- [ ] **M1.3** — check canonical ID parity in the six [schemas](../governance/schemas) for profile, embedded resolution, pack-lock, installation, capability-pack and extension-manifest. Preserve nullability. Keep the [historical migration allowlist](../cli/migration.py#L100) unchanged. Ensure guided setup names the chosen agent explicitly even under `.agents/`.
+- [x] **M1.2 documentation** — the [Grok Build desktop guide](../docs/GUIDED_SETUP.md#grok-build-desktop), README, command reference, pack guide and delivery table cover the shortcut, unverified Terminal UI, independent CI, credentials, human approvals, pack restrictions and duplicate skills.
+- [ ] **M1.3** — update the [README](../README.md), [guided setup](../docs/GUIDED_SETUP.md), [command reference](../docs/COMMANDS.md) and [delivery workflow table](../docs/DELIVERY_WORKFLOWS.md). Require independent CI checks. Restrict credentials from approving scope, tagging baselines or changing gates. Keep agents out of `governance/approval_policy.yaml`. Disable [Devin Autoapprover](https://docs.devin.ai/work-with-devin/devin-review) in trials.
+
+### M1.2 verification
+
+The [desktop guide](https://github.com/Accelerated-Innovation/governed-ai-delivery/commit/0d220bb) and [installed-wheel tests](https://github.com/Accelerated-Innovation/governed-ai-delivery/commit/b3a6a06) cover the public installation path. The Grok Build descriptor shares the Codex assets. No new rule or skill tree is maintained.
+
+| 31 December 2026 | Evidence |
+|---|---|
+| Python 3.12 | Ran `./full_test -n 8` and repeated the fast tier after adding the last regression cases. The final totals are 9,207 fast and 286 end-to-end passes. Three format-specific skips and 48 local toolchain skips await CI coverage where applicable. Ruff and `git diff --check` passed. |
+| Source self-hosting | The installed wheel verified the empty lock, selected checks and posture replay against `ab1cb2d`. Independent architecture and protected-caller evidence remain unknown. |
+| [Setup](../tests/wheel_setup_smoke.py) | Both presets installed directly and through guided setup for all four registered agents. All three original agents matched the M1.0 wheel capture. The installed wheel passed 111 onboarding, instruction and skill checks. |
+| [Packs](../tests/wheel_pack_smoke.py) | 13 packs, 48 supported installations and four expected refusals. Grok Build refuses both restricted packs. The original three agents retain their level-based tests. |
+| [Removal](../tests/wheel_unapply_smoke.py) | All 32 combinations of preset, agent, new or existing project and direct or guided install passed, including upgrade and preservation of team files. Four 0.27.0 installations remained protected. Migration and rollback passed. |
+| CLI example | A disposable project used `setup --agent cursor`, `apply --agent grok-build --preset spec-driven`, non-interactive calibration, `init cancel-order` and `pack verify`. The next steps showed `/govkit-architecture-preflight cancel-order` and `/govkit-spec-planning cancel-order`. |
+
+Live desktop use with the native ID and the independent governance control remain in M1.4. Keep [#386](https://github.com/Accelerated-Innovation/governed-ai-delivery/issues/386) open for that evidence.
 
 ## M1.4 — Verify and decide on release
 
@@ -166,7 +184,7 @@ Require `escalate` (3) with `definition-changed` or the applicable tagged-baseli
 
 | Agent | Build and automated results | Live session and control evidence | Release decision |
 |---|---|---|---|
-| Grok Build desktop | Pending | Pending | Pending |
+| Grok Build desktop | [M1.2 checks](#m12-verification) | Native desktop pilot and control pending | Pending |
 | Devin | Pending | Pending | Pending |
 
 For each release decision, record the date, tested versions, links to results and remaining limitations. A passing install alone cannot establish live support. Hold only the affected agent if its pilot fails. Close Milestone 1 when both agents pass their release checks and the combined regression run passes, or record an explicit scope change in the decision log.

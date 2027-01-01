@@ -15,7 +15,7 @@ from cli.pack_loading import PackError, load_pack
 from cli.pack_store import apply_install, preview_install, verify_lock
 from tests.test_capability_packs import make_pack
 from tests.test_cmd_extension import _add_args
-from tests.test_native_skill_installation import install
+from tests.test_native_skill_installation import NATIVE_INSTALLS, install
 from tests.test_pack_store import snapshot
 
 
@@ -55,8 +55,7 @@ def test_default_prompt_aliases_preserve_unrelated_metadata_and_self_identity():
     )
 
 
-@pytest.mark.parametrize("method", ["extension", "pack"])
-@pytest.mark.parametrize("agent", AGENT_LAYOUTS)
+@pytest.mark.parametrize(("method", "agent"), NATIVE_INSTALLS)
 def test_otter_explicit_policy_reaches_native_agent(tmp_path, monkeypatch, method, agent):
     source = paths.EXTENSION_PACKS_DIR / "otter-skills"
     before = snapshot(source)
@@ -69,7 +68,8 @@ def test_otter_explicit_policy_reaches_native_agent(tmp_path, monkeypatch, metho
     metadata = yaml.safe_load((skill / "SKILL.md").read_text().split("---", 2)[1])
     config = yaml.safe_load((skill / "agents/openai.yaml").read_text())
     assert config["policy"]["allow_implicit_invocation"] is False
-    assert "$otter-user-pov-sliced-stories" in config["interface"]["default_prompt"]
+    prefix = "/" if agent == "grok-build" else "$"
+    assert f"{prefix}otter-user-pov-sliced-stories" in config["interface"]["default_prompt"]
     assert metadata.get("disable-model-invocation", False) is (agent != "codex")
     assert metadata["name"] == skill.name
     ordinary = native / "otter-story-splitting-for-delivery/SKILL.md"
@@ -79,8 +79,7 @@ def test_otter_explicit_policy_reaches_native_agent(tmp_path, monkeypatch, metho
     assert snapshot(source) == before
 
 
-@pytest.mark.parametrize("method", ["extension", "pack"])
-@pytest.mark.parametrize("agent", AGENT_LAYOUTS)
+@pytest.mark.parametrize(("method", "agent"), NATIVE_INSTALLS)
 @pytest.mark.parametrize("policy", ["false", "true", '"false"', "null", "0", "missing"])
 def test_only_explicit_boolean_false_disables_automatic_invocation(
     tmp_path, monkeypatch, method, agent, policy
@@ -102,8 +101,9 @@ def test_only_explicit_boolean_false_disables_automatic_invocation(
         policy == "false" and agent != "codex"
     )
     installed_config = yaml.safe_load((native / "agents/openai.yaml").read_text())
+    prefix = "/" if agent == "grok-build" else "$"
     assert installed_config["interface"] == {
-        "default_prompt": "Use $sample-help to start.",
+        "default_prompt": f"Use {prefix}sample-help to start.",
         "display_name": "Help",
     }
     assert installed_config.get("policy") == yaml.safe_load(config.read_text()).get("policy")

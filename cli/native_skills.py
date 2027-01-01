@@ -153,8 +153,12 @@ def render_skill(
     if isinstance(metadata.get("description"), str):
         updated["description"] = references(metadata["description"], names, invocation)
     body = references(text[match.end() :], names, invocation)
-    if updated == metadata and body == text[match.end() :]:
-        return content
+    if updated == metadata:
+        if body == text[match.end() :]:
+            return content
+        if rendering == _NATIVE_RENDERING:
+            # A command-only edit must preserve YAML formatting and comments.
+            return (text[: match.end()] + body).encode("utf-8")
     header = yaml.safe_dump(updated, allow_unicode=True, sort_keys=False).rstrip()
     return f"---\n{header}\n---\n{body}".encode("utf-8")
 

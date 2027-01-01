@@ -11,7 +11,7 @@ from pathlib import Path
 import yaml
 
 from cli import pack_loading, paths
-from cli.agent_layout import AGENT_LAYOUTS
+from cli.agent_layout import AGENT_LAYOUTS, legacy_layouts
 from cli.overlay import load_overlay
 from cli.pack_resolution import resolve_packs
 from cli.pack_store import verify_lock
@@ -37,12 +37,12 @@ command = [sys.executable, "-I", "-m", "cli.govkit", "pack"]
 listed = subprocess.run(command + ["list", "--json"], check=True, capture_output=True, text=True)
 available = {p["id"]: p for p in json.loads(listed.stdout)["available"]}
 assert len(available) == len(catalog)
-assert available["loop-engineering"]["agents"] == ["claude-code"]
-assert all(
-    p["agents"] == ["claude-code", "codex", "copilot"]
-    for name, p in available.items()
-    if name != "loop-engineering"
-)
+restricted = {
+    "loop-engineering": ["claude-code"],
+    "skill-oriented-agent-architecture": ["claude-code", "codex", "copilot"],
+}
+for name, entry in available.items():
+    assert entry["agents"] == restricted.get(name, sorted(AGENT_LAYOUTS)), name
 examples = sorted((paths.GOVERNANCE_DIR / "examples/packs").glob("*.yaml"))
 assert len(examples) == 2
 for example in examples:
@@ -80,12 +80,13 @@ for agent, layout in AGENT_LAYOUTS.items():
             if agent not in pack.agents:
                 # A pack that does not support the profile's agent is refused
                 # with a reason that names both, and nothing is installed.
-                assert pack.id == "loop-engineering" and pack.agents == ("claude-code",)
+                assert list(pack.agents) == restricted[pack.id]
                 refused = subprocess.run(
                     command + ["apply", "--target", str(target)], capture_output=True, text=True
                 )
                 assert refused.returncode == 1, refused
-                assert f"{pack.id} supports claude-code only" in refused.stderr, refused.stderr
+                supported = ", ".join(restricted[pack.id])
+                assert f"{pack.id} supports {supported} only" in refused.stderr, refused.stderr
                 assert f"this profile's agent is {agent}" in refused.stderr, refused.stderr
                 assert not (target / ".govkit/pack-lock.json").exists()
                 assert not (target / layout.skills_dir).exists()
@@ -152,7 +153,8 @@ for agent, layout in AGENT_LAYOUTS.items():
                     config = yaml.safe_load((native.parent / "agents/openai.yaml").read_text())
                     manual = skill.install_as == "otter-user-pov-sliced-stories"
                     assert config["policy"]["allow_implicit_invocation"] is (not manual)
-                    assert f"${skill.install_as}" in config["interface"]["default_prompt"]
+                    prefix = "/" if agent == "grok-build" else "$"
+                    assert f"{prefix}{skill.install_as}" in config["interface"]["default_prompt"]
                     assert metadata.get("disable-model-invocation", False) is (
                         manual and agent != "codex"
                     )
@@ -323,7 +325,7 @@ contracts = next(p for p in catalog if p.id == "architecture-contracts")
 assert Path(contracts.root).is_relative_to(sys.prefix)
 go_gin = load_overlay("go-gin")
 assert Path(go_gin.root).is_relative_to(sys.prefix)
-for agent in AGENT_LAYOUTS:
+for agent in legacy_layouts():
     with tempfile.TemporaryDirectory() as directory:
         target = Path(directory) / "consumer"
         (target / ".govkit").mkdir(parents=True)
@@ -427,5 +429,5 @@ with tempfile.TemporaryDirectory() as directory:
     assert not (target / ".govkit/marker.json").exists()
     assert verify_lock(target).ready
 print(
-    f"Pack wheel smoke passed: {len(catalog)} packs, {installs} installs across 3 agents, {refusals} refusals for an unsupported agent, 2 profiles, portable references and independent checks"
+    f"Pack wheel smoke passed: {len(catalog)} packs, {installs} installs across {len(AGENT_LAYOUTS)} agents, {refusals} refusals for an unsupported agent, 2 profiles, portable references and independent checks"
 )

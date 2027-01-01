@@ -31,7 +31,7 @@ frameworks and CI. A language alone leaves the framework undecided. Run
 throughout for a single component. Omit `--stack` for standalone UIs.
 Use `spec-driven` for data. For GenAI APIs and CLIs the preview includes
 `llm-application`. Add `--agent-architecture` only for applications running
-governed skills. Check roots with `govkit extension list --installed --target .`.
+governed skills on Claude Code, Codex or Copilot. Check roots with `govkit extension list --installed --target .`.
 
 Remove `--detect` in a terminal to answer open questions, review the actual
 files and confirm before writing. A fully specified, conflict-free command
@@ -67,7 +67,7 @@ Verify with `govkit pack verify`, review `GOVKIT_SETUP_REVIEW.md` and run
 `govkit validate` separately and [connect selected CI jobs](../ci/README.md#preset-templates-and-the-pdg).
 No workflows are enabled by setup.
 
-To check a change with `govkit conform --request`, or to use the `loop-engineering`
+To check a change with `govkit conform --request`, or to use the Claude Code-only `loop-engineering`
 pack, first add [an architecture contract and a conformance configuration](CHANGE_CONFORMANCE.md#what-a-preset-project-adds)
 to the profile. On a preset project this needs GovKit 0.28.1 or newer.
 
@@ -85,6 +85,7 @@ govkit setup --help
 | Claude Code | `govkit setup --agent claude-code` | `.claude/skills/govkit-setup/SKILL.md` |
 | GitHub Copilot | `govkit setup --agent copilot` | `.github/skills/govkit-setup/SKILL.md` |
 | Codex | `govkit setup --agent codex` | `.agents/skills/govkit-setup/SKILL.md` |
+| Grok Build (formerly Cursor), desktop app only | `govkit setup --agent grok-build` | `.agents/skills/govkit-setup/SKILL.md` |
 
 Append `--preview` to inspect the destination without writing. To choose a
 component from a parent directory, use `--target apps/api` and then open
@@ -101,6 +102,44 @@ Keep that receipt with the project. It distinguishes files GovKit created
 from files already present. Setup alone leaves the profile and packs
 unconfigured. It leaves project policy, agent instructions, code and CI alone.
 It needs no existing govkit profile, Git history or network connection.
+
+### Grok Build desktop
+
+Open the [Agents Window](https://docs.grok.com/build/agents-window/skills.md) at the project root.
+Check that `govkit list` includes `grok-build`. The Terminal UI is unverified.
+Use `--agent grok-build` or the CLI shortcut `--agent cursor`. In a profile, always use
+`integrations.agent: grok-build`. Codex shares these paths, so keep one agent per root.
+
+For guided setup, run the setup command above and invoke `/govkit-setup`. For a
+direct FastAPI install, review the preview before applying the same choices.
+
+```bash
+govkit apply --agent grok-build --preset spec-driven --type api --stack python-fastapi --ci github --detect
+govkit apply --agent grok-build --preset spec-driven --type api --stack python-fastapi --ci github
+govkit pack verify
+```
+
+Both `spec-driven` and `genai` work with the normal project-type restrictions.
+Manual profiles and packs are also supported. Omit `--level`. The
+`skill-oriented-agent-architecture` pack behind `--agent-architecture` and the
+Claude Code-only `loop-engineering` pack both exclude Grok Build. Check each
+pack's supported agents with `govkit pack list`. To change an existing legacy
+installation, first review [migration and rollback](LEGACY_MIGRATION.md) under
+its original agent.
+
+Check the root and [nested instructions](https://docs.grok.com/build/agents-window/rules.md)
+in your Git workspace. The [initial trial](../plans/MILESTONE_1_DEVIN_GROK_BUILD_PLAN.md#discovery-trials)
+found nested instructions in Git but missed them in plain folders. Verify which
+copy runs if a skill in `.agents/skills/` also exists under `.claude/skills/`,
+`.codex/skills/` or `.cursor/skills/`. GovKit warns about matching project paths and
+leaves those copies alone. Use `/govkit-spec-planning my_feature` to plan a feature.
+
+Before granting repository access, require independent GovKit checks in CI.
+An agent's completion message cannot establish that the checks passed. Give
+Grok Build a credential that cannot approve scope, tag baselines or change gates.
+Keep it out of `governance/approval_policy.yaml`. Disable automatic approvals in
+[PR Routing & Approval](https://docs.grok.com/build/agents-window/approval-agents)
+during trials.
 
 ## Review a proposal with the skill
 
