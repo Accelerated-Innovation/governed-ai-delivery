@@ -14,7 +14,7 @@
 |---|---|---|---|
 | M1.0 | Compatibility baseline and discovery trials | Devin repository check open | [62aec13](https://github.com/Accelerated-Innovation/governed-ai-delivery/commit/62aec13) · [Compatibility tests](../tests/test_agent_compatibility.py) and [trial record](#discovery-trials) |
 | M1.1 | Shared architecture in a standalone PR | [PR #388](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/388) merged | [Implementation and test evidence](#m11-verification) |
-| M1.2 | Grok Build desktop and `--agent cursor` alias, #386 | In progress | [CLI and install tests](../tests/test_grok_build.py) · 610 focused checks passed, including alias equality, setup, pack eligibility, invocation policy, receipts and removal. |
+| M1.2 | Grok Build desktop and `--agent cursor` alias, #386 | In progress | [Registration](https://github.com/Accelerated-Innovation/governed-ai-delivery/commit/7ca8160) · 610 focused checks passed, including alias equality, setup, pack eligibility, invocation policy, receipts and removal. |
 | M1.3 | Devin, #385 | Planned | Pending |
 | M1.4 | Five-agent verification and independent release decisions | Planned | Pending |
 
@@ -142,6 +142,7 @@ Both depend on M1.1. Start with Grok Build if both trials are ready. Either can 
 The Devin limit is the conservative budget from #385. The [vendor guide](https://docs.devin.ai/onboard-devin/agents-md) also describes shared context limits. Verify actual loading in the pilot.
 
 - [x] **M1.2** — implement #386. Compare canonical and alias installs byte for byte with controlled [receipt IDs](../cli/installation.py#L129). Exercise both spellings in setup and apply, including previews. No GovKit record may identify the agent as `cursor`.
+- [x] **M1.2 guidance and conflicts** — [143 tests](../tests/test_grok_build.py) across Grok Build, invocation, rendering and compatibility passed. Shared-source setup now checks pack eligibility and explains desktop scope. Setup and pack previews warn about matching project skill paths under `.claude`, `.codex` or `.cursor` without changing team copies. Tests cover Azure UI and data installs, nested API services, repeated installs and preservation of the original YAML header during command-only edits.
 - [ ] **M1.3** — implement #385. Verify native trigger metadata for explicit-only and ordinary skills, generated sizes across supported types, and monorepo discovery.
 - [x] **M1.2** — the six agent enums match the registry, with nullability preserved. The CLI accepts `cursor` only as input. Both spellings produce byte-identical direct and guided trees for each preset with a controlled installation ID. The historical migration and restricted pack allowlists are unchanged.
 - [ ] **M1.3** — check canonical ID parity in the six [schemas](../governance/schemas) for profile, embedded resolution, pack-lock, installation, capability-pack and extension-manifest. Preserve nullability. Keep the [historical migration allowlist](../cli/migration.py#L100) unchanged. Ensure guided setup names the chosen agent explicitly even under `.agents/`.

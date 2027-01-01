@@ -17,6 +17,7 @@ from .agent_layout import AGENT_LAYOUTS, canonical_agent
 from .apply_preset import apply_preset
 from .compat import is_ui_type, validate_level_type
 from .install_common import (
+    AGENT_HELP,
     copy_governed_or_shared,
     install_agent_file,
     post_install_finalize,
@@ -282,7 +283,7 @@ def cmd_apply(args: argparse.Namespace) -> None:
 def register(subparsers) -> None:
     """Register the `apply` subcommand and its arguments."""
     p = subparsers.add_parser("apply", help="Apply an agent spec kit to a target project")
-    p.add_argument("--agent", required=True, type=canonical_agent, help="Agent name (grok-build also accepts cursor, desktop app only)")
+    p.add_argument("--agent", required=True, type=canonical_agent, help=AGENT_HELP)
     p.add_argument("--target", help=paths.TARGET_HELP + " (defaults to . with --preset)")
     bundle = p.add_mutually_exclusive_group()
     bundle.add_argument(

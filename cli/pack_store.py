@@ -15,13 +15,14 @@ import os
 import subprocess
 import sys
 import tempfile
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from packaging.version import InvalidVersion, Version
 
 from . import installation, version
-from .agent_layout import AGENT_LAYOUTS
+from .agent_layout import AGENT_LAYOUTS, AGENTS
 from .fs import stage_bytes
 from .headers import GOVKIT_BLOCK_BEGIN, GOVKIT_BLOCK_END
 from .marker import TYPE_AREA
@@ -316,7 +317,30 @@ def _resources(
     return files, owners, lock
 
 
-def _notices(profile, resolution, left) -> tuple[str, ...]:
+def skill_conflicts(target: Path, agent: str | None, names: Iterable[str]) -> tuple[str, ...]:
+    """Check only the planned skill names. Never read or manage another agent's files."""
+    spec = AGENTS.get(agent)
+    if not spec or not spec.other_skill_dirs:
+        return ()
+    notices = []
+    planned = sorted(set(names))
+    for directory in spec.other_skill_dirs:
+        for name in planned:
+            relative = f"{directory}/{name}/SKILL.md"
+            try:
+                exists = _destination(target, relative).is_file()
+            except (OSError, PackError):
+                notices.append(f"Could not check {relative} for a conflicting skill.")
+                continue
+            if exists:
+                notices.append(
+                    f"{relative} may shadow {spec.invocation.command(name)} in "
+                    f"{spec.layout.skills_dir}. Review both copies before invoking the skill."
+                )
+    return tuple(notices)
+
+
+def _notices(target, profile, resolution, left) -> tuple[str, ...]:
     """What a person should know was not installed, in words.
 
     A skill needs an agent's layout; a project file does not, so its notices
@@ -363,7 +387,13 @@ def _notices(profile, resolution, left) -> tuple[str, ...]:
                 f"{pack.id}: left in place because the project already holds a copy this "
                 "lock does not own, such as one from `govkit apply`: " + ", ".join(kept)
             )
-    return tuple(found)
+    names = (
+        skill.install_as
+        for pack in resolution.packs
+        for skill in pack.skills
+        if _for_this_project(skill, project_type)
+    )
+    return tuple(found) + skill_conflicts(target, profile.repository.integrations.agent, names)
 
 
 def _left(target: Path, profile, resolution, old: dict) -> tuple[str, ...]:
@@ -594,7 +624,7 @@ def preview_install(
             resolution,
             tuple(operations),
             installation.preview_history(target, profile.repository.integrations.agent),
-            _notices(profile, resolution, left),
+            _notices(target, profile, resolution, left),
         )
     except (OSError, DocumentError) as exc:
         raise PackError(f"Cannot preview packs: {exc}") from exc

@@ -10,8 +10,9 @@ from pathlib import Path
 
 from . import paths
 from .agent_layout import AGENT_LAYOUTS, canonical_agent
-from .install_common import print_agent_notice
-from .setup_skill import setup_skill
+from .install_common import AGENT_HELP, print_agent_notice
+from .pack_store import skill_conflicts
+from .setup_skill import NAME, setup_skill
 
 
 def cmd_setup(args: argparse.Namespace) -> None:
@@ -22,6 +23,8 @@ def cmd_setup(args: argparse.Namespace) -> None:
         print(f"Error: {exc}", file=sys.stderr)
         sys.exit(1)
     print(f"govkit-setup: {result} at {path}")
+    for notice in skill_conflicts(Path(args.target), args.agent, (NAME,)):
+        print(f"Review: {notice}")
     if args.preview:
         print("Pack-based setup records installation history in .govkit/installation.json.")
         print("Preview only. No files written.")
@@ -41,8 +44,9 @@ def register(subparsers) -> None:
                     "spec-driven installation, use govkit apply --preset spec-driven --agent AGENT. "
                     "Preview removal of the whole project installation with govkit unapply.",
     )
-    parser.add_argument("--agent", required=True, type=canonical_agent, choices=sorted(AGENT_LAYOUTS),
-                        help="grok-build also accepts cursor, desktop app only")
+    parser.add_argument(
+        "--agent", required=True, type=canonical_agent, choices=sorted(AGENT_LAYOUTS), help=AGENT_HELP
+    )
     parser.add_argument("--target", default=".", help=paths.TARGET_HELP)
     parser.add_argument(
         "--preview", action="store_true", help="Show the destination without writing"

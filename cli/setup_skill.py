@@ -48,7 +48,8 @@ def _content(agent: str) -> bytes:
             raise ValueError
     except (ValueError, yaml.YAMLError) as exc:
         raise ValueError(f"Invalid bundled setup skill: {_SOURCE}") from exc
-    policy = AGENTS[agent].invocation
+    spec = AGENTS[agent]
+    policy = spec.invocation
     if policy.adapt_guidance:
         # The original setup bytes still verify existing installation receipts.
         original = (
@@ -56,14 +57,22 @@ def _content(agent: str) -> bytes:
             "(`.agents` → `codex`, `.claude` → `claude-code`, `.github` → `copilot`)."
         )
         text = raw.decode("utf-8").replace("\r\n", "\n")
-        if text.count(original) != 1:
+        offer = "Offer `--agent-architecture` only if the application"
+        if text.count(original) != 1 or text.count(offer) != 1:
             raise ValueError("Missing or ambiguous agent guidance in bundled setup skill")
         guidance = (
             f"This setup is for {policy.display_name} (`{agent}`). "
             "Confirm this choice with the developer. The skills directory is shared."
         )
+        if spec.notice:
+            guidance += " " + spec.notice
+        eligibility = (
+            "Run `govkit pack list --json`. Offer `--agent-architecture` only if\n"
+            f"  `skill-oriented-agent-architecture` lists `{agent}` as supported and the application"
+        )
         raw = (
             text.replace(original, guidance)
+            .replace(offer, eligibility)
             .replace("--agent AGENT", f"--agent {agent}")
             .replace("--agent codex", f"--agent {agent}")
             .replace("agent: codex", f"agent: {agent}")

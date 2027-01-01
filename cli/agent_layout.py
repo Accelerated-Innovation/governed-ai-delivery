@@ -63,6 +63,7 @@ class Agent:
     preset_source: str | None = None
     aliases: tuple[str, ...] = ()
     notice: str | None = None
+    other_skill_dirs: tuple[str, ...] = ()
 
 
 _AGENTS_MD = AgentLayout(
@@ -108,6 +109,7 @@ AGENTS: dict[str, Agent] = {
         preset_source="codex",
         aliases=("cursor",),
         notice="GovKit supports Grok Build on the desktop app only. The Terminal UI is not verified.",
+        other_skill_dirs=(".claude/skills", ".codex/skills", ".cursor/skills"),
     ),
 }
 

@@ -40,6 +40,9 @@ _LEGACY_INSTRUCTION_DEST = {
 }
 
 
+AGENT_HELP = "Agent name. For Grok Build desktop, cursor is an alias for grok-build."
+
+
 def print_agent_notice(agent: str) -> None:
     """Report surface limitations even during a dry run. Custom manifests have no notice."""
     spec = AGENTS.get(agent)

@@ -198,7 +198,8 @@ def preview_setup(
     """Compose the profile and pack previews without staging even a temporary profile."""
     target = target.absolute()
     if not selection.resolution.ready:
-        raise PackError("Resolve the preset requirements before setup")
+        reasons = " ".join(item.message for item in selection.resolution.decisions)
+        raise PackError(f"Resolve the preset requirements before setup. {reasons}")
     if (
         _existing(target, ".govkit/marker.json") is not None
         or (target / ".govkit.legacy.bak").exists()
