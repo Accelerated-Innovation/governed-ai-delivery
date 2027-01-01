@@ -11,7 +11,7 @@ from pathlib import Path
 import yaml
 
 from cli import pack_loading, paths
-from cli.agent_layout import AGENT_LAYOUTS, legacy_layouts
+from cli.agent_layout import AGENT_LAYOUTS, AGENTS, legacy_layouts
 from cli.overlay import load_overlay
 from cli.pack_resolution import resolve_packs
 from cli.pack_store import verify_lock
@@ -153,11 +153,15 @@ for agent, layout in AGENT_LAYOUTS.items():
                     config = yaml.safe_load((native.parent / "agents/openai.yaml").read_text())
                     manual = skill.install_as == "otter-user-pov-sliced-stories"
                     assert config["policy"]["allow_implicit_invocation"] is (not manual)
-                    prefix = "/" if agent == "grok-build" else "$"
+                    policy = AGENTS[agent].invocation
+                    prefix = policy.prefix if policy.adapt_guidance else "$"
                     assert f"{prefix}{skill.install_as}" in config["interface"]["default_prompt"]
-                    assert metadata.get("disable-model-invocation", False) is (
-                        manual and agent != "codex"
-                    )
+                    actual = {
+                        key: metadata[key]
+                        for key in ("triggers", "disable-model-invocation")
+                        if key in metadata
+                    }
+                    assert actual == (policy.manual_metadata() if manual else {})
                     pinned = (
                         target
                         / ".govkit/packs"

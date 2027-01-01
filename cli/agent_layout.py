@@ -103,6 +103,13 @@ AGENTS: dict[str, Agent] = {
         _AGENTS_MD,
         Invocation("Codex", "$", "sidecar"),
     ),
+    "devin": Agent(
+        _AGENTS_MD,
+        Invocation("Devin", "@skills:", "user", adapt_guidance=True),
+        preset_source="codex",
+        notice="Check the skill picker in the connected Devin repository. "
+        "Discovery in monorepo components is unverified.",
+    ),
     "grok-build": Agent(
         _AGENTS_MD,
         Invocation("Grok Build", "/", "disable", adapt_guidance=True),

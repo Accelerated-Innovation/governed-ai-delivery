@@ -77,9 +77,10 @@ def _references(text: str, aliases: dict[str, str], invocation: Invocation | Non
     commands = ""
     if invocation:
         # Cross-pack commands need not be present in this pack's alias table.
+        # Leave namespaced plugin commands such as /govkit-specs:... intact.
         commands = (
             "|" + start + r"[$/](?P<command>govkit-[a-z0-9][a-z0-9-]*"
-            r"|\{\{architecture_preflight_skill\}\})" + end
+            r"|\{\{architecture_preflight_skill\}\})" + end + r"(?!:[\w-])"
         )
     linked = "|" + start + r"(?P<sigil>[/\$]?)(?P<name>" + names + ")" + end if names else ""
     pattern = re.compile(protected + linked + commands)

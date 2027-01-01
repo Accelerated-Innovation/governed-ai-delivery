@@ -62,6 +62,7 @@
       "items": {
         "enum": [
           "codex",
+          "devin",
           "grok-build",
           "copilot",
           "claude-code"

@@ -19,6 +19,21 @@ from tests.test_native_skill_installation import NATIVE_INSTALLS, install
 from tests.test_pack_store import snapshot
 
 
+def assert_invocation(metadata, agent, manual):
+    expected = {}
+    if manual and agent != "codex":
+        expected = (
+            {"triggers": ["user"]} if agent == "devin" else {"disable-model-invocation": True}
+        )
+    assert {
+        k: metadata[k] for k in ("disable-model-invocation", "triggers") if k in metadata
+    } == expected
+
+
+# Historical agents retain the original dollar form in the OpenAI sidecar.
+PROMPT_PREFIX = {"grok-build": "/", "devin": "@skills:"}
+
+
 @pytest.mark.parametrize("config", [b"policy: [", b"\xff", b"null", b"[]", b"policy: false"])
 def test_unrecognized_metadata_remains_unchanged_without_inventing_policy(config):
     skill = b"---\nname: sample-help\ndescription: Help\n---\nHelp\n"
@@ -68,12 +83,12 @@ def test_otter_explicit_policy_reaches_native_agent(tmp_path, monkeypatch, metho
     metadata = yaml.safe_load((skill / "SKILL.md").read_text().split("---", 2)[1])
     config = yaml.safe_load((skill / "agents/openai.yaml").read_text())
     assert config["policy"]["allow_implicit_invocation"] is False
-    prefix = "/" if agent == "grok-build" else "$"
+    prefix = PROMPT_PREFIX.get(agent, "$")
     assert f"{prefix}otter-user-pov-sliced-stories" in config["interface"]["default_prompt"]
-    assert metadata.get("disable-model-invocation", False) is (agent != "codex")
+    assert_invocation(metadata, agent, manual=True)
     assert metadata["name"] == skill.name
     ordinary = native / "otter-story-splitting-for-delivery/SKILL.md"
-    assert "disable-model-invocation" not in yaml.safe_load(ordinary.read_text().split("---", 2)[1])
+    assert_invocation(yaml.safe_load(ordinary.read_text().split("---", 2)[1]), agent, manual=False)
     for item in load_pack(source).files:
         assert (pinned / item.path).read_bytes() == item.content
     assert snapshot(source) == before
@@ -97,11 +112,9 @@ def test_only_explicit_boolean_false_disables_automatic_invocation(
 
     native = target / AGENT_LAYOUTS[agent].skills_dir / "sample-help"
     metadata = yaml.safe_load((native / "SKILL.md").read_text().split("---", 2)[1])
-    assert metadata.get("disable-model-invocation", False) is (
-        policy == "false" and agent != "codex"
-    )
+    assert_invocation(metadata, agent, manual=policy == "false")
     installed_config = yaml.safe_load((native / "agents/openai.yaml").read_text())
-    prefix = "/" if agent == "grok-build" else "$"
+    prefix = PROMPT_PREFIX.get(agent, "$")
     assert installed_config["interface"] == {
         "default_prompt": f"Use {prefix}sample-help to start.",
         "display_name": "Help",

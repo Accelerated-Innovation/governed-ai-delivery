@@ -30,7 +30,7 @@ def test_native_policy_is_scoped_to_commands_and_explicit_false(policy, value):
     raw = (
         "---\nname: help\ndescription: Invoke /help or $govkit-adr-author.\n---\n"
         "Try `$help` or /govkit-spec-planning. Use `${{architecture_preflight_skill}}`.\n"
-        "Leave $HOME /other /govkit-folder/path govkit-adr-author.md and .agents/skills/govkit-plan alone.\n"
+        "Leave /govkit-specs:govkit-feature-create $HOME /other /govkit-folder/path govkit-adr-author.md and .agents/skills/govkit-plan alone.\n"
         "[link](/govkit-example) https://example.test/$govkit-example\n"
         "[ref]: /govkit-example\n"
     ).encode()
