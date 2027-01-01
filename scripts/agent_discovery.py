@@ -7,6 +7,7 @@ Only give an agent the individual project directory under the printed root.
 """
 
 import argparse
+import json
 import shutil
 import subprocess
 import sys
@@ -48,14 +49,16 @@ def prepare(root, agent="codex", *, feature="orders"):
     govkit(root, "init", feature, "--target", ".")
 
 
-def probe(root, folder, word, *, manual=None):
+def probe(root, folder, word, *, manual_agent=None):
     directory = root / folder / "skills/govkit-discovery-probe"
     directory.mkdir(parents=True)
-    triggers = {
-        None: "",
-        "devin": 'triggers: ["user"]\n',
-        "grok-build": "disable-model-invocation: true\n",
-    }[manual]
+    triggers = ""
+    if manual_agent:
+        # Use the candidate wheel's policy. The original trials also run on older wheels.
+        from cli.agent_layout import AGENTS
+
+        metadata = AGENTS[manual_agent].invocation.manual_metadata()
+        triggers = "".join(f"{key}: {json.dumps(value)}\n" for key, value in metadata.items())
     (directory / "SKILL.md").write_text(
         "---\nname: govkit-discovery-probe\n"
         "description: Report the discovery probe when explicitly asked.\n"
@@ -68,7 +71,7 @@ def probe(root, folder, word, *, manual=None):
 def pilot(root, agent, word):
     """Give both agents the same feature inputs, with a distinct manual probe."""
     prepare(root, agent, feature="cancel-order")
-    probe(root, ".agents", word, manual=agent)
+    probe(root, ".agents", word, manual_agent=agent)
     service = root / "services/orders.py"
     service.write_text(
         '"""Pure order transitions. No I/O or storage."""\n\n'
@@ -86,6 +89,8 @@ def pilot(root, agent, word):
 
 ## Repository Scope
 **Scope:** `single-repo`
+**Primary Owner:** Orders team, orders repository, services/orders.py
+**Key Cross-Repo Contracts:** None.
 
 Add a pure cancel(status) operation alongside dispatch in services/orders.py.
 Preserve dispatch. Inputs are pending, dispatched or cancelled. Use only the
@@ -123,6 +128,18 @@ Exercise every transition and the rejection message with deterministic tests.
 """,
         encoding="utf-8",
     )
+    # The default init starter assumes an LLM. Use the deterministic example
+    # from the installed evaluation guide for this pure Python feature.
+    (feature / "eval_criteria.yaml").write_text(
+        """version: 1
+feature: cancel-order
+owner: Orders
+mode: deterministic
+unit_tests: {enforce_FIRST: true, minimum_FIRST_average: 4}
+code_quality: {enforce_virtues: true, minimum_virtue_average: 4}
+""",
+        encoding="utf-8",
+    )
     govkit(root, "calibrate", "--non-interactive")
     govkit(root, "pack", "verify")
 
@@ -144,7 +161,7 @@ def main():
     if args.devin:
         for root, word in ((workspace / "devin/orders", "oak"), (component, "birch")):
             prepare(root, "devin")
-            probe(root, ".agents", word, manual="devin")
+            probe(root, ".agents", word, manual_agent="devin")
             govkit(root, "pack", "verify")
         print(f"Ready under {workspace}")
         return
