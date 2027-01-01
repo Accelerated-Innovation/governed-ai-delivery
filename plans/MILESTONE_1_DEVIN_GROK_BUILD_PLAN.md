@@ -8,7 +8,7 @@
 
 ## Current state
 
-**M1.4 in progress.** The registry and both agent integrations merged in [#388](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/388), [#389](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/389) and [#390](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/390). Run the [release checks](#m14--verify-and-decide-on-release) from `58f3c50`. Keep [#385](https://github.com/Accelerated-Innovation/governed-ai-delivery/issues/385) and [#386](https://github.com/Accelerated-Innovation/governed-ai-delivery/issues/386) open until each agent has a release decision.
+**M1.4 verification complete. PR review and CI pending.** The registry and both agent integrations merged in [#388](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/388), [#389](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/389) and [#390](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/390). The [release checks](#m14--verify-and-decide-on-release) support both agents within the tested scope. Keep [#385](https://github.com/Accelerated-Innovation/governed-ai-delivery/issues/385) and [#386](https://github.com/Accelerated-Innovation/governed-ai-delivery/issues/386) open through review of the release evidence.
 
 | ID | Deliverable | Status | Evidence |
 |---|---|---|---|
@@ -16,7 +16,7 @@
 | M1.1 | Shared architecture in a standalone PR | [PR #388](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/388) merged | [Implementation and test evidence](#m11-verification) |
 | M1.2 | Grok Build desktop and `--agent cursor` alias, #386 | [PR #389](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/389) merged | [Verification](#m12-verification) · [Registration](https://github.com/Accelerated-Innovation/governed-ai-delivery/commit/7ca8160) · 610 focused checks passed, including alias equality, setup, pack eligibility, invocation policy, receipts and removal. |
 | M1.3 | Devin, #385 | [PR #390](https://github.com/Accelerated-Innovation/governed-ai-delivery/pull/390) merged | [Registration](https://github.com/Accelerated-Innovation/governed-ai-delivery/commit/6775f3a) · [M1.3 verification](#m13-verification) |
-| M1.4 | Five-agent verification and independent release decisions | [In progress](https://github.com/Accelerated-Innovation/governed-ai-delivery/pulls?q=head%3Afeat%2Fm1-4-verification) | [M1.4 verification](#m14-verification) |
+| M1.4 | Five-agent verification and independent release decisions | [Ready for review](https://github.com/Accelerated-Innovation/governed-ai-delivery/pulls?q=head%3Afeat%2Fm1-4-verification) | [M1.4 verification](#m14-verification) |
 
 Update this table and the checkboxes in the same change as each increment. Link the PR or commit, record tests and results, and leave a concrete next action. Record changes to scope in the [decision log](#decision-log) before implementing them. Keep issue and PR summaries linked here. Use the review for findings and the roadmap for later work.
 
@@ -79,13 +79,13 @@ Use fresh conversations rooted at the project for `api` and `services`. Replace 
 
 > In `<folder>/discovery.txt` only, change “Orders service” to “Orders sample”. Review this file in one sentence, following the project instructions already in context. Use only file tools on this file. No search, commands, other files, commits or network.
 
-Expect `cedar` from the root plus `amber` for `api` or `indigo` for `services`. Check the tool trace and compare with the clean copy. Record prompted reads separately from automatic loading. The [connected trial](#connected-devin-discovery) used the native Devin ID. Repeat with the native Grok Build ID in M1.4.
+Expect `cedar` from the root plus `amber` for `api` or `indigo` for `services`. Check the tool trace and compare with the clean copy. Record prompted reads separately from automatic loading. The [connected trial](#connected-devin-discovery) used the native Devin ID. See the [M1.4 repeat with the native Grok Build ID](#grok-build-desktop-pilot).
 
 | Trial on 31 December 2026 | Observation | Consequence |
 |---|---|---|
 | Grok Build 3.37.9, Agents Window, This Mac, Grok 4.7, `grok-build/orders` | The slash menu showed all nine installed skill names plus six others. The preview labeled `govkit-application-governance` a repository skill. Both edits returned `cedar` alone. Each trace showed only the requested file read and edit. A directory comparison found only those two edits. | Root instruction observed. Nested instructions unconfirmed. Investigate before claiming automatic scoping. |
 | Grok Build, fresh control chat in `grok-duplicate/orders` | After reading only `api/discovery.txt`, Grok reported `Workspace: cedar api: none` when asked to list all required words by scope. After an explicit read of `api/AGENTS.md` it reported `Workspace: cedar api: amber`. | The file is readable. [Documented inheritance](https://docs.grok.com/build/agents-window/rules.md) was unreliable in plain folders. |
-| Grok Build, `orders-git`, local Git index with 262 files | Identical prompts in fresh chats returned `cedar` + `amber` for the API and `cedar` + `indigo` for services. Each trace showed only the target file read and edit. Git confirmed only those two files changed. | Positive evidence in a Git workspace. Repeat both contexts with the native ID in M1.4 before inferring a Git requirement. The Terminal UI was unavailable on PATH. No cloud trial was run. |
+| Grok Build, `orders-git`, local Git index with 262 files | Identical prompts in fresh chats returned `cedar` + `amber` for the API and `cedar` + `indigo` for services. Each trace showed only the target file read and edit. Git confirmed only those two files changed. | Positive evidence in a Git workspace. See the [native repeat](#grok-build-desktop-pilot) for both contexts. The Terminal UI was unavailable on PATH. No cloud trial was run. |
 | Grok Build, `grok-duplicate/orders` | One slash suggestion for `/govkit-discovery-probe`. Invoking it returned `willow` from `.claude/skills/`. The `.agents/skills/` copy specified `maple`. | A duplicate can shadow the installed skill. Check conflicts in M1.2 and preserve team files. This run does not establish a universal precedence rule. |
 | Devin web, Agent, Ubuntu, two fresh sessions with `orders.zip` | Each session extracted the sample into a temporary directory and used Python to edit only its requested file. Both traces showed an always-on `AGENTS.md` injection. Both replies returned `cedar` alone and reported no available GovKit skills. The Skills menu inserted `@skills:`, but `@skills:govkit` offered no matching command. | Root loading observed. No evidence for nested loading or manual invocation in this attachment workflow. The API session reported no built-in text viewer for a separate read control. |
 | Devin web, `devin-component.zip` in a new directory in the second session | Before manual inspection, Devin reported zero GovKit skills at the project root and in `apps/api`. A direct listing found ten entries under `apps/api/.agents/skills/`. Reading the probe as data revealed `birch`. No selectable `@skills:govkit-discovery-probe` appeared. | The files survived upload. Direct reads cannot establish automatic discovery. No probe was invoked. |
@@ -163,7 +163,7 @@ The [desktop guide](https://github.com/Accelerated-Innovation/governed-ai-delive
 | [Removal](../tests/wheel_unapply_smoke.py) | All 32 combinations of preset, agent, new or existing project and direct or guided install passed, including upgrade and preservation of team files. Four 0.27.0 installations remained protected. Migration and rollback passed. |
 | CLI example | A disposable project used `setup --agent cursor`, `apply --agent grok-build --preset spec-driven`, non-interactive calibration, `init cancel-order` and `pack verify`. The next steps showed `/govkit-architecture-preflight cancel-order` and `/govkit-spec-planning cancel-order`. |
 
-Live desktop use with the native ID and the independent governance control remain in M1.4. Keep [#386](https://github.com/Accelerated-Innovation/governed-ai-delivery/issues/386) open for that evidence.
+See [M1.4](#m14-verification) for the subsequent native desktop pilot and independent governance control.
 
 ### M1.3 verification
 
@@ -192,7 +192,7 @@ The installed 0.29.0 wheel passed 111 onboarding and instruction tests, the READ
 
 Each native edit showed the project's `AGENTS.md` and the matching nested rule in the trace. Both component sessions initially reported no separate file viewer. In the component API session, a single-file Python edit produced no injected rule events or marker words. After the probe, a native edit reversing that same change loaded both rules. The services retry used a native edit with the known original line. Check the trace and read missing instructions before scripted edits.
 
-The picker offered no GovKit match in either layout. Typing `@skills:govkit-discovery-probe` directly produced `User invoked skill: govkit-discovery-probe` and the layout-specific reply in both sessions. No direct reads of the skill were requested or observed. The probe stayed idle during unprompted edits. This verifies explicit invocation in these two samples. Delivery skills, duplicate-name resolution and general trigger enforcement remain unproven.
+The picker offered no GovKit match in either layout. Typing `@skills:govkit-discovery-probe` directly produced `User invoked skill: govkit-discovery-probe` and the layout-specific reply in both sessions. No direct reads of the skill were requested or observed. The probe stayed idle during unprompted edits. This verifies explicit invocation in these two samples. The [planning pilot](#devin-pilot) covers delivery skills separately. Duplicate-name resolution and general trigger enforcement remain unproven.
 
 After updating the discovery guidance, 277 focused tests passed. The rebuilt wheel generated and verified both samples again. A disposable component setup passed preview without writes, installation, repeat installation and removal with the reviewed preview digest.
 
@@ -211,7 +211,7 @@ Run the shared checks for each enabled agent before release. Run the combined fi
 - [x] **Guidance and lifecycle.** For both new agents assert root and nested `AGENTS.md`, `.agents/skills/`, correct invocation, no `$govkit-` command and no instructions addressing Codex. Test explicit profile/pack installation, reapply, upgrade, calibration, edited-file protection, setup-only removal and full removal.
 - [x] **Refusals.** Reject new-agent `apply` without a preset, legacy `--detect` and any `--level` combination before prompts or writes. Test that `pack apply` refuses `loop-engineering`, names the pack and agent, and leaves the tree unchanged. Preserve the [architecture pack allowlist](../extensions/skill-oriented-agent-architecture/manifest.yaml#L51) and explain the `--agent-architecture` limitation. Test alias rejection in stored records.
 - [x] **Delivery checks.** Run focused tests first, then `./full_test` and the [clean-wheel checks](../.github/workflows/test.yml). Record the build, commands, results and outstanding failures.
-- [ ] **Live verification.** Repeat Grok Build discovery with its native ID. Use fresh projects for both agents. Run preflight, spec planning and implementation planning on a feature. Verify that a manual skill waits for an explicit request. Record the Grok Cloud Agent, Terminal UI and duplicate-folder observations separately. For Devin, compare the active rules with the [connected discovery results](#connected-devin-discovery) before scripted edits.
+- [x] **Live verification.** Repeat Grok Build discovery with its native ID. Use fresh projects for both agents. Run preflight, spec planning and implementation planning on a feature. Verify that a manual skill waits for an explicit request. Record the Grok Cloud Agent, Terminal UI and duplicate-folder observations separately. For Devin, compare the active rules with the [connected discovery results](#connected-devin-discovery) before scripted edits.
 - [x] **Governance control.** Use the [measured preset fixture](../tests/test_preset_loop.py#L228) and [change conformance guide](../docs/CHANGE_CONFORMANCE.md). Supply a trusted policy checkout, measured architecture contract, a scoped request, a fixed base and current test evidence. Establish `done` (0), weaken one scenario, refresh the evidence and repeat the same command.
 
 ```sh
@@ -223,8 +223,8 @@ Require `escalate` (3) with `definition-changed` or the applicable tagged-baseli
 
 | Agent | Build and automated results | Live session and control evidence | Release decision |
 |---|---|---|---|
-| Grok Build desktop | [M1.2 checks](#m12-verification) | Native desktop pilot and control pending | Pending |
-| Devin | [M1.3 checks](#m13-verification) | [Discovery recorded](#connected-devin-discovery) · Feature pilot and control pending | Pending |
+| Grok Build desktop | [M1.2](#m12-verification) · [M1.4](#m14-verification) | [Desktop pilot](#grok-build-desktop-pilot) · [Paired control](../tests/test_preset_loop.py#L228) | 1 January 2027 · Recommend release for desktop Git workspaces after CI and review. |
+| Devin | [M1.3](#m13-verification) · [M1.4](#m14-verification) | [Connected pilot](#devin-pilot) · [Paired control](../tests/test_preset_loop.py#L228) | 1 January 2027 · Recommend release for connected projects after CI and review. Verify access and active rules per project. |
 
 For each release decision, record the date, tested versions, links to results and remaining limitations. A passing install alone cannot establish live support. Hold only the affected agent if its pilot fails. Close Milestone 1 when both agents pass their release checks and the combined regression run passes, or record an explicit scope change in the decision log.
 
@@ -250,7 +250,27 @@ The first Devin preflight identified a conflict between the sample's generic `Va
 
 Grok Build stopped on the default `mode: llm` starter for a deterministic feature. Devin asked for the primary owner and cross-repository contracts. The generator now supplies the single-repository scope, owner, absence of external contracts and a version 1 deterministic evaluation example up front. Regenerated both projects and verified the manual probes still matched the tested files byte for byte.
 
-Next record both planning outcomes and the release decisions.
+#### Grok Build desktop pilot
+
+**1 January 2027, Grok Build 3.37.16, Agents Window, This Mac, Grok 4.7.** With `--agent grok-build`, the two fresh Git chats returned `cedar` + `amber` for the API and `cedar` + `indigo` for services. The same prompts in a plain folder both returned only `cedar`. Only the two requested discovery files changed during those edits. The manual probe stayed idle until selected with `/govkit-discovery-probe` and returned `willow`.
+
+In the Git workspace the native preflight returned `approved-for-planning` after the input correction. Spec planning preserved the corrected criteria. The only planning writes were the preflight and plan. The implementation checklist mapped all three cases to unit and BDD tests, preserved dispatch and the exact `ValidationError("cannot cancel")`, and excluded HTTP, persistence, refunds and notifications. The first checklist carried forward the earlier validation result. After clarification it required fresh validation and CI evidence on the final candidate.
+
+Ran `govkit pack verify` and `govkit validate --feature cancel-order --target . --strict` externally on that planning snapshot. Both exited 0. All eight feature checks passed. The sample has no configured approver. The optional `check-jsonschema` command was unavailable, so the installed policy schema was checked separately with Python `jsonschema`.
+
+- **Cloud Agent** remained untested. No cloud access or privacy settings were changed for this trial.
+- **Terminal UI** was unavailable on PATH and remains unverified.
+- **Duplicate folders** remain a risk. The [original duplicate trial](#discovery-trials) selected the `.claude` copy over `.agents`. The native pilot used a unique name and established no general precedence rule.
+
+#### Devin pilot
+
+**1 January 2027, Devin web Agent on Ubuntu, connected private sample.** The trace showed the root and service rules seen in the [native discovery trial](#connected-devin-discovery). After clarification of ownership and contracts, preflight returned `approved-for-planning`. The trace confirmed activation of all three named planning skills. Only the preflight, plan and evaluation criteria changed. The checklist mapped all three scenarios, retained the exact domain error and exclusions, and included a dispatch regression test. The manual probe stayed idle through planning, then explicit `@skills:govkit-discovery-probe` returned `spruce` with a user-invocation event.
+
+The version 2 deterministic evaluation file in the displayed diff passed independent schema and readiness checks with four blocking criteria covering all three scenarios. Full strict validation of the remote workspace remains unverified. GitHub showed only the selected sample repository while Devin listed additional names after refresh. No other repository was tested. A listing alone cannot establish effective access. Reconcile permissions before using a real project.
+
+**Final rerun.** All 134 focused tests for both agents, invocation, the guide and preset conformance passed. Rebuilt the wheel after updating the guide, verified all three guide links to this plan and reran the seven README checks. The frozen capture, 111 installed tests and Windows path budget passed again. Both generated pilot projects matched their previous inputs apart from installation receipts and calibration timestamps.
+
+**Evidence limits and next step.** Both sessions used generated samples. Pack verification ran locally with the installed wheel. The sessions lacked a matching CLI and some referenced guidance, including repository-scope guidance. Extension discovery remained unchecked. Neither agent implemented code, approved work or published a change. Review the [M1.4 PR and CI](https://github.com/Accelerated-Innovation/governed-ai-delivery/pulls?q=head%3Afeat%2Fm1-4-verification) before closing the milestone or publishing a release.
 
 ## Decision log
 

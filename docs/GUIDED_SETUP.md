@@ -104,6 +104,11 @@ from files already present. Setup alone leaves the profile and packs
 unconfigured. It leaves project policy, agent instructions, code and CI alone.
 It needs no existing govkit profile, Git history or network connection.
 
+For a trial with Devin or Grok Build, use the [sample planning exercise](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/plans/MILESTONE_1_DEVIN_GROK_BUILD_PLAN.md#live-planning-pilots).
+Check that the agent loads the intended skill and preserves the acceptance
+criteria. Repeat validation on the final code in independent CI. A successful
+planning check covers only the files as they existed at that step.
+
 ### Devin
 
 Check that `govkit list` includes `devin`. Choose a single agent for each project root.
@@ -129,7 +134,7 @@ Use `--preset genai` for GenAI delivery on supported project types. Omit
 `--level` and `--agent-architecture`. The `skill-oriented-agent-architecture`
 and `loop-engineering` packs exclude Devin. Check eligibility with `govkit pack list`.
 
-**Check discovery before use.** In the [connected trial](../plans/MILESTONE_1_DEVIN_GROK_BUILD_PLAN.md#connected-devin-discovery),
+**Check discovery before use.** In the [connected trial](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/plans/MILESTONE_1_DEVIN_GROK_BUILD_PLAN.md#connected-devin-discovery),
 Devin invoked a manual test skill by name both at the repository root and
 with only `apps/api/.agents/skills/` installed. The picker showed neither copy.
 Verify each delivery skill in your project, especially if several components
@@ -146,7 +151,9 @@ shared context limits separately.
 A Devin completion report cannot establish that the checks passed. Give Devin
 credentials that cannot approve scope, tag baselines or change gates. Keep Devin
 out of `governance/approval_policy.yaml`. Disable [Devin Review Autoapprover](https://docs.devin.ai/work-with-devin/devin-review#autoapprover)
-during trials and limit access to the disposable repository.
+during trials and limit access to the disposable repository. Check the saved
+GitHub App selection and Devin's repository list before sharing private work.
+Resolve any discrepancies with the administrator first.
 
 ### Grok Build desktop
 
@@ -173,9 +180,10 @@ installation, first review [migration and rollback](LEGACY_MIGRATION.md) under
 its original agent.
 
 Check the root and [nested instructions](https://docs.grok.com/build/agents-window/rules.md)
-in your Git workspace. The [initial trial](../plans/MILESTONE_1_DEVIN_GROK_BUILD_PLAN.md#discovery-trials)
-found nested instructions in Git but missed them in plain folders. Verify which
-copy runs if a skill in `.agents/skills/` also exists under `.claude/skills/`,
+in your Git workspace. The [desktop trials](https://github.com/Accelerated-Innovation/governed-ai-delivery/blob/main/plans/MILESTONE_1_DEVIN_GROK_BUILD_PLAN.md#grok-build-desktop-pilot)
+found nested instructions in Git but missed them in plain folders. If a rule is
+missing, have the agent read the applicable `AGENTS.md` files before editing.
+Verify which copy runs if a skill in `.agents/skills/` also exists under `.claude/skills/`,
 `.codex/skills/` or `.cursor/skills/`. GovKit warns about matching project paths and
 leaves those copies alone. Use `/govkit-spec-planning my_feature` to plan a feature.
 
