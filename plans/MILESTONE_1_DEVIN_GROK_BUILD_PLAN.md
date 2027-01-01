@@ -212,7 +212,7 @@ Run the shared checks for each enabled agent before release. Run the combined fi
 - [x] **Refusals.** Reject new-agent `apply` without a preset, legacy `--detect` and any `--level` combination before prompts or writes. Test that `pack apply` refuses `loop-engineering`, names the pack and agent, and leaves the tree unchanged. Preserve the [architecture pack allowlist](../extensions/skill-oriented-agent-architecture/manifest.yaml#L51) and explain the `--agent-architecture` limitation. Test alias rejection in stored records.
 - [ ] **Delivery checks.** Run focused tests first, then `./full_test` and the [clean-wheel checks](../.github/workflows/test.yml). Record the build, commands, results and outstanding failures.
 - [ ] **Live verification.** Repeat Grok Build discovery with its native ID. Use fresh projects for both agents. Run preflight, spec planning and implementation planning on a feature. Verify that a manual skill waits for an explicit request. Record the Grok Cloud Agent, Terminal UI and duplicate-folder observations separately. For Devin, compare the active rules with the [connected discovery results](#connected-devin-discovery) before scripted edits.
-- [ ] **Governance control.** Use the [measured preset fixture](../tests/test_preset_loop.py#L149) and [change conformance guide](../docs/CHANGE_CONFORMANCE.md). Supply a trusted policy checkout, measured architecture contract, a scoped request, a fixed base and current test evidence. Establish `done` (0), weaken one scenario, refresh the evidence and repeat the same command.
+- [x] **Governance control.** Use the [measured preset fixture](../tests/test_preset_loop.py#L228) and [change conformance guide](../docs/CHANGE_CONFORMANCE.md). Supply a trusted policy checkout, measured architecture contract, a scoped request, a fixed base and current test evidence. Establish `done` (0), weaken one scenario, refresh the evidence and repeat the same command.
 
 ```sh
 govkit conform --request ../request.json --base "$BASE_SHA" \
@@ -230,11 +230,13 @@ For each release decision, record the date, tested versions, links to results an
 
 ### M1.4 verification
 
-**1 January 2027, installed wheel 0.29.0, Python 3.12.14.** The [setup matrix](../tests/wheel_setup_smoke.py) passed all 20 FastAPI installs and ten explicit-profile setups across new and existing projects. Each preset install checks native files, profile and lock digests, accepted agent identity and preservation of prior files. Claude Code and Copilot install namespaced rules. The other three use `AGENTS.md`. The frozen compatibility capture, 111 installed onboarding and instruction tests, Windows path budget and README examples passed.
+**[Installation checks](https://github.com/Accelerated-Innovation/governed-ai-delivery/commit/da28e8d), 1 January 2027, installed wheel 0.29.0, Python 3.12.14.** The [setup matrix](../tests/wheel_setup_smoke.py) passed all 20 FastAPI installs and ten explicit-profile setups across new and existing projects. Each preset install checks native files, profile and lock digests, accepted agent identity and preservation of prior files. Claude Code and Copilot install namespaced rules. The other three use `AGENTS.md`. The frozen compatibility capture, 111 installed onboarding and instruction tests, Windows path budget and README examples passed.
 
 The [pack matrix](../tests/wheel_pack_smoke.py) passed 59 installs and six expected refusals across 13 packs. The [removal matrix](../tests/wheel_unapply_smoke.py) passed standalone removal, 40 upgrade and removal cases, and protection for four 0.27.0 installs. The 556 focused tests covered UI, data, Azure, nested services, calibration, edited skills and managed blocks, invocation metadata and early refusals. The [alias test](../tests/test_grok_build.py) substitutes `cursor` into four otherwise valid records and checks that each schema rejects it.
 
-Next run the paired governance control, the live planning pilots and the full regression suite.
+**Independent governance control.** Run `python -m pytest -o addopts= -q tests/test_preset_loop.py -k weaker`. The [paired CLI test](../tests/test_preset_loop.py#L228) passed for both agents. Each used a separate committed policy with the agent's `spec-driven` preset, a measured boundary, a fixed project base and a scoped feature request. The project test ran before each verdict to regenerate JUnit evidence and ran again as `project:tests`. Both the architecture check and project test passed twice. The initial verdict was `done` (0). Replacing the exact cancellation error message with permission for any error yielded `escalate` (3) with only `definition-changed`, even with current passing evidence. The policy checkout remained clean. This is a local control. Deployment of an independent protected CI caller remains the adopting team's responsibility.
+
+Next complete the live planning pilots and full regression suite.
 
 ## Decision log
 

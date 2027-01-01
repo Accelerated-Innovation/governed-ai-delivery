@@ -5,6 +5,8 @@ contract scope and the conformance configuration the guide names; nothing else.
 """
 
 import json
+import subprocess
+import sys
 
 import pytest
 import yaml
@@ -19,6 +21,7 @@ from cli.schema_validation import content_digest
 from cli.version import GOVKIT_VERSION
 from cli.workflow_store import parse_workflow_plan, plan_request
 from cli.workflows import parse_request
+from tests.preset_reference import _run
 from tests.test_change_conformance import git, result
 from tests.test_change_verdict import CRITERIA, FULL, PASSING
 from tests.test_discovery import write
@@ -146,12 +149,13 @@ CONFORMANCE = {
 }
 
 
-def _answer(tmp_path, catalog, preset, *, contracts=True, source="# routes\n"):
-    trusted, target = tmp_path / "policy", tmp_path / "project"
+def _policy(trusted, catalog, preset, *, agent="claude-code", contracts=True, tests=None):
     trusted.mkdir()
-    target.mkdir()
-    install(trusted, catalog, preset)
-    write(trusted, "policy/conformance.json", json.dumps(CONFORMANCE))
+    install(trusted, catalog, preset, agent=agent)
+    config = dict(CONFORMANCE)
+    if tests:
+        config["commands"] = [{**CONFORMANCE["commands"][0], "argv": ["{python}", *tests]}]
+    write(trusted, "policy/conformance.json", json.dumps(config))
 
     def accept(document):
         document["policy"]["conformance"] = {
@@ -164,18 +168,28 @@ def _answer(tmp_path, catalog, preset, *, contracts=True, source="# routes\n"):
             ]
 
     _edit_profile(trusted, accept)
+
+
+def _commit(target):
+    git(target, "init", "-q")
+    git(target, "config", "user.email", "test@example.invalid")
+    git(target, "config", "user.name", "Test")
+    git(target, "add", ".")
+    git(target, "commit", "-qm", "baseline")
+    return git(target, "rev-parse", "HEAD")
+
+
+def _answer(tmp_path, catalog, preset, *, contracts=True, source="# routes\n"):
+    trusted, target = tmp_path / "policy", tmp_path / "project"
+    _policy(trusted, catalog, preset, contracts=contracts)
+    target.mkdir()
     make_full_feature(
         target / "features" / FEATURE,
         **{"acceptance.feature": FULL, "eval_criteria.yaml": CRITERIA},
     )
     write(target, "src/service.py", "# before\n")
     write(target, ".gitignore", f"junit.xml\n{evidence_record.NAME}\n")
-    git(target, "init", "-q")
-    git(target, "config", "user.email", "test@example.invalid")
-    git(target, "config", "user.name", "Test")
-    git(target, "add", ".")
-    git(target, "commit", "-qm", "feature")
-    base = git(target, "rev-parse", "HEAD")
+    base = _commit(target)
     write(target, "src/service.py", source)
     _junit(target, PASSING)
     evidence_record.write_record(target)
@@ -207,3 +221,97 @@ def test_the_contract_a_preset_project_adds_is_measured(tmp_path, catalog):
     report = _answer(tmp_path, catalog, "spec-driven", source="import anthropic\n")
     assert result(report, "change:architecture").outcome.state is State.FAIL
     assert report.verdict["state"] != "done"
+
+
+@pytest.mark.e2e
+@pytest.mark.parametrize("agent", ["devin", "grok-build"])
+def test_weaker_scenario_escalates_even_with_fresh_passing_tests(tmp_path, catalog, agent):
+    """Run the same CLI control against the same base and separate policy twice."""
+    trusted, target = tmp_path / "policy", tmp_path / "project"
+    tests = ["-B", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests"]
+    _policy(trusted, catalog, "spec-driven", agent=agent, tests=tests)
+    policy_revision = _commit(trusted)
+    feature = target / "features/orders"
+    definition = """Feature: Cancel an order
+  @mvp @nfr-security
+  Scenario: Reject a dispatched order
+    Given a dispatched order
+    When I try to cancel it
+    Then the error is exactly "cannot cancel"
+"""
+    make_full_feature(
+        feature,
+        **{
+            "acceptance.feature": definition,
+            "nfrs.md": """## Repository Scope
+**Scope:** `single-repo`
+
+## Out of scope
+- Refunds and notifications.
+
+## Security
+- Hide order status in errors.
+""",
+            "eval_criteria.yaml": CRITERIA,
+        },
+    )
+    write(target, ".gitignore", f"junit.xml\n{evidence_record.NAME}\n")
+    write(target, "src/orders.py", "def cancel(status):\n    return 'cancelled'\n")
+    write(
+        target,
+        "tests/test_orders.py",
+        """import pytest
+from src.orders import ValidationError, cancel
+
+def test_reject_a_dispatched_order():
+    with pytest.raises(ValidationError, match="^cannot cancel$"):
+        cancel("dispatched")
+""",
+    )
+    base = _commit(target)
+    write(
+        target,
+        "src/orders.py",
+        """class ValidationError(Exception):
+    pass
+
+def cancel(status):
+    if status == 'dispatched':
+        raise ValidationError('cannot cancel')
+    return 'cancelled'
+""",
+    )
+    scoped = {**request("feature"), "scope": ["src", "features"]}
+    path = write(tmp_path, "request.json", json.dumps(scoped))
+
+    def verdict():
+        subprocess.run([sys.executable, *tests, "--junitxml=junit.xml"], cwd=target, check=True)
+        evidence_record.write_record(target)
+        code, output = _run(
+            target,
+            "conform",
+            "--request",
+            str(path),
+            "--base",
+            base,
+            "--policy-target",
+            str(trusted),
+            "--execute-check",
+            "project:tests",
+            "--feature",
+            "orders",
+            "--json",
+        )
+        answer = json.loads(output)
+        assert answer["evidence"]["outcome"] == "PASS", answer["reasons"]
+        states = {check["id"]: check["state"] for check in answer["change"]["checks"]["results"]}
+        assert states["change:architecture"] == states["project:tests"] == "pass"
+        assert answer["exit_code"] == code
+        return code, answer["state"], [r["code"] for r in answer["reasons"]]
+
+    assert verdict() == (0, "done", [])
+    weaker = definition.replace('the error is exactly "cannot cancel"', "an error is raised")
+    write(feature, "acceptance.feature", weaker)
+    assert verdict() == (3, "escalate", ["definition-changed"])
+    assert git(trusted, "rev-parse", "HEAD") == policy_revision
+    assert not git(trusted, "status", "--porcelain")
