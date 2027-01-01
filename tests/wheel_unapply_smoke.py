@@ -224,7 +224,7 @@ def round_trip(case):
         options.append("--pdg")
     if existing:
         options.append("--pdg-authority")
-    if preset == "genai" and existing == guided:
+    if preset == "genai" and existing == guided and agent in {"claude-code", "codex", "copilot"}:
         options.append("--agent-architecture")
     with tempfile.TemporaryDirectory() as directory:
         workspace = Path(directory).resolve()

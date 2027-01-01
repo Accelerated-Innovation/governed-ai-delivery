@@ -356,7 +356,7 @@ jobs:
           print(f"Profile wheel smoke passed for {len(examples)} examples")
           PY
 
-      - name: Guided setup works from the installed wheel for all three agents
+      - name: Guided setup works from the installed wheel for every registered agent
         run: |
           set -euo pipefail
           cd /tmp

@@ -15,7 +15,7 @@ from pathlib import Path
 import yaml
 
 from cli import paths
-from cli.agent_layout import AGENT_LAYOUTS
+from cli.agent_layout import legacy_layouts
 
 assert Path(paths.__file__).is_relative_to(sys.prefix)
 
@@ -42,7 +42,7 @@ def contract_section(text: str) -> str:
 
 
 installs = 0
-for agent, layout in AGENT_LAYOUTS.items():
+for agent, layout in legacy_layouts().items():
     for kind in ("api", "ui-react"):
         with tempfile.TemporaryDirectory() as directory:
             target = Path(directory)

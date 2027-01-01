@@ -149,6 +149,19 @@ The Devin limit is the conservative budget from #385. The [vendor guide](https:/
 - [x] **M1.2 documentation** — the [Grok Build desktop guide](../docs/GUIDED_SETUP.md#grok-build-desktop), README, command reference, pack guide and delivery table cover the shortcut, unverified Terminal UI, independent CI, credentials, human approvals, pack restrictions and duplicate skills.
 - [ ] **M1.3** — update the [README](../README.md), [guided setup](../docs/GUIDED_SETUP.md), [command reference](../docs/COMMANDS.md) and [delivery workflow table](../docs/DELIVERY_WORKFLOWS.md). Require independent CI checks. Restrict credentials from approving scope, tagging baselines or changing gates. Keep agents out of `governance/approval_policy.yaml`. Disable [Devin Autoapprover](https://docs.devin.ai/work-with-devin/devin-review) in trials.
 
+### M1.2 verification
+
+The [desktop guide](https://github.com/Accelerated-Innovation/governed-ai-delivery/commit/0d220bb) and the installed-wheel tests cover the public installation path. The Grok Build descriptor shares the Codex assets. No new rule or skill tree is maintained.
+
+| 31 December 2026 | Evidence |
+|---|---|
+| [Setup](../tests/wheel_setup_smoke.py) | Both presets installed directly and through guided setup for all four registered agents. All three original agents matched the M1.0 wheel capture. The installed wheel passed 111 onboarding, instruction and skill checks. |
+| [Packs](../tests/wheel_pack_smoke.py) | 13 packs, 48 supported installations and four expected refusals. Grok Build refuses both restricted packs. The original three agents retain their level-based tests. |
+| [Removal](../tests/wheel_unapply_smoke.py) | All 32 combinations of preset, agent, new or existing project and direct or guided install passed, including upgrade and preservation of team files. Four 0.27.0 installations remained protected. Migration and rollback passed. |
+| CLI example | A disposable project used `setup --agent cursor`, `apply --agent grok-build --preset spec-driven`, non-interactive calibration, `init cancel-order` and `pack verify`. The next steps showed `/govkit-architecture-preflight cancel-order` and `/govkit-spec-planning cancel-order`. |
+
+Live desktop use with the native ID and the independent governance control remain in M1.4. Keep [#386](https://github.com/Accelerated-Innovation/governed-ai-delivery/issues/386) open for that evidence.
+
 ## M1.4 — Verify and decide on release
 
 Run the shared checks for each enabled agent before release. Run the combined five-agent matrix to close the milestone. Record unavailable observations as unknown.
