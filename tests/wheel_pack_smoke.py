@@ -11,7 +11,7 @@ from pathlib import Path
 import yaml
 
 from cli import pack_loading, paths
-from cli.agent_layout import AGENT_LAYOUTS, legacy_layouts
+from cli.agent_layout import AGENT_LAYOUTS, AGENTS, legacy_layouts
 from cli.overlay import load_overlay
 from cli.pack_resolution import resolve_packs
 from cli.pack_store import verify_lock
@@ -51,6 +51,7 @@ for example in examples:
     assert not {"gherkin-delivery", "llm-evaluation"} <= {p.id for p in resolution.packs}
 
 frontmatter = {}
+original_headers = {}
 installs = refusals = 0
 for agent, layout in AGENT_LAYOUTS.items():
     for pack in catalog:
@@ -153,11 +154,15 @@ for agent, layout in AGENT_LAYOUTS.items():
                     config = yaml.safe_load((native.parent / "agents/openai.yaml").read_text())
                     manual = skill.install_as == "otter-user-pov-sliced-stories"
                     assert config["policy"]["allow_implicit_invocation"] is (not manual)
-                    prefix = "/" if agent == "grok-build" else "$"
+                    policy = AGENTS[agent].invocation
+                    prefix = policy.prefix if policy.adapt_guidance else "$"
                     assert f"{prefix}{skill.install_as}" in config["interface"]["default_prompt"]
-                    assert metadata.get("disable-model-invocation", False) is (
-                        manual and agent != "codex"
-                    )
+                    actual = {
+                        key: metadata[key]
+                        for key in ("triggers", "disable-model-invocation")
+                        if key in metadata
+                    }
+                    assert actual == (policy.manual_metadata() if manual else {})
                     pinned = (
                         target
                         / ".govkit/packs"
@@ -198,7 +203,19 @@ for agent, layout in AGENT_LAYOUTS.items():
                 header = content.split("---", 2)[1]
                 if skill.parent.name == "otter-user-pov-sliced-stories":
                     header = header.replace("\ndisable-model-invocation: true\n", "\n")
-                assert frontmatter.setdefault(skill.parent.name, header) == header
+                # Devin rewrites slash commands inside descriptions. Compare all
+                # metadata after accounting for that change and the manual trigger.
+                fields = yaml.safe_load(header)
+                if agent == "devin":
+                    if skill.parent.name == "otter-user-pov-sliced-stories":
+                        assert fields.pop("triggers") == ["user"]
+                    assert "/govkit-" not in fields["description"]
+                    fields["description"] = fields["description"].replace(
+                        "@skills:govkit-", "/govkit-"
+                    )
+                else:
+                    assert original_headers.setdefault(skill.parent.name, header) == header
+                assert frontmatter.setdefault(skill.parent.name, fields) == fields, (agent, skill)
                 for reference in re.findall(r"\]\((references/[^)]+)\)", content):
                     assert (skill.parent / reference).is_file(), reference
             moved = Path(directory) / "relocated"

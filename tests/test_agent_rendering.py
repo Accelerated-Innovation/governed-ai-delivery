@@ -25,12 +25,24 @@ def policy(request, monkeypatch):
     return register_sample(monkeypatch, *request.param).invocation
 
 
+def test_plugin_namespace_survives_an_alias_and_grok_replay_is_unchanged():
+    raw = (
+        b"---\nname: help\ndescription: Help\n---\n"
+        b"Run /help:deploy or /help. See $govkit-adr-author:details.\n"
+    )
+    files = {"SKILL.md": raw}
+    devin = render_native_skill(files, "sample-help", {}, "devin")
+    assert b"Run /help:deploy or @skills:sample-help." in devin["SKILL.md"]
+    grok = render_native_skill(files, "sample-help", {}, "grok-build")
+    assert b"See /govkit-adr-author:details." in grok["SKILL.md"]
+
+
 @pytest.mark.parametrize("value", ["false", "true", '"false"', "null", "0", "missing"])
 def test_native_policy_is_scoped_to_commands_and_explicit_false(policy, value):
     raw = (
         "---\nname: help\ndescription: Invoke /help or $govkit-adr-author.\n---\n"
         "Try `$help` or /govkit-spec-planning. Use `${{architecture_preflight_skill}}`.\n"
-        "Leave $HOME /other /govkit-folder/path govkit-adr-author.md and .agents/skills/govkit-plan alone.\n"
+        "Leave /govkit-specs:govkit-feature-create $HOME /other /govkit-folder/path govkit-adr-author.md and .agents/skills/govkit-plan alone.\n"
         "[link](/govkit-example) https://example.test/$govkit-example\n"
         "[ref]: /govkit-example\n"
     ).encode()

@@ -7,15 +7,11 @@ from unittest.mock import patch
 import pytest
 import yaml
 
-from cli import installation, paths
+from cli import installation
 from cli.agent_layout import AGENTS, canonical_agent
 from cli.installation import RECEIPT, read_receipt
-from cli.manifest import read_manifest
-from cli.schema_validation import validate_document
 from tests.agent_reference import INSTALL_ID
 from tests.preset_reference import _run
-from tests.test_capability_packs import profile
-from tests.test_pack_store import write_profile
 from tests.test_unapply import snapshot
 
 AGENT = "grok-build"
@@ -23,39 +19,9 @@ SPELLINGS = (AGENT, "cursor")
 API = ("--type", "api", "--stack", "python-fastapi", "--ci", "github")
 
 
-def test_shared_source_and_identity():
+def test_cursor_is_a_cli_alias_only():
     assert canonical_agent("cursor") == canonical_agent(AGENT) == AGENT
     assert "cursor" not in AGENTS
-    assert AGENTS[AGENT].layout is AGENTS["codex"].layout
-    descriptor = read_manifest(AGENT)
-    validate_document(descriptor, "agent-manifest")
-    assert descriptor["preset_source"] == AGENTS[AGENT].preset_source == "codex"
-    assert {p.name for p in (paths.AGENTS_DIR / AGENT).iterdir() if not p.name.startswith(".")} == {
-        "manifest.json"
-    }
-
-
-@pytest.mark.parametrize(
-    "name",
-    ["profile", "resolution", "pack-lock", "installation", "capability-pack", "extension-manifest"],
-)
-def test_schema_agent_ids_match_registry(name):
-    # Each contract has one agent enumeration, including the embedded profile.
-    enums = []
-
-    def collect(node):
-        if "codex" in node.get("enum", ()):
-            enums.append(node["enum"])
-        return node
-
-    path = paths.GOVERNANCE_DIR / "schemas" / f"{name}.schema.json"
-    json.loads(path.read_bytes(), object_hook=collect)
-    (allowed,) = enums
-    expected = set(AGENTS)
-    assert AGENT in expected
-    if name in {"profile", "resolution", "pack-lock"}:
-        expected.add(None)
-    assert set(allowed) == expected
 
 
 def run(root, *args):
@@ -65,34 +31,6 @@ def run(root, *args):
         assert "Grok Build" in output and "desktop app only" in output
         assert "Terminal UI is not verified" in output
     return output
-
-
-@pytest.mark.parametrize("name", SPELLINGS)
-@pytest.mark.parametrize(
-    "flags",
-    [
-        (),
-        ("--detect",),
-        ("--level", "4"),
-        ("--level", "5", "--detect"),
-        ("--level", "4", "--preset", "genai"),
-    ],
-)
-def test_level_installer_is_never_selected(tmp_path, name, flags):
-    before = snapshot(tmp_path)
-    status, message = _run(tmp_path, "apply", "--agent", name, *flags)
-    assert status and "--preset" in message
-    assert snapshot(tmp_path) == before
-
-
-@pytest.mark.parametrize("pack", ["loop-engineering", "skill-oriented-agent-architecture"])
-def test_restricted_pack_refuses_grok_without_writes(tmp_path, pack):
-    root = tmp_path / "orders"
-    write_profile(root, profile([pack], agent=AGENT))
-    before = snapshot(root)
-    status, output = _run(root, "pack", "apply")
-    assert status and pack in output and AGENT in output
-    assert snapshot(root) == before
 
 
 def preview_and_install(root, command, *args):

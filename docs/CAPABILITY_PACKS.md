@@ -213,6 +213,7 @@ One neutral skill source installs at the agent's native directory:
 |---|---|
 | Claude Code | `.claude/skills` |
 | Codex | `.agents/skills` |
+| [Devin](GUIDED_SETUP.md#devin) | `.agents/skills` |
 | [Grok Build desktop](GUIDED_SETUP.md#grok-build-desktop) | `.agents/skills` |
 | Copilot | `.github/skills` |
 
@@ -235,8 +236,9 @@ historical files without a valid name remain unchanged.
 For explicit-only skills, supply `policy.allow_implicit_invocation: false` as a
 YAML boolean in the skill's `agents/openai.yaml`. Codex consumes that native
 sidecar. Claude Code, Copilot and Grok Build native `SKILL.md` copies additionally receive
-`disable-model-invocation: true`. The sidecar stays available with the skill on
-all agents. No invocation setting is inferred from prose or names; missing,
+`disable-model-invocation: true`. [Devin skills](https://docs.devin.ai/product-guides/skills)
+receive `triggers: ["user"]` for explicit-only use. The sidecar stays available
+with the skill on all agents. No invocation setting is inferred from prose or names; missing,
 unrecognized or non-boolean policies add no restriction, and existing native
 frontmatter restrictions are preserved. Verify live behavior separately.
 See the official [Codex](https://learn.chatgpt.com/docs/build-skills),
@@ -249,9 +251,10 @@ For Claude Code, Codex and Copilot, GovKit records `skill_rendering: install-as-
 in new skill-bearing locks. It hashes the rendered native bytes separately from
 the unchanged pinned source bytes.
 
-Grok Build uses `install-as-v4` to render slash commands such as
-`/govkit-spec-planning` from shared sources. It translates skill commands and manual-only metadata
-when creating the native copy. Preset rules are adapted before pinning, so
+Grok Build and Devin use `install-as-v4` to translate commands and manual-only
+metadata when creating the native copy. The same source yields
+`/govkit-spec-planning` for Grok Build and `@skills:govkit-spec-planning` for
+Devin. Preset rules are adapted before pinning, so
 verification can replay them without consulting the current agent bundle.
 The selected agent determines the allowed rendering versions. Editing a lock
 cannot opt an existing agent into v4.
@@ -279,7 +282,7 @@ Missing or modified pinned resources invalidate the lock; restore the committed 
 
 It supports Claude Code only, from pack version 2.0.0 (maintainer decision of 2026-12-09): the guidance was written for Claude Code and tried only there. `govkit pack list` shows the agents each pack supports.
 
-- Selecting the pack for Codex, Copilot or Grok Build yields an `agent-integration` refusal that names the pack and selected agent. No files are installed.
+- Selecting the pack for Codex, Copilot, Devin or Grok Build yields an `agent-integration` refusal that names the pack and selected agent. No files are installed.
 - A Codex or Copilot project that installed an earlier version keeps its files. `pack verify` still passes, because it replays the pinned earlier manifest. A later `pack preview` reports the refusal, and `pack apply` is refused with the same reason and removes nothing. `maintain assess` lists the same refusal under repository fit, as a decision to review; it is not a failure. A person decides: taking `loop-engineering` out of the profile lets the next `pack apply` remove the skills it installed. A skill the project edited is reported as protected instead, and nothing is removed until a person reconciles that file.
 - A profile that pins the earlier version gets `unavailable-pin` in place of `agent-integration`, for any agent: the pin is checked first, and this release holds 2.0.0 only. Remove the pin, or the capability.
 

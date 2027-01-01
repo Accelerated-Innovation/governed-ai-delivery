@@ -43,6 +43,7 @@
       "enum": [
         null,
         "codex",
+        "devin",
         "grok-build",
         "copilot",
         "claude-code"

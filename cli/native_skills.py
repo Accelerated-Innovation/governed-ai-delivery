@@ -72,7 +72,12 @@ def _references(text: str, aliases: dict[str, str], invocation: Invocation | Non
         return text
     # URLs and filesystem paths remain provenance/resource references. Only
     # standalone skill identifiers and native /name or $name invocations change.
-    protected = r"(?P<protected>\]\([^\n)]*\)|(?:[a-zA-Z][a-zA-Z0-9+.-]*://|mailto:)[^\s<>]+)"
+    # A plugin command (/plugin:action) can start with a local skill alias.
+    # Protect the whole command when translating away from slash syntax.
+    plugin = r"|/[\w-]+:[\w-]+" if invocation and invocation.prefix != "/" else ""
+    protected = (
+        r"(?P<protected>\]\([^\n)]*\)|(?:[a-zA-Z][a-zA-Z0-9+.-]*://|mailto:)[^\s<>]+" + plugin + ")"
+    )
     start, end = r"(?<![\w./\\:@%#-])", r"(?![\w/\\-]|\.[\w])"
     commands = ""
     if invocation:

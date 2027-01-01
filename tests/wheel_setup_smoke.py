@@ -11,7 +11,7 @@ from pathlib import Path
 import yaml
 
 from cli import setup_skill
-from cli.agent_layout import AGENT_LAYOUTS
+from cli.agent_layout import AGENT_LAYOUTS, AGENTS
 from cli.installation import RECEIPT, read_receipt
 
 receipt = Path(RECEIPT)
@@ -61,6 +61,10 @@ def exercise(workspace, agent, existing):
     text = skill.read_text(encoding="utf-8")
     (example,) = re.findall(r"```yaml\n(.*?)\n```", text, re.S)
     profile = yaml.safe_load(example)
+    if AGENTS[agent].invocation.adapt_guidance:
+        assert profile["integrations"]["agent"] == agent
+        assert f"--agent {agent}" in text and "codex" not in text.lower()
+        assert "/govkit-specs:govkit-feature-create" in text
     profile["integrations"]["agent"] = agent
     if existing:
         for source in (profile["source"], profile["policy"]["source"]):
@@ -150,9 +154,10 @@ def exercise_preset(workspace, agent, preset):
         assert history["agents"] == [agent]
         assert profile["integrations"]["agent"] == lock["agent"] == agent
         assert resolution["profile"] == lock["profile"] == profile
-        if agent == "grok-build":
+        if agent in {"devin", "grok-build"}:
             rules = (target / "AGENTS.md").read_text()
-            assert "/govkit-spec-planning" in rules and "Codex" not in rules
+            prefix = "@skills:" if agent == "devin" else "/"
+            assert f"{prefix}govkit-spec-planning" in rules and "Codex" not in rules
             assert (target / "services/AGENTS.md").is_file()
             assert (target / skill.parent.parent / "govkit-spec-planning/SKILL.md").is_file()
         assert ("llm-application" in {p["id"] for p in lock["packs"]}) == (preset == "genai")

@@ -2,6 +2,7 @@
 
 import json
 
+from cli.agent_layout import AGENT_LAYOUTS
 from cli.govkit import main
 from tests.test_capability_packs import make_pack, profile
 from tests.test_pack_store import write_profile
@@ -78,8 +79,9 @@ def test_list_shows_the_agents_each_pack_supports(monkeypatch, capsys):
     assert invoke(monkeypatch, ["list", "--json"]) == 0
     available = {p["id"]: p for p in json.loads(capsys.readouterr().out)["available"]}
     assert available["loop-engineering"]["agents"] == ["claude-code"]
-    assert available["gherkin-delivery"]["agents"] == ["claude-code", "codex", "copilot", "grok-build"]
+    agents = sorted(AGENT_LAYOUTS)
+    assert available["gherkin-delivery"]["agents"] == agents
     assert invoke(monkeypatch, ["list"]) == 0
     lines = {line.split()[0]: line for line in capsys.readouterr().out.splitlines()}
     assert lines["loop-engineering"].endswith("agents: claude-code")
-    assert lines["gherkin-delivery"].endswith("agents: claude-code, codex, copilot, grok-build")
+    assert lines["gherkin-delivery"].endswith("agents: " + ", ".join(agents))

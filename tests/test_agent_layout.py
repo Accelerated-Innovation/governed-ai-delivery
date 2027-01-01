@@ -14,7 +14,7 @@ class TestAgentLayoutTable:
     def test_all_production_agents_present(self):
         from cli.agent_layout import AGENT_LAYOUTS
 
-        assert set(AGENT_LAYOUTS) == {"claude-code", "copilot", "codex", "grok-build"}
+        assert set(AGENT_LAYOUTS) == {"claude-code", "copilot", "codex", "devin", "grok-build"}
 
     def test_claude_code_layout(self):
         from cli.agent_layout import AGENT_LAYOUTS
