@@ -5,7 +5,7 @@ import json
 import pytest
 
 from cli import paths
-from cli.agent_layout import AGENTS
+from cli.agent_layout import AGENTS, canonical_agent
 from cli.manifest import read_manifest
 from cli.schema_validation import validate_document
 from tests.preset_reference import _run
@@ -61,7 +61,8 @@ def test_schema_agent_ids_match_registry(name):
         ("--level", "4", "--preset", "genai"),
     ],
 )
-def test_level_installer_is_never_selected(tmp_path, name, flags):
+def test_level_installer_is_never_selected(tmp_path, monkeypatch, name, flags):
+    monkeypatch.setattr("builtins.input", lambda *args: pytest.fail("unexpected prompt"))
     before = snapshot(tmp_path)
     status, message = _run(tmp_path, "apply", "--agent", name, *flags)
     assert status and "--preset" in message
@@ -77,3 +78,27 @@ def test_restricted_pack_refuses_unsupported_agent_without_writes(tmp_path, agen
     status, output = _run(root, "pack", "apply")
     assert status and pack in output and agent in output
     assert snapshot(root) == before
+
+
+@pytest.mark.parametrize("name", (*AGENTS_WITH_SHARED_SOURCE, "cursor"))
+@pytest.mark.parametrize("flags", [("--detect",), ()])
+def test_unsupported_agent_architecture_explains_refusal(tmp_path, name, flags):
+    before = snapshot(tmp_path)
+    status, text = _run(
+        tmp_path,
+        "apply",
+        "--agent",
+        name,
+        "--preset",
+        "genai",
+        "--type",
+        "api",
+        "--stack",
+        "python-fastapi",
+        "--ci",
+        "github",
+        "--agent-architecture",
+        *flags,
+    )
+    assert status and "skill-oriented-agent-architecture" in text and canonical_agent(name) in text
+    assert snapshot(tmp_path) == before

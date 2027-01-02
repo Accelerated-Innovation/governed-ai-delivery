@@ -10,6 +10,7 @@ import yaml
 from cli import installation
 from cli.agent_layout import AGENTS, canonical_agent
 from cli.installation import RECEIPT, read_receipt
+from cli.schema_validation import DocumentError, read_document, validate_document
 from tests.agent_reference import INSTALL_ID
 from tests.preset_reference import _run
 from tests.test_unapply import snapshot
@@ -22,6 +23,26 @@ API = ("--type", "api", "--stack", "python-fastapi", "--ci", "github")
 def test_cursor_is_a_cli_alias_only():
     assert canonical_agent("cursor") == canonical_agent(AGENT) == AGENT
     assert "cursor" not in AGENTS
+
+
+@pytest.mark.e2e
+def test_cursor_is_rejected_in_persisted_records(tmp_path):
+    run(tmp_path, "apply", "--agent", "cursor", "--preset", "spec-driven", *API)
+    for schema, path, keys in (
+        ("profile", ".govkit/profile.yaml", ("integrations", "agent")),
+        ("resolution", ".govkit/resolution.json", ("profile", "integrations", "agent")),
+        ("pack-lock", ".govkit/pack-lock.json", ("agent",)),
+        ("installation", RECEIPT, ("agents", 0)),
+    ):
+        document = read_document(tmp_path / path)
+        validate_document(document, schema)
+        parent = document
+        for key in keys[:-1]:
+            parent = parent[key]
+        assert parent[keys[-1]] == AGENT
+        parent[keys[-1]] = "cursor"
+        with pytest.raises(DocumentError, match="cursor"):
+            validate_document(document, schema)
 
 
 def run(root, *args):
@@ -98,24 +119,6 @@ def test_alias_and_canonical_install_identical(tmp_path, preset, guided):
                 assert "$govkit-" not in text and "Codex" not in text, path
         trees.append({p.relative_to(root): p.read_bytes() for p in root.rglob("*") if p.is_file()})
     assert trees[0] == trees[1]
-
-
-@pytest.mark.parametrize("flags", [("--detect",), ()])
-def test_unsupported_agent_architecture_explains_refusal(tmp_path, flags):
-    before = snapshot(tmp_path)
-    status, text = _run(
-        tmp_path,
-        "apply",
-        "--agent",
-        "cursor",
-        "--preset",
-        "genai",
-        *API,
-        "--agent-architecture",
-        *flags,
-    )
-    assert status and "skill-oriented-agent-architecture" in text and AGENT in text
-    assert snapshot(tmp_path) == before
 
 
 @pytest.mark.parametrize(

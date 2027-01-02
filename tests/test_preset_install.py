@@ -8,6 +8,7 @@ import pytest
 import yaml
 
 from cli import apply_preset, pack_store, preset_assets
+from cli.agent_layout import AGENT_LAYOUTS
 from cli.extension_inventory import installed_extensions
 from cli.headers import block_body_is_edited
 from cli.pack_loading import PackError, bundled_catalog
@@ -132,7 +133,7 @@ def _tree(root):
     }
 
 
-@pytest.mark.parametrize("agent", ["codex", "copilot", "claude-code"])
+@pytest.mark.parametrize("agent", AGENT_LAYOUTS)
 def test_edited_team_files_survive_and_owned_files_are_protected(tmp_path, catalog, agent):
     doc = tmp_path / "docs/backend/architecture/TECH_STACK.md"
     doc.parent.mkdir(parents=True)
@@ -143,7 +144,8 @@ def test_edited_team_files_survive_and_owned_files_are_protected(tmp_path, catal
     apply_setup(plan)
     assert doc.read_text() == "team stack"
     assert guidance.read_bytes().startswith(b"team\r\n\r\n\r\n")
-    if agent == "codex":
+    managed = AGENT_LAYOUTS[agent].instruction_file == guidance.name
+    if managed:
         guidance.write_bytes(guidance.read_bytes() + b"\nmore team guidance\n")
     for name in (
         ".govkit/skill_context.yaml",
@@ -164,7 +166,7 @@ def test_edited_team_files_survive_and_owned_files_are_protected(tmp_path, catal
     for path in (".govkit/skill_context.yaml", "ci/github/quality-gate.yml"):
         assert history["files"][path]["observed_edit"]
     native = next(p for p in tmp_path.rglob("SKILL.md") if ".govkit" not in p.parts)
-    for path in [native, guidance] if agent == "codex" else [native]:
+    for path in [native, guidance] if managed else [native]:
         content = path.read_bytes()
         if path == guidance:
             path.write_bytes(
